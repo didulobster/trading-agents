@@ -2,6 +2,7 @@
 
 import json
 from datetime import datetime
+from typing import Protocol
 
 from app.shared.cost_log_path import cost_log_path
 from app.shared.llm import MODEL_PRICING
@@ -17,7 +18,21 @@ class UsageSummary:
         self.output_tokens = 0
 
 
-def compute_cost(usage: UsageSummary, model: str) -> float | None:
+class TokenCounts(Protocol):
+    """What pricing and logging read. UsageSummary (summed in place by the
+    loops) and TokenUsage (the immutable model) both carry it."""
+
+    @property
+    def input_tokens(self) -> int: ...
+    @property
+    def cache_write_tokens(self) -> int: ...
+    @property
+    def cache_read_tokens(self) -> int: ...
+    @property
+    def output_tokens(self) -> int: ...
+
+
+def compute_cost(usage: TokenCounts, model: str) -> float | None:
     """Estimate USD cost from token usage, or None if `model` isn't priced.
 
     `model` is required: it used to default to the research agent's model,
@@ -37,7 +52,7 @@ def compute_cost(usage: UsageSummary, model: str) -> float | None:
 def log_cost(
     ticker: str,
     mode: str,
-    usage: UsageSummary,
+    usage: TokenCounts,
     model: str,
     *,
     run_id: str | None = None,

@@ -20,7 +20,7 @@ import logging
 import uuid
 from datetime import date, datetime
 
-from app.shared.cost import UsageSummary
+from app.shared.cost import TokenCounts
 from app.shared.cost_log_path import cost_log_path, readable_logs
 from app.trading.domain.budget import CostEvent, RunBudget, RunTermination, total_spend
 
@@ -49,7 +49,7 @@ def new_event_id(node: str, *, turn_index: int | None = None) -> str:
 def record_cost_event(
     event_id: str,
     node: str,
-    usage: UsageSummary,
+    usage: TokenCounts,
     model: str,
     cost: float | None,
 ) -> CostEvent:
