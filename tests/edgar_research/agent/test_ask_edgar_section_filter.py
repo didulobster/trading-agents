@@ -156,6 +156,12 @@ def _stub_ask(monkeypatch, repo, seen_filters: list):
     monkeypatch.setattr(api, "answer_question", _answer)
 
 
+def _client() -> TestClient:
+    """A client that skips the app lifespan: it opens the database pool and
+    checkpointer, which these stubbed endpoints never use."""
+    return TestClient(main.app)
+
+
 def test_an_unmatched_section_is_reported_and_the_filter_dropped(monkeypatch):
     """Retrieving nothing produces an empty answer, which reads to the caller
     as "the filing doesn't say" rather than "you named a section that isn't
@@ -164,8 +170,7 @@ def test_an_unmatched_section_is_reported_and_the_filter_dropped(monkeypatch):
     seen: list = []
     _stub_ask(monkeypatch, repo, seen)
 
-    with TestClient(main.app) as client:
-        r = client.post("/ask", json={"question": "q", "section_path_contains": ["Item 99Z"]})
+    r = _client().post("/ask", json={"question": "q", "section_path_contains": ["Item 99Z"]})
 
     assert r.status_code == 200
     assert r.json()["dropped_section_filter"] == ["Item 99Z"]
@@ -177,8 +182,7 @@ def test_a_matched_section_is_kept(monkeypatch):
     seen: list = []
     _stub_ask(monkeypatch, repo, seen)
 
-    with TestClient(main.app) as client:
-        r = client.post("/ask", json={"question": "q", "section_path_contains": ["Item 9A"]})
+    r = _client().post("/ask", json={"question": "q", "section_path_contains": ["Item 9A"]})
 
     assert r.json()["dropped_section_filter"] is None
     assert seen == [["Item 9A"]]

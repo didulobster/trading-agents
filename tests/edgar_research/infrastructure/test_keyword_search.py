@@ -30,21 +30,7 @@ from app.edgar_research.infrastructure.repositories.chunk_repo import (
 DB_URI = os.getenv("TRADING_CHECKPOINT_DB_URI") or os.getenv("POSTGRES_DATABASE_URL")
 
 
-def _postgres_reachable() -> bool:
-    if not DB_URI:
-        return False
-    try:
-        import psycopg
-
-        with psycopg.connect(DB_URI, connect_timeout=2):
-            return True
-    except Exception:
-        return False
-
-
-requires_postgres = pytest.mark.skipif(
-    not _postgres_reachable(), reason="needs a Postgres at TRADING_CHECKPOINT_DB_URI"
-)
+requires_postgres = pytest.mark.db(DB_URI)
 
 CHUNKS = [
     # (ticker, content)

@@ -37,6 +37,9 @@ dev = [
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
+markers = [
+    "db(uri): needs Postgres at uri; skipped when unreachable, deselected by npm run check",
+]
 
 [tool.pyright]
 include = ["app", "tests"]

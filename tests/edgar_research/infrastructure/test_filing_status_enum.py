@@ -27,6 +27,7 @@ def _db_values() -> set[str] | None:
     return set(row[0])
 
 
+@pytest.mark.db(DB_URI)
 def test_python_and_database_filing_statuses_match():
     db = _db_values()
     if db is None:
