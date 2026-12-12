@@ -53,7 +53,7 @@ Worth a reader's eye:
 - **MSFT:** Brad Smith's broker-initiated buy, filed 8 months late, with the footnotes and
   remarks that explain it; the look-ahead test (step 2.4) is built on it.
 
-## Open: tax-cover sales counted as discretionary (AVGO)
+## Tax-cover sales counted as discretionary (AVGO; decided 2026-12-13: undirected, D22)
 
 9 of AVGO's 25 discretionary sells, **$115.5M of $295.3M**, carry the footnote "Shares were
 sold through automatic transactions to cover withholding taxes due upon vesting of restricted
@@ -74,6 +74,28 @@ The plan's "Rows" check: pick one ticker, run the script above, open a few Form 
 compare each line's shares, price (or price range across rows), footnotes and remarks with the
 filing as printed. A trade of several rows shows total shares and the rows' price range; the
 filing lists the rows one by one.
+
+## Hand check by the user (MSFT, 2026-12-13)
+
+The 15 trades in 14 filings match their Form 4s: names, trade dates, shares, prices,
+weighted averages, values, shares of holding and totals. The four plan sales cite 10b5-1
+plans adopted 2026-06-10 (Hood) and 2026-03-08 (Nadella). Four problems, each confirmed
+against the filings and fixed in step 2.9:
+
+| Found | Fix |
+|---|---|
+| Smith's buy and both sells were "discretionary"; the filing says the broker made them without his direction, approval or knowledge, and he paid the short-swing profit to the issuer | D22: undirected, by footnote phrase; AVGO's tax-cover sales go the same way |
+| Nadella's 15.1% and Stanton's 6.3% were of direct holdings only; the filings list GRATs and a family trust | D23: share of every holding the filing lists: 8.6% and 6.1% |
+| Hood's and Nadella's price ranges ran between row averages, e.g. $544.24 to $544.95 where the trades ran $543.78 to $545.20 | D24: the range from the filers' "prices ranging from" footnotes |
+| Text matching cannot catch every broker-error wording | D25: trades filed over 2 business days after the trade, or mentioning Section 16(b), marked "check by hand" |
+
+The user could not tell from SEC's rendered form whether Smith's 10b5-1 box was ticked;
+the XML has `<aff10b5One>0</aff10b5One>`, unticked.
+
+After the fixes, MSFT's headline: "1 discretionary buy ($2.0M) by 1 insider; 8 discretionary
+sells ($25.5M) by 4 insiders; 4 plan sells ($72.1M) by 2 insiders; 1 undirected buy ($1.5M)
+by 1 insider; 1 undirected sell ($1.7M) by 1 insider; 142 other transactions". The paid
+runs below came before the fixes.
 
 ## Paid pipeline runs (step 2.8)
 

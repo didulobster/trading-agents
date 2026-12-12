@@ -122,7 +122,11 @@ def test_debaters_and_risk_personas_can_cite_the_insider_report():
 def test_the_reports_gaps_become_memo_data_gaps():
     gaps = nodes._insider_caveats(partial_state(insider_report=REPORT))
 
-    assert gaps == ["insider: 1 amended Form 4 filing(s) (4/A) not read"]
+    assert gaps == [
+        "insider: 2 trade(s) to check by hand: filed over 2 business days after the trade or mention Section 16(b); "
+        "marked on their lines",
+        "insider: 1 amended Form 4 filing(s) (4/A) not read",
+    ]
 
 
 def test_no_report_no_insider_caveats():

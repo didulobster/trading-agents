@@ -10,15 +10,14 @@ below, each building on the last. Every success criterion is a checkbox, ticked 
 with the evidence beside it.
 
 **Status (2026-12-12).** Step 1 done: every criterion ticked (record in
-`docs/valuation-live-check-2026-12-12.md`). Step 2: 2.1–2.7 done and 2.8 run twice; open are
-whether an unquoted report passes the Pipeline check, the hand check of rows, and the
-tax-cover decision. Steps 3–5 are outlined;
+`docs/valuation-live-check-2026-12-12.md`). Step 2: 2.1–2.9 done; open is only whether an
+unquoted report passes the Pipeline check. Steps 3–5 are outlined;
 each gets its own design session, which writes its detailed criteria, before it starts.
 
 | Step | What | Status |
 |---|---|---|
 | 1 | Valuation report, own-history benchmark | Done (PRs #201–#208) |
-| 2 | Insider transactions (Form 4) | In progress: 2.1–2.7 done (PRs #210–#212, #226–#230), 2.8 run twice; 3 criteria open |
+| 2 | Insider transactions (Form 4) | In progress: 2.1–2.7 done (PRs #210–#212, #226–#230), 2.8 run twice, 2.9 done; 1 criterion open |
 | 3 | Trader: a transaction proposal the risk panel reviews | Outline |
 | 4 | Track record: score verdicts at 1/3/6 months, replay past dates | Outline |
 | 5 | Paper-trading execution, human approves each order | Outline |
@@ -288,14 +287,18 @@ the reporting person's direction" and was filed 8 months after the trade.
 | # | Decision |
 |---|---|
 | D13 | Only open-market purchases (code P) and sales (code S) are insider trades. Sales and purchases are split into discretionary and plan (the Form 4's 10b5-1 checkbox). Grants, tax withholding, gifts, option exercises and derivative transactions are counted on one line, never treated as a signal. |
-| D14 | Each buy and each discretionary sale is shown with its footnote text. No filtering on footnote wording: phrasing varies by filer, and a reader can judge "broker initiated". |
+| D14 | Each buy and each discretionary sale is shown with its footnote text. No filtering on footnote wording: phrasing varies by filer, and a reader can judge "broker initiated". *Narrowed by D22:* a short, written list of phrases now decides one kind. |
 | D15 | Lookback: Form 4s **filed** in the 12 months up to and including `as_of`. The trade date is shown but never decides inclusion, so a late filing stays invisible until it was public. |
 | D16 | Its own analyst, `insider`, built like valuation: no LLM, no cost, runs after `valuation`, its own evidence-pack section, citable as `evidence_ref "insider"`, gaps into `data_gaps`. |
 | D17 | Facts only: a headline of counts and dollar totals, then one line per insider trade (a trade is one filing's rows of one kind, D19). No BUYING / SELLING label; whether one predicts anything is for step 4. |
 | D18 | Source: the SEC submissions list (`data.sec.gov/submissions/CIK##########.json`, older pages when the window needs them) for Form 4 accessions, then each filing's XML. Same User-Agent as step 1. About 150 requests for MSFT, paced under SEC's limit. |
 | D19 | *Added 2026-12-12 after the step 2.6 live check.* An insider trade is **one filing's rows of one kind** (discretionary buy, discretionary sell, plan buy, plan sell), not one row. Filers such as AVGO list one sale as up to 26 rows, one per price bracket: 271 rows were 31 filings, and counting rows made AVGO's headline say 214 discretionary sells where there were 25. The line shows the trade dates, total shares, the average price and the rows' price range. |
 | D20 | *Added with D19.* Within a trade, footnotes that differ only in their figures (typically one price-range footnote per row) are shown once, marked with how many there were. Every distinct wording is still shown, so D14's no-filtering rule holds. AVGO's section went from ~45K tokens to ~4.6K with D19 and D20. |
-| D21 | *Added with D19.* A trade whose rows draw on more than one holding (e.g. several trusts) shows "mixed holdings" instead of a share of holding: a figure across holdings would be wrong. Rows are one holding when the first row's holding before, less (or plus) every row's shares, is the last row's holding after, within one share. 4 of 105 trades on the four live-check tickers. |
+| D21 | *Added with D19.* A trade whose rows draw on more than one holding (e.g. several trusts) shows "mixed holdings" instead of a share of holding: a figure across holdings would be wrong. Rows are one holding when the first row's holding before, less (or plus) every row's shares, is the last row's holding after, within one share. 4 of 105 trades on the four live-check tickers. *Retired by D23:* a share measured against every holding needs no single sequence. |
+| D22 | *Added 2026-12-13 from the user's hand check of MSFT.* A P or S row is an **undirected** buy or sell when one of its own footnotes says the insider did not decide it: "broker initiated" (or "broker-initiated"), "without the reporting person's direction" or "knowledge", or "to cover (withholding) tax". Undirected trades get their own headline lines, after plan sells, and keep their footnotes. Settles the open tax-cover question: AVGO's 9 tax-cover sales ($115.4M) are undirected. The remarks alone never decide it: they speak for the whole filing. Checked on the four tickers' 622 filings: the phrases match only Smith's 3 rows and AVGO's 180 tax-cover rows. |
+| D23 | *Added with D22.* **Share of holdings** is shares traded ÷ every holding of the security the filing lists, direct and indirect, just before the trade's first row. A holding with a row at or after it counts that row's holding before; one with rows only earlier, its last row's holding after; one listed with no transaction, as listed. Indirect holdings are told apart by name and footnote ids, since filers name several trusts "See Footnote". Nadella 8.6% (15.1% direct alone), Stanton 6.1% (6.3%). |
+| D24 | *Added with D22.* The price range is the trades' own, from the filers' "prices ranging from $X to $Y" footnotes when every row has one; else the rows' prices, labelled "row prices". Each row's price is already a weighted average, so the rows' range understated it: Hood's 2026-11-09 sale ran $543.78 to $545.20, its rows $544.24 to $544.95. |
+| D25 | *Added with D22.* A trade is marked **check by hand** when it was filed more than 2 business days after its first trade date (the Form 4 deadline), or a footnote or the remarks mention Section 16(b) or short-swing profit. The phrase list of D22 cannot catch every wording; a broker error typically shows both signs. The line states the days, never "late": holidays are not counted out, so a filing over one can be flagged when it was on time (AVGO's two flags, over New Year and Christmas). |
 
 Settled while writing, to check in the PR:
 
@@ -310,14 +313,16 @@ Settled while writing, to check in the PR:
 |---|---|
 | Value | the rows' shares × price per share, as reported, summed |
 | Average price | value ÷ total shares |
-| Share of holding | total shares traded ÷ shares held before the first row (its held after + sold, or held after − bought); none for mixed holdings (D21) |
+| Share of holdings | total shares traded ÷ every holding of the security the filing lists, just before the trade's first row (D23) |
+| Price range | the trades' lowest and highest prices from the range footnotes, else the rows' prices, labelled (D24) |
 | Role | Director, or the officer title as filed; both when both |
 | Plan | the 10b5-1 checkbox (`aff10b5One`) is ticked |
 
-**Headline**, MSFT as of 2026-12-12: "2 discretionary buys ($3.4M) by 2 insiders; 9 discretionary
-sells ($27.2M) by 5 insiders; 4 plan sells ($72.1M) by 2 insiders; 142 other
-transactions (grants, tax withholding, gifts, exercises)." (Counted per filing, D19; per row
-it was 10 and 19 sells.)
+**Headline**, MSFT as of 2026-12-12: "1 discretionary buy ($2.0M) by 1 insider; 8
+discretionary sells ($25.5M) by 4 insiders; 4 plan sells ($72.1M) by 2 insiders; 1 undirected
+buy ($1.5M) by 1 insider; 1 undirected sell ($1.7M) by 1 insider; 142 other transactions
+(grants, tax withholding, gifts, exercises)." (Counted per filing, D19; per row it was 10 and
+19 sells. Before D22, Smith's broker trades made it 2 buys and 9 sells.)
 
 ### Increments and success criteria
 
@@ -343,8 +348,8 @@ accession, filed date.
 pure functions: classify, headline, share of holding.
 
 - [x] `tests/trading/test_insider_report.py` passes with hand-computed values (36 tests)
-- [x] `uv run python -m scripts.show_insider_report MSFT --as-of 2026-12-12` prints the
-      MSFT headline above, word for word (rerun 2026-12-12)
+- [x] `uv run python -m scripts.show_insider_report MSFT --as-of 2026-12-12` printed the
+      headline of the time word for word (rerun 2026-12-12; 2.9 changed it to the one above)
 
 **2.4 Look-ahead test** (PR #226).
 
@@ -390,27 +395,50 @@ cite the insider report correctly.
       of 58 debate claims and 0 of 10 risk factors cited it
 - [x] Results written up in `docs/insider-live-check-2026-12-12.md`
 
+**2.9 Hand-check fixes** (D22–D25, from the user's check of MSFT on 2026-12-13). Undirected
+trades, share of every holding, the trades' own price range, and trades to check by hand.
+
+- [x] `tests/trading/test_insider_report.py` (56), `test_insider_audit.py` (19) and
+      `test_form4_port.py` (19) pass, with hand-computed values from the user's check:
+      Stanton 5,000 ÷ 82,527, Nadella 86,525 ÷ 1,004,751.534, Samueli 781,967 ÷ 85,559,569
+      (new fixtures `buy-with-trust-holding`, `plan-sale-with-grats`, `plan-sale-from-trusts`)
+- [x] Each new rule broken on purpose fails a test: 24 of 24 mutations caught
+- [x] Live, MSFT as of 2026-12-12: the headline above, matching the user's table; Smith's
+      buy and both sells undirected and marked "check by hand: filed 233 (226) days after
+      the trade (deadline 2 business days); mentions Section 16(b)"; Hood's and Nadella's
+      ranges equal the user's table; Nadella 8.6%, Stanton 6.1%
+- [x] Live on all four tickers, every share of holdings agrees within 0.1 point with a
+      second formula (every holding's last amount, plus shares sold), except NFLX Barton,
+      who exercised options between his two sales; measured before the first sale, as
+      D23 says, 1,440 ÷ 3,980 = 36.2%
+- [x] AVGO: 9 undirected sells ($115.4M); its 2 check-by-hand flags fall over New Year
+      and Christmas, as D25 warns
+- [x] Every section still fits a pack: MSFT ~2.0K tokens, AVGO ~4.8K, ACN ~1.7K, NFLX ~2.7K
+
 ### How step 2 is judged
 
-- [ ] **Rows.** The user checks one ticker by hand: every row matches its Form 4 on
-      SEC's site (how: "Checking rows by hand" in the live-check doc). Not done yet.
-- [x] **Classification.** Every P and S lands in discretionary or plan as its checkbox
-      says; nothing else counts (`test_the_10b5_1_box_decides_plan_or_discretionary`,
+- [x] **Rows.** The user checks one ticker by hand: every row matches its Form 4 on
+      SEC's site. Done 2026-12-13 on MSFT: names, dates, shares, prices, averages, values
+      and totals of the 15 trades in 14 filings match; the four problems it found are
+      fixed in 2.9 (D22–D25). Smith's 10b5-1 box is unticked: `<aff10b5One>0</aff10b5One>`.
+- [x] **Classification.** Every P and S lands in undirected, plan or discretionary as its
+      footnotes and checkbox say; nothing else counts
+      (`test_the_10b5_1_box_decides_plan_or_discretionary`,
+      `test_a_footnote_saying_the_insider_did_not_decide_makes_the_trade_undirected`,
       `test_other_codes_are_not_insider_trades`).
 - [x] **Point in time.** No filing dated after `as_of`; the look-ahead tests (2.4) pass.
 - [ ] **Pipeline.** The paid run cites the report correctly, checked by hand against
       the checkpointed report (2.8). Open: in two runs nothing was cited wrongly, but
       nothing quoted the report either. The user decides whether that passes.
-- [ ] **Tax-cover sales decided.** AVGO files tax-cover sales as code S, so D13 counts
-      $115.5M of them as discretionary. The user keeps D13 as it is, or changes it (see
-      the live-check doc).
+- [x] **Tax-cover sales decided.** Undirected (D22), agreed 2026-12-13: AVGO's 9
+      tax-cover sales ($115.4M) are no longer counted as discretionary.
 
 Whether insider trades predict returns is not judged here; that is step 4.
 
 ### PRs
 
 One per increment, each merged on the user's yes before the next starts: #210–#212,
-#226–#230 (#228 is D19–D21).
+#226–#230 (#228 is D19–D21), #231–#232 (docs), and 2.9's.
 
 ---
 

@@ -78,11 +78,14 @@ def test_on_the_filing_day_the_buy_and_its_sales_are_seen(monkeypatch):
 
     assert len(fetched) == 1 and "000078901925000120" in fetched[0]
     assert [(t.first_date, t.last_date, t.kind) for t in report.trades] == [
-        (date(2025, 4, 30), date(2025, 5, 5), TradeKind.DISCRETIONARY_SELL),
-        (date(2025, 4, 23), date(2025, 4, 23), TradeKind.DISCRETIONARY_BUY),
+        (date(2025, 4, 30), date(2025, 5, 5), TradeKind.UNDIRECTED_SELL),
+        (date(2025, 4, 23), date(2025, 4, 23), TradeKind.UNDIRECTED_BUY),
     ]
     assert {r.accession for t in report.trades for r in t.rows} == {SMITH}
-    assert report.gaps == ["1 amended Form 4 filing(s) (4/A) not read"]
+    assert report.gaps == [
+        "2 trade(s) to check by hand: filed over 2 business days after the trade or mention Section 16(b); marked on their lines",
+        "1 amended Form 4 filing(s) (4/A) not read",
+    ]
 
 
 def test_nothing_in_the_report_was_filed_after_as_of(monkeypatch):

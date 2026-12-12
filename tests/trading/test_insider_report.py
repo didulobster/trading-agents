@@ -42,6 +42,10 @@ def _row(
         trade_date=date(2026, 6, 1),
         code=code,
         derivative=False,
+        acquired=code in ("P", "A", "M"),
+        security="Common Stock",
+        ownership="direct",
+        unchanged_holdings=(),
         shares=shares,
         price=price,
         shares_after=after,
@@ -99,51 +103,172 @@ def test_a_buy_and_a_sale_in_one_filing_are_two_trades():
     assert sorted(kinds) == [TradeKind.DISCRETIONARY_BUY, TradeKind.DISCRETIONARY_SELL]
 
 
+def _share(rows, filing=None):
+    """share_of_holding for a trade whose filing has only its own rows, or `filing`."""
+    return share_of_holding(rows, filing or rows)
+
+
 def test_share_of_a_sale_is_against_the_holding_before_it():
     # Althoff, 2026-06-01: sold 15,500, held 110,477.434 after, so 125,977.434 before.
-    assert share_of_holding([_row(code="S", shares=15500, after=110477.434)]) == pytest.approx(
+    assert _share([_row(code="S", shares=15500, after=110477.434)]) == pytest.approx(
         0.12304, abs=1e-5
     )
 
 
 def test_share_of_a_buy_is_against_the_holding_before_it():
     # 100 bought, 400 held after: 300 before, a third.
-    assert share_of_holding([_row(code="P", shares=100, after=400)]) == pytest.approx(1 / 3)
+    assert _share([_row(code="P", shares=100, after=400)]) == pytest.approx(1 / 3)
 
 
 def test_share_of_several_rows_is_against_the_holding_before_the_first():
     # 1,000 before; sold 100 then 200, leaving 900 then 700: 300 of 1,000.
     rows = [_row(shares=100, after=900), _row(shares=200, after=700)]
-    assert share_of_holding(rows) == pytest.approx(0.3)
+    assert _share(rows) == pytest.approx(0.3)
 
 
 def test_share_of_holding_is_unknown_without_a_holding_before():
-    assert share_of_holding([_row(code="P", shares=100, after=100)]) is None
-    assert share_of_holding([_row(after=None)]) is None
+    assert _share([_row(code="P", shares=100, after=100)]) is None
+    assert _share([_row(after=None)]) is None
 
 
-def test_rows_from_different_holdings_are_mixed_with_no_share():
-    # Sold 100 leaving 900, then 50 from a trust holding 5,000: not one run of shares.
+def test_an_indirect_holding_listed_unchanged_counts_toward_the_holdings():
+    """D23, Stanton's buy of 2026-03: 5,000 bought, 83,905 held directly after,
+    and 3,622 in a family trust: 5,000 of 82,527 before is 6.06%, not the 6.34%
+    of the direct holding alone."""
+    trust = (("Common Stock", "By Family Trust", 3622.0),)
+    buy = _row(code="P", shares=5000, after=83905, unchanged_holdings=trust)
+    assert _share([buy]) == pytest.approx(5000 / 82527)
+
+
+def test_two_unchanged_holdings_of_one_name_both_count():
+    trusts = (("Common Stock", "By Trust", 400.0), ("Common Stock", "By Trust", 600.0))
+    # 100 sold of 1,000 direct + 1,000 in the two trusts.
+    assert _share([_row(shares=100, after=900, unchanged_holdings=trusts)]) == pytest.approx(0.05)
+
+
+def test_a_holding_of_another_security_does_not_count():
+    other = (("Class B Common Stock", "By Trust", 1e6),)
+    assert _share([_row(shares=100, after=900, unchanged_holdings=other)]) == pytest.approx(0.1)
+
+
+def test_a_transaction_in_another_security_does_not_count():
+    sale = _row(shares=100, after=900, accession=FILING)
+    other = _row(
+        code="G", shares=10, after=5000, security="Class B", ownership="By Trust", accession=FILING
+    )
+    (trade,) = _report([other, sale]).trades
+    assert trade.share_of_holding == pytest.approx(0.1)
+
+
+def test_rows_from_several_holdings_are_measured_against_all_of_them():
+    # Sold 100 directly (1,000 before) and 50 from a trust (5,000 before): 150 of 6,000.
     rows = [
         _row(shares=100, after=900, accession=FILING),
-        _row(shares=50, after=4950, accession=FILING),
+        _row(shares=50, after=4950, ownership="By Trust", accession=FILING),
     ]
     (trade,) = _report(rows).trades
-    assert (trade.mixed_holdings, trade.share_of_holding) == (True, None)
+    assert trade.share_of_holding == pytest.approx(150 / 6000)
 
 
-def test_a_holding_rounded_by_the_filer_is_still_one_holding():
+def test_other_rows_of_the_filing_set_each_holdings_amount_before_the_trade():
+    """A grant before the sale counts at its holding after; a gift from a trust
+    after the sale counts at the trust's holding before the gift."""
+    grant = _row(code="A", shares=500, after=1500, accession=FILING)
+    sale = _row(code="S", shares=300, after=1200, accession=FILING)
+    gift = _row(code="G", shares=40, after=960, ownership="By Trust", accession=FILING)
+    (trade,) = _report([grant, sale, gift]).trades
+    # Before the sale: 1,500 direct + 1,000 in the trust. 300 of 2,500.
+    assert trade.share_of_holding == pytest.approx(300 / 2500)
+
+
+def test_an_unknown_amount_in_any_holding_makes_the_share_unknown():
+    unknown = (("Common Stock", "By GRAT", None),)
+    assert _share([_row(unchanged_holdings=unknown)]) is None
+
+
+@pytest.mark.parametrize(
+    "footnote",
+    [
+        "This acquisition was broker initiated without the reporting person's direction.",
+        "Broker-initiated sale.",
+        "Sold without the reporting person's knowledge.",
+        "Shares were sold through automatic transactions to cover withholding taxes due upon vesting.",
+        "Sold to cover tax obligations.",
+    ],
+)
+def test_a_footnote_saying_the_insider_did_not_decide_makes_the_trade_undirected(footnote):
+    """D22: the phrase list, case aside, on the row's own footnotes."""
+    assert classify(_row(code="S", footnotes=(footnote,))) is TradeKind.UNDIRECTED_SELL
+    assert classify(_row(code="P", footnotes=(footnote.upper(),))) is TradeKind.UNDIRECTED_BUY
+
+
+def test_undirected_wins_over_a_ticked_plan_box():
+    assert classify(_row(plan=True, footnotes=("Broker initiated.",))) is TradeKind.UNDIRECTED_SELL
+
+
+def test_the_phrase_in_the_filings_remarks_alone_does_not_make_a_row_undirected():
+    row = _row(
+        remarks="The broker initiated these trades without the reporting person's direction."
+    )
+    assert classify(row) is TradeKind.DISCRETIONARY_SELL
+
+
+def test_smiths_rows_are_undirected_and_the_headline_shows_them_apart():
+    """The user's hand check of MSFT: Smith's broker buy and both broker sells."""
+    note = ("broker initiated without the reporting person's direction, approval, or knowledge",)
     rows = [
-        _row(shares=100.4, after=900, accession=FILING),
-        _row(shares=200, after=700.4, accession=FILING),
+        _row(code="P", shares=3842, price=377.465, owner="Smith", footnotes=note, accession=FILING),
+        _row(code="S", shares=30, price=390.5729, owner="Smith", footnotes=note, accession=FILING),
+        _row(
+            code="S", shares=3812, price=438.8197, owner="Smith", footnotes=note, accession=FILING
+        ),
+        _row(code="P", shares=5000, price=400, owner="Stanton"),
+    ]
+    assert headline(_report(rows)) == (
+        "1 discretionary buy ($2.0M) by 1 insider; 0 discretionary sells; 0 plan sells; "
+        "1 undirected buy ($1.5M) by 1 insider; 1 undirected sell ($1.7M) by 1 insider; "
+        "0 other transactions (grants, tax withholding, gifts, exercises)."
+    )
+
+
+@pytest.mark.parametrize(
+    "traded, filed, late",
+    [
+        (date(2026, 6, 1), date(2026, 6, 3), False),  # Monday, filed Wednesday
+        (date(2026, 6, 1), date(2026, 6, 4), True),  # Thursday: three business days
+        (date(2026, 6, 5), date(2026, 6, 9), False),  # Friday, filed Tuesday
+        (date(2026, 6, 5), date(2026, 6, 10), True),
+    ],
+)
+def test_a_filing_more_than_two_business_days_after_the_trade_is_late(traded, filed, late):
+    (trade,) = _report([_row(trade_date=traded, filed=filed)]).trades
+    assert trade.filed_late is late
+    assert trade.days_to_file == (filed - traded).days
+
+
+def test_lateness_runs_from_the_first_trade_date():
+    rows = [
+        _row(trade_date=date(2026, 6, 1), filed=date(2026, 6, 5), accession=FILING),
+        _row(trade_date=date(2026, 6, 4), filed=date(2026, 6, 5), accession=FILING),
     ]
     (trade,) = _report(rows).trades
-    assert not trade.mixed_holdings and trade.share_of_holding is not None
+    assert (trade.filed_late, trade.days_to_file) == (True, 4)
 
 
-def test_an_unreported_holding_is_unknown_not_mixed():
-    (trade,) = _report([_row(after=None)]).trades
-    assert (trade.mixed_holdings, trade.share_of_holding) == (False, None)
+@pytest.mark.parametrize(
+    "where", [{"footnotes": ("Matchable under Section 16(b).",)}, {"remarks": "short-swing profit"}]
+)
+def test_a_section_16b_mention_in_a_footnote_or_the_remarks_is_flagged(where):
+    (trade,) = _report([_row(**where)]).trades
+    assert trade.mentions_section_16b and trade.to_check
+
+
+def test_trades_to_check_by_hand_are_a_gap():
+    late = _row(trade_date=date(2025, 4, 23), filed=date(2025, 12, 12))
+    report = _report([late, _row(remarks="Section 16(b)"), _row()])
+    assert report.gaps == [
+        "2 trade(s) to check by hand: filed over 2 business days after the trade or mention Section 16(b); marked on their lines"
+    ]
 
 
 def test_value_is_shares_times_price():

@@ -33,10 +33,14 @@ An open-market purchase or sale of the company's shares by a director or officer
 _Avoid_: insider activity (it includes everything Form 4 reports)
 
 **Discretionary trade**:
-An insider trade not made under a 10b5-1 plan: the insider chose when to trade.
+An insider trade not made under a 10b5-1 plan and not undirected: the insider chose when to trade.
 
 **Plan trade**:
 An insider trade made under a 10b5-1 plan, set up in advance; its timing is not a fresh decision.
+
+**Undirected trade**:
+An insider trade the insider did not decide: the filing says a broker made it without the insider's direction, or that it was automatic, to cover tax on vesting shares.
+_Avoid_: involuntary trade, broker trade (tax-cover sales are neither)
 _Avoid_: scheduled sale
 
 **Fundamentals report**:

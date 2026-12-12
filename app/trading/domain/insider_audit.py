@@ -2,10 +2,12 @@
 
 One line per trade, i.e. per filing and kind (decision D19); it names its filed
 date and accession, so it can be found on SEC's site. A one-row trade prints
-shares and price as filed; a trade of several rows prints total shares, the
-average price and the range of the rows' prices. Buys and discretionary sales
-carry their footnotes (D14), those differing only in their figures shown once
-(D20); each filing's remarks appear once.
+shares and price as filed; a trade of several rows prints total shares and the
+average price. The price range is the trades' own, from the filer's "prices
+ranging from" footnotes, else the range of the rows' prices, labelled as such
+(D24). A trade to check by hand says why at the end of its line (D25). All
+but plan sales carry their footnotes (D14), those differing only in their
+figures shown once (D20); each filing's remarks appear once.
 """
 
 from __future__ import annotations
@@ -15,10 +17,11 @@ import re
 from app.trading.domain.insider import InsiderReport, InsiderTrade, TradeKind, headline, money
 
 ROW_FORMAT = (
-    "trade date(s) | insider (role) | kind | shares @ price = value | share of holding | "
-    "filed, accession"
+    "trade date(s) | insider (role) | kind | shares @ price = value | share of holdings | "
+    "filed, accession [| check by hand: why]"
 )
 FIGURES = re.compile(r"\d[\d,.]*")
+PRICE_RANGE = re.compile(r"ranging from \$([\d,]+(?:\.\d+)?) to \$([\d,]+(?:\.\d+)?)", re.I)
 
 
 def render_insider(report: InsiderReport) -> str:
@@ -46,31 +49,69 @@ def _row(trade: InsiderTrade) -> str:
         else f"{trade.first_date} to {trade.last_date}"
     )
     value = "value unknown" if trade.value is None else money(trade.value)
-    return (
+    line = (
         f"  {dates} | {first.owner} ({first.role}) | {trade.kind} | "
         f"{_number(trade.shares)} @ {_price(trade)} = {value} | {_share(trade)} | "
         f"filed {first.filed}, {first.accession}"
     )
+    return line + _check(trade)
 
 
 def _price(trade: InsiderTrade) -> str:
-    """As filed for one row; for several, the average and the rows' range."""
+    """As filed for one row, else the average; then the price range."""
     if len(trade.rows) == 1:
         price = trade.first.price
-        return "no price" if price is None else f"${_number(price)}"
+        shown = "no price" if price is None else f"${_number(price)}"
+    else:
+        shown = "no price" if trade.average_price is None else f"avg ${trade.average_price:,.2f}"
+    details = [d for d in (_range(trade), _count(trade)) if d]
+    return f"{shown} ({', '.join(details)})" if details else shown
+
+
+def _range(trade: InsiderTrade) -> str:
+    """The trades' prices from the filer's range footnotes when every row has
+    one; else the range of the rows' prices, when they differ."""
+    spans = [_footnote_range(r.footnotes) for r in trade.rows]
+    if all(spans):
+        low = min(s[0] for s in spans if s)
+        high = max(s[1] for s in spans if s)
+        return f"trades ${_number(low)} to ${_number(high)}"
     prices = [r.price for r in trade.rows if r.price is not None]
-    average = "no price" if trade.average_price is None else f"avg ${trade.average_price:,.2f}"
-    span = f"${_number(min(prices))} to ${_number(max(prices))}, " if prices else ""
-    return f"{average} ({span}{len(trade.rows)} rows)"
+    if not prices or min(prices) == max(prices):
+        return ""
+    return f"row prices ${_number(min(prices))} to ${_number(max(prices))}"
+
+
+def _footnote_range(footnotes: tuple[str, ...]) -> tuple[float, float] | None:
+    for note in footnotes:
+        found = PRICE_RANGE.search(note)
+        if found:
+            low, high = (float(g.replace(",", "")) for g in found.groups())
+            return low, high
+    return None
+
+
+def _count(trade: InsiderTrade) -> str:
+    return f"{len(trade.rows)} rows" if len(trade.rows) > 1 else ""
 
 
 def _share(trade: InsiderTrade) -> str:
     share = trade.share_of_holding
-    if trade.mixed_holdings:
-        return "mixed holdings"
     if share is None:
-        return "holding before unknown"
-    return "<0.1% of holding" if share < 0.001 else f"{share:.1%} of holding"
+        return "holdings before unknown"
+    return "<0.1% of holdings" if share < 0.001 else f"{share:.1%} of holdings"
+
+
+def _check(trade: InsiderTrade) -> str:
+    """Why a reader should check the trade by hand, if they should (D25)."""
+    reasons = []
+    if trade.filed_late:
+        reasons.append(
+            f"filed {trade.days_to_file} days after the trade (deadline 2 business days)"
+        )
+    if trade.mentions_section_16b:
+        reasons.append("mentions Section 16(b)")
+    return f" | check by hand: {'; '.join(reasons)}" if reasons else ""
 
 
 def _notes(trade: InsiderTrade, remarked: set[str]) -> list[str]:
