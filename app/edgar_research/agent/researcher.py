@@ -196,7 +196,7 @@ def _roll_cache_breakpoint(messages: list) -> None:
                 if isinstance(block, dict):
                     block.pop("cache_control", None)
 
-    last = messages[-1]["content"]
+    last: str | list = messages[-1]["content"]
     if isinstance(last, str):
         # Wrap a bare string turn so we can attach the breakpoint.
         messages[-1]["content"] = last = [{"type": "text", "text": last}]
@@ -359,7 +359,7 @@ async def run_agent(
     # anyway. Stated up front rather than only warned about near the end,
     # so the agent can plan the checklist against it — the same reason
     # ask_edgar's cap is in its tool description.
-    messages = [
+    messages: list[dict] = [
         {
             "role": "user",
             "content": (
