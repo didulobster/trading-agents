@@ -2,7 +2,8 @@ import logging
 import re
 from pathlib import Path
 
-from bs4 import BeautifulSoup, NavigableString
+from bs4 import BeautifulSoup
+from bs4.element import NavigableString
 
 from .models import ParsedSection
 
@@ -76,6 +77,7 @@ _QUARTERLY_FORM_TYPES = {"10-Q", "10-Q/A"}
 def _item_value(item_no: str) -> float:
     """Sort value of an Item number: "1" -> 1, "1A" -> 1.5, "10" -> 10."""
     m = re.match(r"(\d+)([A-Z]?)", item_no)
+    assert m, item_no  # from _ITEM_HEADING_RE, which starts with digits
     return int(m.group(1)) + (0.5 if m.group(2) else 0)
 
 
@@ -83,6 +85,7 @@ def _item_order(key: tuple[str, str]) -> tuple[str, int, str]:
     """Filing order of a (Part, Item number) key: Part I 1, 1A, 1B, 2, ... Part II 1."""
     part, item_no = key
     m = re.match(r"(\d+)([A-Z]?)", item_no)
+    assert m, item_no
     return part, int(m.group(1)), m.group(2)
 
 
@@ -327,7 +330,8 @@ def _data_table_of(tag, rendered: dict[int, str | None]) -> tuple[int, str] | No
     key = id(outer)
     if key not in rendered:
         rendered[key] = _render_table(outer) if _is_data_table(outer) else None
-    return (key, rendered[key]) if rendered[key] else None
+    text = rendered[key]
+    return (key, text) if text else None
 
 
 def _join_blocks(blocks: list[str], tables: list[tuple[int, str] | None] | None) -> str:
@@ -493,8 +497,8 @@ def _locate_item_headings(
 
 
 def _collapse_running_headers(
-    positions: list[tuple[int, str, str]],
-) -> list[tuple[int, str, str]]:
+    positions: list[tuple[int, tuple[str, str], str]],
+) -> list[tuple[int, tuple[str, str], str]]:
     """Keep only the first of consecutive occurrences of the same Item.
 
     Some filers repeat the current Item's heading at the top of every page.
@@ -504,7 +508,7 @@ def _collapse_running_headers(
     A run with no other Item between its copies is one section, starting
     at its first copy. TOC entries alternate Items, so they never form a run.
     """
-    collapsed: list[tuple[int, str, str]] = []
+    collapsed: list[tuple[int, tuple[str, str], str]] = []
     for pos in positions:
         if collapsed and collapsed[-1][1] == pos[1]:
             continue
