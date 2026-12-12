@@ -130,3 +130,6 @@ on the open market, so a quoted insider figure has not yet been checked against 
 The prompts name no report; the models could cite `insider` and chose the 10-K, prices and
 valuation. Two runs, so this is not a finding about the prompts (run-to-run variance is
 high).
+
+**Decided 2026-12-13 by the user:** the Pipeline check passes with this caveat, and the
+check of a quoted insider figure moves to step 4, whose replayed runs will produce some.
