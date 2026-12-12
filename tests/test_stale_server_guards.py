@@ -14,6 +14,7 @@ a field it did not understand.
 from __future__ import annotations
 
 import logging
+from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
@@ -58,10 +59,10 @@ def test_every_request_model_rejects_an_unknown_field(module, model, good):
 def test_the_exact_field_that_was_silently_dropped():
     """A stale server had no `filed_before` on this model, took the request
     anyway, and threw the bound away."""
-    ok = api.LatestFilingsRequest(ticker="FIG", filed_before="2026-03-01")
-    assert ok.filed_before.isoformat() == "2026-03-01"
+    ok = api.LatestFilingsRequest.model_validate({"ticker": "FIG", "filed_before": "2026-03-01"})
+    assert ok.filed_before == date(2026, 3, 1)
     with pytest.raises(ValidationError) as exc:
-        api.LatestFilingsRequest(ticker="FIG", filed_befor="2026-03-01")
+        api.LatestFilingsRequest.model_validate({"ticker": "FIG", "filed_befor": "2026-03-01"})
     assert "filed_befor" in str(exc.value)
 
 

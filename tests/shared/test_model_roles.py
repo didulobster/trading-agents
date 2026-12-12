@@ -76,6 +76,7 @@ def test_the_battery_records_the_registrys_list_not_a_copy():
     import importlib.util
 
     spec = importlib.util.spec_from_file_location("_battery", "scripts/run_p9_battery.py")
+    assert spec is not None and spec.loader is not None
     battery = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(battery)
 

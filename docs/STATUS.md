@@ -25,5 +25,11 @@ Built so far:
 
 Still to do, in order:
 
-- [ ] pyright clean (537 errors in basic mode on 2026-12-12) and added to the check
+- [ ] pyright clean and added to the check, one package per PR. 524 errors left
+      (basic mode, 2026-12-12):
+      - [x] `app/shared`, `tests/shared`, top-level `tests/*.py`
+      - [ ] `tests/edgar_research` (63)
+      - [ ] `app/trading` (96)
+      - [ ] `app/edgar_research` (161)
+      - [ ] `tests/trading` (204)
 - [ ] `server` and `context` dependency groups, `check:server`, `check:context`
