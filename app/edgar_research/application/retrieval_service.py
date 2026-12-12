@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from collections.abc import Sequence
 
 from app.edgar_research.application.date_hints import narrow_by_date_hints
 from app.edgar_research.application.query_decomposer import (
@@ -19,7 +20,7 @@ from .repeats import collapse_repeats
 logger = logging.getLogger(__name__)
 
 
-def _fuse_across_queries(per_query: list[list[RetrievedChunk]], k: int) -> list[RetrievedChunk]:
+def _fuse_across_queries(per_query: Sequence[list[RetrievedChunk]], k: int) -> list[RetrievedChunk]:
     """Fuse several sub-queries' result lists into one ranking.
 
     Scores are SUMMED across sub-queries, not maxed. Each list is already
@@ -38,6 +39,7 @@ def _fuse_across_queries(per_query: list[list[RetrievedChunk]], k: int) -> list[
     for results in per_query:
         for chunk in results:
             cid = chunk.chunk.id
+            assert cid is not None
             scores[cid] = scores.get(cid, 0.0) + chunk.similarity
             # Keep the instance with the strongest single-query showing, so
             # `vector_similarity` is the best one this chunk actually got.
@@ -221,11 +223,13 @@ class RetrievalService:
 
         for rank, chunk in enumerate(vector_results, start=1):
             cid = chunk.chunk.id
+            assert cid is not None
             scores[cid] = scores.get(cid, 0.0) + 1.0 / (rrf_k + rank)
             chunk_map[cid] = chunk
 
         for rank, chunk in enumerate(bm25_results, start=1):
             cid = chunk.chunk.id
+            assert cid is not None
             scores[cid] = scores.get(cid, 0.0) + 1.0 / (rrf_k + rank)
             if cid not in chunk_map:
                 chunk_map[cid] = chunk

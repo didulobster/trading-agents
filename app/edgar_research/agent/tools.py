@@ -332,12 +332,18 @@ _UNIT_SCALES = {
 }
 
 
+def _unit_scale(i: dict) -> float | None:
+    """The scale of the unit input `i` declares; None if it declares none or an unknown one."""
+    unit = i.get("unit")
+    return None if unit is None else _UNIT_SCALES.get(unit)
+
+
 def _is_prior_result(i: dict, prior: set[float]) -> bool:
     """True if a declared input is an earlier passing calculate result, in
     ones or in its declared unit: results are in ones, and the agent states
     26914000000.0 as 26914 millions."""
     value = float(i["value"])
-    in_ones = value * _UNIT_SCALES.get(i.get("unit"), 1.0)
+    in_ones = value * (_unit_scale(i) or 1.0)
     return value in prior or any(math.isclose(in_ones, p, rel_tol=1e-9) for p in prior)
 
 
@@ -378,7 +384,7 @@ def _scale_by_value(inputs: list[dict]) -> dict[float, float]:
     for i in inputs:
         if i.get("value") is None:
             continue
-        scale = _UNIT_SCALES.get(i.get("unit"))
+        scale = _unit_scale(i)
         if scale is not None:
             out[float(i["value"])] = scale
     return out
@@ -691,7 +697,7 @@ async def _dispatch(name: str, inputs: dict) -> str:
         # note must not add a number.
         if not _is_number(result):
             return result
-        if any(_UNIT_SCALES.get(i.get("unit"), 1.0) != 1.0 for i in inputs.get("inputs", [])):
+        if any((_unit_scale(i) or 1.0) != 1.0 for i in inputs.get("inputs", [])):
             result += " (inputs converted to ones before calculating)"
         cache[key] = result
         return result
@@ -935,11 +941,7 @@ def validate_calculate_inputs(expression: str, inputs: list[dict]) -> str | None
 
     prior = set(_state().calc_results)
     chained = [i for i in inputs if i.get("value") is not None and _is_prior_result(i, prior)]
-    rescaled = [
-        i
-        for i in chained
-        if float(i["value"]) in prior and _UNIT_SCALES.get(i.get("unit"), 1.0) != 1.0
-    ]
+    rescaled = [i for i in chained if float(i["value"]) in prior and (_unit_scale(i) or 1.0) != 1.0]
     if rescaled:
         detail = "; ".join(f"{i['value']} unit={i['unit']!r}" for i in rescaled)
         return (

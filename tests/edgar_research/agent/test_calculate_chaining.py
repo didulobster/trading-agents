@@ -262,3 +262,16 @@ async def test_a_result_reused_at_the_wrong_scale_is_still_rejected():
     result = await _calc("26914 * 2", _chained(26914, "thousands"), _chained(2.0))
 
     assert result.startswith("Rejected")
+
+
+@pytest.mark.parametrize(
+    ("declared", "scale"),
+    [
+        ({"unit": "millions"}, 1_000_000.0),
+        ({"unit": None}, None),
+        ({}, None),
+        ({"unit": "lakh"}, None),
+    ],
+)
+def test_an_input_without_a_known_unit_has_no_scale(declared, scale):
+    assert tools._unit_scale(declared) == scale

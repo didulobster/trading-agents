@@ -1,14 +1,14 @@
 from contextlib import asynccontextmanager
 from typing import AsyncIterator
 
-import psycopg
 from pgvector.psycopg import register_vector_async
-from psycopg.rows import dict_row
+from psycopg import AsyncConnection, AsyncCursor
+from psycopg.rows import DictRow, dict_row
 from psycopg_pool import AsyncConnectionPool
 
 from app.shared.config import require_env
 
-_pool: AsyncConnectionPool | None = None
+_pool: AsyncConnectionPool[AsyncConnection[DictRow]] | None = None
 
 
 def _connection_string() -> str:
@@ -19,17 +19,18 @@ def _connection_string() -> str:
     return url
 
 
-async def init_pool() -> AsyncConnectionPool:
+async def init_pool() -> AsyncConnectionPool[AsyncConnection[DictRow]]:
     """Open the global connection pool. Call once at app startup."""
     global _pool
     if _pool is not None:
         return _pool
 
-    async def _configure(conn: psycopg.AsyncConnection) -> None:
+    async def _configure(conn: AsyncConnection[DictRow]) -> None:
         await register_vector_async(conn)
 
     _pool = AsyncConnectionPool(
         conninfo=_connection_string(),
+        connection_class=AsyncConnection[DictRow],
         min_size=2,
         max_size=10,
         kwargs={"row_factory": dict_row},
@@ -49,7 +50,7 @@ async def close_pool() -> None:
 
 
 @asynccontextmanager
-async def get_connection() -> AsyncIterator[psycopg.AsyncConnection]:
+async def get_connection() -> AsyncIterator[AsyncConnection[DictRow]]:
     """Yield a pooled connection. Caller controls transaction boundaries."""
     if _pool is None:
         await init_pool()
@@ -59,7 +60,7 @@ async def get_connection() -> AsyncIterator[psycopg.AsyncConnection]:
 
 
 @asynccontextmanager
-async def cursor() -> AsyncIterator[psycopg.AsyncCursor]:
+async def cursor() -> AsyncIterator[AsyncCursor[DictRow]]:
     """Yield a cursor on a pooled connection, for reads that never need `conn`."""
     async with get_connection() as conn, conn.cursor() as cur:
         yield cur

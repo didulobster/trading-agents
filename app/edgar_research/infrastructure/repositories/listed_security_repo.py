@@ -28,6 +28,7 @@ class ListedSecurityRepository:
                 )
                 row = await cur.fetchone()
                 await conn.commit()
+        assert row is not None  # RETURNING always yields the written row
 
         return security.model_copy(
             update={
@@ -46,11 +47,14 @@ class ListedSecurityRepository:
             row = await cur.fetchone()
         return ListedSecurity.model_validate(row) if row else None
 
-    async def get_by_id(self, security_id: int) -> ListedSecurity | None:
+    async def get_by_id(self, security_id: int) -> ListedSecurity:
+        """The security behind a filing's foreign key, so it always exists."""
         async with cursor() as cur:
             await cur.execute(
                 "SELECT * FROM listed_securities WHERE id = %s",
                 (security_id,),
             )
             row = await cur.fetchone()
-        return ListedSecurity.model_validate(row) if row else None
+        if row is None:
+            raise LookupError(f"No listed security with id {security_id}")
+        return ListedSecurity.model_validate(row)

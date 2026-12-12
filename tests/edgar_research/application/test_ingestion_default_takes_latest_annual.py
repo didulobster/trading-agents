@@ -76,7 +76,7 @@ def _ingested(edgar: _FakeEdgar, **kwargs) -> list[str]:
 
     async def upsert_filing(security_id, summary):
         picked.append(summary.accession_number)
-        return SimpleNamespace(status=None)
+        return SimpleNamespace(id=1, status=None)
 
     async def advance(filing, summary, security):
         pass

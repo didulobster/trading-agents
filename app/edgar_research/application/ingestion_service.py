@@ -86,6 +86,7 @@ class IngestionService:
         removed a filing from the index until someone edited the database.
         """
         security = await self._upsert_security(ticker)
+        assert security.id is not None
         logger.info("Resolved %s -> security id=%s cik=%s", ticker, security.id, security.cik)
 
         if form_types is None:
@@ -113,6 +114,7 @@ class IngestionService:
 
         # Phase 2: Walk each filing forward through states
         for filing, summary in filings:
+            assert filing.id is not None
             if filing.status == FilingStatus.FAILED:
                 if not retry_failed:
                     logger.warning(
@@ -178,6 +180,7 @@ class IngestionService:
         filing = await self.filing_repo.get_by_accession(accession_number)
         if filing is None:
             raise ValueError(f"No filing {accession_number} in the corpus")
+        assert filing.id is not None
         documents = await self.document_repo.list_for_filing(filing.id)
         if not documents:
             raise ValueError(
@@ -185,6 +188,7 @@ class IngestionService:
             )
 
         for doc in documents:
+            assert doc.id is not None
             deleted = await self.section_repo.delete_for_document(doc.id)
             logger.info("Filing %s: deleted %d sections", accession_number, deleted)
 
@@ -210,6 +214,7 @@ class IngestionService:
         assert current and current.id is not None
 
         if current.status == FilingStatus.DISCOVERED:
+            assert summary is not None, "reparse passes no summary but starts at DOWNLOADED"
             await self._download(current, summary, security)
             current.status = FilingStatus.DOWNLOADED
 
@@ -238,6 +243,7 @@ class IngestionService:
         security: ListedSecurity,
     ) -> None:
         """Fetch the primary document, register Document row."""
+        assert filing.id is not None
         # If a document already exists for this filing, skip the fetch
         existing_docs = await self.document_repo.list_for_filing(filing.id)
         if existing_docs:
@@ -264,12 +270,14 @@ class IngestionService:
 
     async def _parse(self, filing: Filing, security: ListedSecurity) -> None:
         """Parse HTML into Section rows."""
+        assert filing.id is not None
         documents = await self.document_repo.list_for_filing(filing.id)
         if not documents:
             raise RuntimeError(f"Filing {filing.accession_number} has no Document row to parse")
 
         # If sections already exist for any doc, skip
         for doc in documents:
+            assert doc.id is not None
             existing = await self.section_repo.list_for_document(doc.id)
             if existing:
                 continue
@@ -291,8 +299,10 @@ class IngestionService:
 
     async def _chunk(self, filing: Filing, security: ListedSecurity) -> None:
         """Produce chunks for every section of the filing."""
+        assert filing.id is not None
         documents = await self.document_repo.list_for_filing(filing.id)
         for doc in documents:
+            assert doc.id is not None
             sections = await self.section_repo.list_for_document(doc.id)
             if not sections:
                 continue
@@ -311,7 +321,11 @@ class IngestionService:
             ]
             drafts = chunk_filing(parsed)
             # Replace, never append: see ChunkRepository.delete_for_sections.
-            cleared = await self.chunk_repo.delete_for_sections([s.id for s in sections])
+            section_ids = []
+            for s in sections:
+                assert s.id is not None
+                section_ids.append(s.id)
+            cleared = await self.chunk_repo.delete_for_sections(section_ids)
             if cleared:
                 logger.warning(
                     "Filing %s: cleared %d chunks left by an interrupted run before re-chunking",
@@ -332,6 +346,7 @@ class IngestionService:
                 if section is None:
                     logger.warning("No section matched chunk path %s", draft.section_path)
                     continue
+                assert section.id is not None
                 chunks_to_save.append(
                     chunk_from_draft(
                         draft=draft,
@@ -349,6 +364,7 @@ class IngestionService:
 
     async def _embed(self, filing: Filing) -> None:
         """Embed chunks that don't yet have vectors."""
+        assert filing.id is not None
         chunks = await self.chunk_repo.list_without_embeddings(filing_id=filing.id)
         if not chunks:
             await self.filing_repo.mark_status(filing.id, FilingStatus.EMBEDDED)
@@ -357,7 +373,10 @@ class IngestionService:
         logger.info("Embedding %d chunks for filing %s", len(chunks), filing.accession_number)
         security = await self.security_repo.get_by_id(filing.security_id)
         vectors = await self.embedder.embed_many([c.embedding_text(security.name) for c in chunks])
-        updates = [(c.id, v) for c, v in zip(chunks, vectors)]
+        updates = []
+        for c, v in zip(chunks, vectors):
+            assert c.id is not None
+            updates.append((c.id, v))
         await self.chunk_repo.update_embeddings(updates)
         await self.filing_repo.mark_status(filing.id, FilingStatus.EMBEDDED)
         logger.info("Embedded filing %s", filing.accession_number)

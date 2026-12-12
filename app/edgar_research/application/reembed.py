@@ -19,6 +19,10 @@ async def reembed_ticker(
     """
     chunks = await chunk_repo.list_for_ticker(ticker)
     vectors = await embedder.embed_many([c.embedding_text(company_name) for c in chunks])
-    await chunk_repo.update_embeddings([(c.id, v) for c, v in zip(chunks, vectors)])
+    updates = []
+    for c, v in zip(chunks, vectors):
+        assert c.id is not None
+        updates.append((c.id, v))
+    await chunk_repo.update_embeddings(updates)
     logger.info("Re-embedded %d chunks for %s", len(chunks), ticker)
     return len(chunks)

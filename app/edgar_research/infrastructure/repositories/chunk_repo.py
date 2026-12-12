@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from datetime import date
+from typing import LiteralString
 
 from app.edgar_research.domain.chunk import Chunk
 
@@ -193,7 +194,7 @@ class ChunkRepository:
         """
         filters = filters or ChunkSearchFilters()
 
-        where_clauses: list[str] = ["embedding IS NOT NULL"]
+        where_clauses: list[LiteralString] = ["embedding IS NOT NULL"]
         filter_params: list = []
 
         if filters.tickers:
@@ -280,7 +281,7 @@ class ChunkRepository:
         """
         filters = filters or ChunkSearchFilters()
 
-        where_clauses: list[str] = ["c.content_tsv @@ q.any_term"]
+        where_clauses: list[LiteralString] = ["c.content_tsv @@ q.any_term"]
         params: list = [query]
 
         if filters.tickers:
