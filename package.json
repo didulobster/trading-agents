@@ -3,6 +3,8 @@
   "scripts": {
     "prepare": "git config core.hooksPath .githooks",
     "check:commit": "uv run ruff format --check . && uv run ruff check . && uv run pyright && uv run pytest -q -m \"not db\"",
-    "check": "uv run ruff format --check . && uv run ruff check . && uv run pyright && uv run pytest -q -m \"not db\" --cov --cov-report="
+    "check": "uv run ruff format --check . && uv run ruff check . && uv run pyright && uv run pytest -q -m \"not db\" --cov --cov-report= && npm run --silent check:server && npm run --silent check:context",
+    "check:server": "uv run --isolated --frozen --only-group server python -m scripts.check_imports app",
+    "check:context": "uv run --isolated --frozen --only-group context python -m scripts.check_imports app.edgar_research"
   }
 }

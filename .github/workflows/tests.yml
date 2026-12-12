@@ -48,6 +48,27 @@ jobs:
       - name: Type check
         run: uv run pyright
 
+  # docs/PROCESS.md: each dependency group imports on its own, in a fresh
+  # environment holding nothing else, so an undeclared import fails here.
+  dependency-groups:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install 3.13
+
+      - name: Server group
+        run: uv run --isolated --frozen --only-group server python -m scripts.check_imports app
+
+      - name: Context group
+        run: uv run --isolated --frozen --only-group context python -m scripts.check_imports app.edgar_research
+
   pytest:
     runs-on: ubuntu-latest
 

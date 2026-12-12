@@ -263,7 +263,8 @@ that held was that the value must have literally appeared in a tool output durin
 
 ```bash
 npm install            # once: installs the pre-commit hook (.githooks/)
-npm run check          # ruff format + lint, pyright, pytest at 80% coverage, no database (docs/PROCESS.md)
+npm run check          # ruff format + lint, pyright, pytest at 80% coverage, the two dependency-group
+                       # checks below; no database (docs/PROCESS.md)
 uv run pytest -q -rs   # everything, including tests marked db
 ```
 
@@ -282,6 +283,11 @@ pgvector service** (`.github/workflows/tests.yml`).
 
 Tests marked `db` are the only ones allowed to reach Postgres; `npm run check` deselects them.
 CI also runs `uv run ruff format --check .`, `uv run ruff check .` and `uv run pyright` (settings in `pyproject.toml`).
+
+Runtime dependencies are two groups in `pyproject.toml`: `context` (EDGAR Research and the
+shared kernel) and `server` (`context` plus Trading and the web server; `uv sync` installs it).
+`npm run check:server` and `npm run check:context` each import their code in a fresh
+environment holding only that group (`scripts/check_imports.py`), so an undeclared import fails.
 
 The pure-function design is what makes this affordable: routers, guards and domain rules
 are exhaustively testable in milliseconds at zero API cost.
