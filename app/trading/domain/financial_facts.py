@@ -22,8 +22,8 @@ class AnnualFacts(BaseModel):
 
     A field is None when none of its tags appears in the filing for that
     period. Restatements in later filings are deliberately not applied:
-    the valuation benchmark prices each year at its 10-K's filing date,
-    when only the original figures were known."""
+    every year, current and past, is valued on its figures as first
+    reported, priced the same number of days after its 10-K was filed."""
 
     model_config = ConfigDict(frozen=True)
 

@@ -48,7 +48,7 @@ def _report(years):
         "TICK", AS_OF, years,
         price=_price(AS_OF, 20),
         shares=_fact(100 * M, "EntityCommonStockSharesOutstanding", "Q26", date(2025, 10, 29)),
-        year_prices={date(2024, 7, 30): _price(date(2024, 7, 30), 25), date(2023, 7, 30): _price(date(2023, 7, 30), 30)},
+        year_prices={date(2024, 6, 30): _price(date(2024, 12, 1), 25), date(2023, 6, 30): _price(date(2023, 12, 1), 30)},
     )
 
 
@@ -69,7 +69,8 @@ def test_every_price_names_its_trading_day_and_source():
     text = render_valuation(REPORT)
 
     assert "Price: $20.00 close on 2025-12-01 (yfinance)" in text
-    assert "FY ending 2024-06-30 (price $25.00 close on 2024-07-30 (yfinance))" in text
+    assert "Past years, each priced 124 days after its 10-K was filed, as today is after the latest:" in text
+    assert "FY ending 2024-06-30 (price $25.00 close on 2024-12-01 (yfinance))" in text
 
 
 def test_multiples_show_current_median_and_band():
@@ -129,7 +130,7 @@ def test_rows_are_current_then_past_years_with_their_own_price_and_shares():
     col = {name: i for i, name in enumerate(sheet.COLUMNS)}
 
     assert [r[col["row"]] for r in rows[1:4]] == ["current", "past", "past"]
-    assert [r[col["price_date"]] for r in rows[1:4]] == ["2025-12-01", "2024-07-30", "2023-07-30"]
+    assert [r[col["price_date"]] for r in rows[1:4]] == ["2025-12-01", "2024-12-01", "2023-12-01"]
     assert [r[col["shares_accession"]] for r in rows[1:4]] == ["Q26", "A2024", "A2023"]
 
 

@@ -33,7 +33,8 @@ def render_valuation(report: ValuationReport) -> str:
     if report.years:
         lines += ["", *_inputs(report.years[0])]
         lines += ["", "Multiples: current | median of past years | band", *_multiples(report)]
-        lines += ["", "Past years, each priced at the close on its 10-K's filing date:", *_history(report)]
+        lag = (report.as_of - report.years[0].filed).days
+        lines += ["", f"Past years, each priced {lag} days after its 10-K was filed, as today is after the latest:", *_history(report)]
     if report.gaps:
         lines += ["", "Gaps:", *(f"- {g}" for g in report.gaps)]
     return "\n".join(lines)
@@ -64,7 +65,7 @@ def _history(report: ValuationReport) -> list[str]:
         values = ", ".join(
             f"{name} {format_multiple(name, by_name[name].history[year.period_end])}" for name in MultipleName
         )
-        lines.append(f"  FY ending {year.period_end} (price {_price(report.year_prices.get(year.filed))}): {values}")
+        lines.append(f"  FY ending {year.period_end} (price {_price(report.year_prices.get(year.period_end))}): {values}")
     return lines
 
 

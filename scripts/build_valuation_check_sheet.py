@@ -55,7 +55,7 @@ def check_sheet_rows(report: ValuationReport) -> list[list[str]]:
     by_name = {m.name: m for m in report.multiples}
     for i, year in enumerate(report.years):
         current = i == 0
-        price = report.price if current else report.year_prices.get(year.filed)
+        price = report.price if current else report.year_prices.get(year.period_end)
         shares = report.shares if current else year.shares_outstanding
         computed = {
             col: by_name[name].current if current else by_name[name].history[year.period_end]

@@ -140,12 +140,81 @@ def test_a_filer_without_us_gaap_facts_has_no_annual_facts():
 
 
 def test_latest_shares_takes_the_newest_cover_page_including_a_10q():
-    shares = ffp.latest_shares(COMPANYFACTS, AFTER_BOTH)
+    shares = ffp.latest_shares(COMPANYFACTS, AFTER_BOTH, since=date(2025, 7, 30))
 
     assert (shares.value, shares.accession) == (7_440, "Q26")
 
 
 def test_latest_shares_is_bounded_at_as_of():
-    shares = ffp.latest_shares(COMPANYFACTS, date(2025, 10, 28))
+    shares = ffp.latest_shares(COMPANYFACTS, date(2025, 10, 28), since=date(2025, 7, 30))
 
     assert shares.accession == "A25"
+
+
+def test_a_cover_count_older_than_since_is_not_used():
+    """ACN's last cover count is from 2010; it must not price a 2026 10-K."""
+    assert ffp.latest_shares(COMPANYFACTS, AFTER_BOTH, since=date(2025, 11, 1)) is None
+
+
+# --- tag variants found on live filings (step 1.6) ---------------------------
+
+B25 = {"accn": "B25", "form": "10-K", "filed": "2026-01-23", "fy": 2025, "fp": "FY"}
+CAL25 = {"start": "2025-01-01", "end": "2025-12-31"}
+Q4_CAL25 = {"start": "2025-10-01", "end": "2025-12-31"}
+
+
+def _one_10k(us_gaap):
+    return {"facts": {"us-gaap": {"OperatingIncomeLoss": _usd(_fact(CAL25, B25, 1)), **us_gaap}}}
+
+
+def test_debt_reported_in_two_parts_is_summed_and_names_both_tags():
+    """NFLX: long-term debt 13,464 plus short-term borrowings 999."""
+    facts = _one_10k({
+        "LongTermDebtNoncurrent": _usd(_instant("2025-12-31", B25, 13_464)),
+        "ShortTermBorrowings": _usd(_instant("2025-12-31", B25, 999)),
+    })
+
+    debt = ffp.annual_facts(facts, AFTER_BOTH.replace(year=2026))[0].total_debt
+
+    assert (debt.value, debt.tag) == (14_463, "LongTermDebtNoncurrent+ShortTermBorrowings")
+
+
+def test_a_single_total_debt_tag_wins_over_the_parts():
+    """MSFT: LongTermDebt already includes the current portion."""
+    facts = _one_10k({
+        "LongTermDebt": _usd(_instant("2025-12-31", B25, 40_294)),
+        "LongTermDebtNoncurrent": _usd(_instant("2025-12-31", B25, 31_067)),
+        "LongTermDebtCurrent": _usd(_instant("2025-12-31", B25, 9_227)),
+    })
+
+    debt = ffp.annual_facts(facts, AFTER_BOTH.replace(year=2026))[0].total_debt
+
+    assert (debt.value, debt.tag) == (40_294, "LongTermDebt")
+
+
+def test_non_current_debt_alone_is_used_when_no_current_part_is_tagged():
+    facts = _one_10k({"LongTermDebtAndCapitalLeaseObligations": _usd(_instant("2025-12-31", B25, 9_999))})
+
+    debt = ffp.annual_facts(facts, AFTER_BOTH.replace(year=2026))[0].total_debt
+
+    assert (debt.value, debt.tag) == (9_999, "LongTermDebtAndCapitalLeaseObligations")
+
+
+def test_net_income_falls_back_to_profit_loss():
+    """AVGO has tagged only ProfitLoss since 2019."""
+    facts = _one_10k({"ProfitLoss": _usd(_fact(CAL25, B25, 23_126))})
+
+    ni = ffp.annual_facts(facts, AFTER_BOTH.replace(year=2026))[0].net_income
+
+    assert (ni.value, ni.tag) == (23_126, "ProfitLoss")
+
+
+def test_shares_fall_back_to_the_years_diluted_average_not_the_quarters():
+    """ACN: no cover count, only weighted averages; Q4's is listed first."""
+    facts = _one_10k({"WeightedAverageNumberOfDilutedSharesOutstanding": {"units": {"shares": [
+        _fact(Q4_CAL25, B25, 605), _fact(CAL25, B25, 617),
+    ]}}})
+
+    shares = ffp.annual_facts(facts, AFTER_BOTH.replace(year=2026))[0].shares_outstanding
+
+    assert (shares.value, shares.tag) == (617, "WeightedAverageNumberOfDilutedSharesOutstanding")

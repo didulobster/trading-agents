@@ -56,10 +56,12 @@ COMPANYFACTS = {"facts": {
     },
 }}
 
+# 2024-07-25 is A23's filing date plus 364 days: the lag of DAY_BEFORE
+# after A24, the latest 10-K on that day.
 BARS = pd.DataFrame(
-    {"Close": [330.0, 420.0, 510.0, 520.0], "Volume": 100},
+    {"Close": [330.0, 400.0, 420.0, 510.0, 520.0], "Volume": 100},
     index=pd.DatetimeIndex([
-        pd.Timestamp(d, tz=NY) for d in ("2023-07-27", "2024-07-30", "2025-07-29", "2025-07-30")
+        pd.Timestamp(d, tz=NY) for d in ("2023-07-27", "2024-07-25", "2024-07-30", "2025-07-29", "2025-07-30")
     ]),
 )
 
@@ -113,10 +115,13 @@ def test_nothing_in_the_report_is_dated_after_as_of(monkeypatch):
     assert max(_dates_used(report)) <= DAY_BEFORE
 
 
-def test_past_years_are_priced_at_their_own_filing_dates(monkeypatch):
+def test_past_years_are_priced_at_the_same_lag_after_their_filing(monkeypatch):
+    """DAY_BEFORE is 364 days after A24 was filed; A23 + 364 days = 2024-07-25."""
     report = _run(monkeypatch, DAY_BEFORE)
 
-    assert {d: p.close for d, p in report.year_prices.items()} == {date(2023, 7, 27): 330.0}
+    assert {end: (p.traded, p.close) for end, p in report.year_prices.items()} == {
+        date(2023, 6, 30): (date(2024, 7, 25), 400.0),
+    }
 
 
 def test_on_the_filing_day_itself_the_new_10k_is_used(monkeypatch):
@@ -124,3 +129,6 @@ def test_on_the_filing_day_itself_the_new_10k_is_used(monkeypatch):
 
     assert [y.accession for y in report.years] == ["A25", "A24", "A23"]
     assert (report.shares.accession, report.price.close) == ("A25", 520.0)
+    assert {end: p.close for end, p in report.year_prices.items()} == {
+        date(2024, 6, 30): 420.0, date(2023, 6, 30): 330.0,
+    }

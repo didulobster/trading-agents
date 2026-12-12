@@ -36,10 +36,22 @@ CAPITAL_EXPENDITURE_TAGS = (
     "PaymentsToAcquireProductiveAssets",
 )
 OPERATING_INCOME_TAGS = ("OperatingIncomeLoss",)
-NET_INCOME_TAGS = ("NetIncomeLoss",)
-TOTAL_DEBT_TAGS = ("LongTermDebt",)
+# ProfitLoss includes minority interests; AVGO has tagged only it since 2019.
+NET_INCOME_TAGS = ("NetIncomeLoss", "ProfitLoss")
 CASH_TAGS = ("CashAndCashEquivalentsAtCarryingValue",)
-SHARES_TAGS = ("EntityCommonStockSharesOutstanding",)
+
+# Total debt is one tag (MSFT: LongTermDebt includes the current portion) or,
+# failing that, a non-current part plus a current part, each the first of its
+# list the filing reports: AVGO, ACN and NFLX all report it in two parts.
+TOTAL_DEBT_TAGS = ("LongTermDebt",)
+NONCURRENT_DEBT_TAGS = ("LongTermDebtNoncurrent", "LongTermDebtAndCapitalLeaseObligations")
+CURRENT_DEBT_TAGS = ("LongTermDebtCurrent", "DebtCurrent", "ShortTermBorrowings")
+
+# The cover-page count; failing that, the year's diluted weighted average from
+# the income statement. ACN tags no cover count since 2010: it reports one per
+# share class, and companyfacts leaves out figures split by class.
+COVER_SHARES_TAGS = ("EntityCommonStockSharesOutstanding",)
+AVERAGE_SHARES_TAGS = ("WeightedAverageNumberOfDilutedSharesOutstanding",)
 
 Match = Callable[[dict], bool]
 
@@ -72,14 +84,16 @@ def annual_facts(companyfacts: dict, as_of: date, years: int = 6) -> list[Annual
     return [_annual(companyfacts, accn, filed, end) for accn, (filed, end) in filings[:years]]
 
 
-def latest_shares(companyfacts: dict, as_of: date) -> Fact | None:
+def latest_shares(companyfacts: dict, as_of: date, since: date) -> Fact | None:
     """The cover-page share count from the latest filing (10-K or 10-Q)
-    filed on or before `as_of`."""
+    filed between `since` and `as_of`. Pass the latest 10-K's filed date as
+    `since`: an older count would not match that 10-K's figures. ACN's last
+    cover count is from 2010, and was being paired with 2026 figures."""
     candidates = [
         (tag, f)
-        for tag in SHARES_TAGS
+        for tag in COVER_SHARES_TAGS
         for f in _facts(companyfacts, "dei", tag, "shares")
-        if date.fromisoformat(f["filed"]) <= as_of
+        if since <= date.fromisoformat(f["filed"]) <= as_of
     ]
     if not candidates:
         return None
@@ -126,10 +140,23 @@ def _annual(companyfacts: dict, accn: str, filed: date, end: date) -> AnnualFact
         capital_expenditure=usd(CAPITAL_EXPENDITURE_TAGS, flow),
         operating_income=usd(OPERATING_INCOME_TAGS, flow),
         net_income=usd(NET_INCOME_TAGS, flow),
-        total_debt=usd(TOTAL_DEBT_TAGS, instant),
+        total_debt=usd(TOTAL_DEBT_TAGS, instant) or _sum(usd(NONCURRENT_DEBT_TAGS, instant), usd(CURRENT_DEBT_TAGS, instant)),
         cash=usd(CASH_TAGS, instant),
-        shares_outstanding=_first(companyfacts, "dei", "shares", SHARES_TAGS, cover),
+        shares_outstanding=(
+            _first(companyfacts, "dei", "shares", COVER_SHARES_TAGS, cover)
+            or _first(companyfacts, "us-gaap", "shares", AVERAGE_SHARES_TAGS, flow)
+        ),
     )
+
+
+def _sum(noncurrent: Fact | None, current: Fact | None) -> Fact | None:
+    """Non-current plus current debt as one fact; its tag names both parts.
+    A filer with no current portion tags none, so it is not required."""
+    if noncurrent is None:
+        return None
+    if current is None:
+        return noncurrent
+    return noncurrent.model_copy(update={"tag": f"{noncurrent.tag}+{current.tag}", "value": noncurrent.value + current.value})
 
 
 def _first(companyfacts: dict, taxonomy: str, unit: str, tags: tuple[str, ...], match: Match) -> Fact | None:

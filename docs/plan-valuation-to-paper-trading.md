@@ -36,18 +36,21 @@ Terms (`app/trading/CONTEXT.md`): **Valuation report**, **Valuation band**
 | D2 | Figures from SEC XBRL companyfacts (`data.sec.gov/api/xbrl/companyfacts`). Free, structured, each fact carries its filed date. |
 | D3 | Scope v1: US-GAAP filers with ≥3 fiscal years of history. Others (ASML: IFRS; FIG: one year) get "insufficient data", recorded in `data_gaps`. |
 | D4 | Three multiples from the latest fiscal year's 10-K. TTM later. |
-| D5 | Benchmark: the same multiple at each of the past 5 fiscal years, priced at that 10-K's filing-date close. Band against the 5-year median, ±20%. |
+| D5 | Benchmark: the same multiple at each of the past 5 fiscal years. Band against the 5-year median, ±20%. Each past year is priced as D12 says (first: at its 10-K's filing-date close). |
 | D6 | Enters the evidence pack as a `valuation` section; runs after `technical`. Synthesis rules unchanged. |
 | D7 | Fetch lives in trading (`app/trading/infrastructure/financial_facts_port.py`), reusing the shared SEC User-Agent. `CONTEXT-MAP.md`'s single trading → EDGAR edge is untouched. |
 | D8 | Each concept has a short, ordered list of XBRL tags to try. None found → that multiple is "not meaningful", with a data gap. |
 | D9 | When no band has a majority among the multiples, the overall band is FAIR. See [D9 note](#d9-multiples-that-disagree-give-fair). |
 | D10 | A multiple gets a band only with ≥2 usable past years and a positive historical median. See [D10 note](#d10-a-band-needs-two-past-years-and-a-positive-median). |
+| D11 | Share count: the cover-page count, never older than the latest 10-K; failing that, the year's diluted weighted average. See [D11 note](#d11-share-count-fallback-and-age-limit). |
+| D12 | Each past year is priced the same number of days after its 10-K was filed as `as_of` is after the latest 10-K. Revises D5. See [D12 note](#d12-past-years-priced-at-the-same-lag). |
 
 ### Definitions
 
 | Input | Meaning |
 |---|---|
-| Market cap | shares outstanding (cover page, latest filing on or before the date) × close price |
+| Market cap | shares outstanding (cover page, latest filing on or before the date and no older than the latest 10-K; D11) × close price |
+| Total debt | one total tag, or non-current + current parts (D8; found live, see `docs/valuation-live-check-2026-12-12.md`) |
 | Free cash flow | operating cash flow − capital expenditure |
 | Enterprise value | market cap + total debt − cash and equivalents |
 
@@ -122,6 +125,53 @@ maintain for a rare case.
 **Negative FCF years stay in the median.** Dropping cash-burning years would make the
 history look better than it was. So a company now burning cash, with positive FCF
 before, reads EXPENSIVE on FCF yield.
+
+#### D11: share-count fallback and age limit
+
+Decided 2026-12-12 in step 1.6, from the live run on ACN.
+
+**Situation.** ACN's last plain cover-page share count in companyfacts is from a 10-Q of
+March 2010: it reports one count per share class, and companyfacts leaves out figures
+split by class. With no age limit, a 2026 valuation used the 2010 count.
+
+**Decision.** The current count must come from a filing made on or after the latest
+10-K, since it is paired with that 10-K's figures. When a 10-K has no cover count, its
+fiscal year's diluted weighted-average shares are used, from the same 10-K.
+
+| Option | Why not |
+|---|---|
+| Sum the per-class cover counts | companyfacts omits them; it would need the full XBRL filing |
+| The fourth quarter's average | Closer to year end, but not every filer tags Q4 in its 10-K |
+| **The year's diluted average** (chosen) | — |
+
+**Consequence.** For a company buying back shares the average runs above the year-end
+count, so market cap reads a little high: ACN +4.5% against Yahoo. The tag in the audit
+trail shows which count was used.
+
+#### D12: past years priced at the same lag
+
+Decided 2026-12-12 by the user, from the step 1.6 live check.
+
+**Situation.** D5 priced each past year on its 10-K's filing day, but the current
+multiple pairs the `as_of` price with figures up to a year old. For a company whose
+earnings grow, the current multiple was inflated against its own history and the band
+leaned EXPENSIVE. Against Yahoo's last-twelve-months P/E, ours ran +92% on AVGO and +29%
+on NFLX.
+
+| Option | Why not |
+|---|---|
+| Last twelve months for the current figures | Needs 10-Q figures, which XBRL reports year-to-date and inconsistently; a larger change |
+| **Same lag for history** (chosen) | — |
+
+**Decision.** Let lag = `as_of` − the latest 10-K's filed date. Each past year is priced
+at its own filed date + lag. Current and past figures are then equally stale against
+their prices. A past date can never pass `as_of`, since every past 10-K was filed before
+the latest. On the latest filing day the lag is 0 and this is D5's original rule.
+
+**Consequence.** The comparison is like for like; it is still not last-twelve-months.
+Live on 2026-12-12, AVGO still reads EXPENSIVE on all three multiples, now because its
+multiples are about twice its own median at the same point in each year, not because of
+the method. Last-twelve-months figures remain a possible later step.
 
 ### Point-in-time rule
 

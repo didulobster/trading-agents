@@ -27,6 +27,7 @@ from app.trading.domain.valuation import (
     band_for,
     build_valuation_report,
     overall_band,
+    pricing_dates,
 )
 
 AS_OF = date(2025, 12, 1)
@@ -56,7 +57,7 @@ def _report(years, current_price=20, year_closes=None):
         "TICK", AS_OF, years,
         price=_price(AS_OF, current_price),
         shares=_fact(100),
-        year_prices={date(fy, 7, 30): _price(date(fy, 7, 30), c) for fy, c in year_closes.items()},
+        year_prices={date(fy, 6, 30): _price(date(fy, 7, 30), c) for fy, c in year_closes.items()},
     )
 
 
@@ -173,8 +174,31 @@ def test_no_10k_at_all_is_reported_not_raised():
 def test_missing_current_shares_leaves_every_current_multiple_empty():
     report = build_valuation_report(
         "TICK", AS_OF, YEARS, price=_price(AS_OF, 20), shares=None,
-        year_prices={date(fy, 7, 30): _price(date(fy, 7, 30), c) for fy, c in {2024: 25, 2023: 30, 2022: 20}.items()},
+        year_prices={date(fy, 6, 30): _price(date(fy, 7, 30), c) for fy, c in {2024: 25, 2023: 30, 2022: 20}.items()},
     )
 
     assert all(m.current is None for m in report.multiples)
     assert "current (FY ending 2025-06-30): no market cap (share count missing)" in report.gaps
+
+
+def test_past_years_are_priced_at_the_same_lag_after_filing_as_as_of():
+    """as_of 2025-12-01 is 124 days after the latest 10-K (filed 2025-07-30)."""
+    assert pricing_dates(YEARS, AS_OF) == {
+        date(2024, 6, 30): date(2024, 12, 1),
+        date(2023, 6, 30): date(2023, 12, 1),
+        date(2022, 6, 30): date(2022, 12, 1),
+    }
+
+
+def test_on_the_latest_filing_day_past_years_are_priced_on_their_own_filing_days():
+    assert pricing_dates(YEARS, date(2025, 7, 30))[date(2024, 6, 30)] == date(2024, 7, 30)
+
+
+def test_no_pricing_date_is_after_as_of():
+    late_filer = [YEARS[0], YEARS[1].model_copy(update={"filed": date(2025, 3, 1)})]
+
+    assert all(d <= AS_OF for d in pricing_dates(late_filer, AS_OF).values())
+
+
+def test_no_years_no_pricing_dates():
+    assert pricing_dates([], AS_OF) == {}
