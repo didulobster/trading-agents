@@ -1,7 +1,7 @@
 """Builds a valuation report from SEC companyfacts and Yahoo closes.
 
 Two network calls: companyfacts once, then one price history covering every
-date the report prices (`as_of` and each past 10-K's filing date).
+date the report prices (`as_of` and each past year's `pricing_dates` date).
 """
 
 from __future__ import annotations
@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import date
 
 from app.trading.domain.financial_facts import AnnualFacts, Fact
-from app.trading.domain.valuation import ValuationReport, build_valuation_report
+from app.trading.domain.valuation import ValuationReport, build_valuation_report, pricing_dates
 from app.trading.infrastructure.financial_facts_port import annual_facts, fetch_companyfacts, latest_shares
 from app.trading.infrastructure.price_data_port import get_closes_on
 
@@ -17,13 +17,13 @@ from app.trading.infrastructure.price_data_port import get_closes_on
 async def get_valuation_report(ticker: str, as_of: date, user_agent: str) -> ValuationReport:
     facts = await fetch_companyfacts(ticker, user_agent)
     years = annual_facts(facts, as_of)
-    past_filed = [y.filed for y in years[1:]]
-    closes = await get_closes_on(ticker, [as_of, *past_filed], as_of)
+    dates = pricing_dates(years, as_of)
+    closes = await get_closes_on(ticker, [as_of, *dates.values()], as_of)
     return build_valuation_report(
         ticker, as_of, years,
         price=closes[as_of],
         shares=_current_shares(facts, years, as_of),
-        year_prices={d: closes[d] for d in past_filed},
+        year_prices={end: closes[d] for end, d in dates.items()},
     )
 
 

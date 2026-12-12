@@ -37,7 +37,7 @@ are compared.
 - **ACN market cap +4.5%:** the diluted weighted-average fallback (617M) runs above the
   current count (591M) while ACN buys back shares. Expected from D11, well inside ±20%.
 
-## Open issue for a decision: stale current figures bias toward EXPENSIVE
+## Stale current figures biased the band toward EXPENSIVE: decided, D12
 
 The current multiple pairs today's price with figures up to a year old; each past year
 pairs its figures with the price on the day they were filed. For a company whose
@@ -45,7 +45,7 @@ earnings are growing, the current multiple is therefore inflated relative to its
 history, and the band leans EXPENSIVE. AVGO reads EXPENSIVE on all three multiples; with
 last-twelve-months earnings its P/E would be about half.
 
-Two ways out, neither built:
+Two ways out:
 
 1. **Last twelve months** for the current figures (the TTM that D4 deferred): needs 10-Q
    figures, which XBRL reports year-to-date and inconsistently.
@@ -53,8 +53,20 @@ Two ways out, neither built:
    10-K's filing as `as_of` is after the latest one. No new data needed; history and
    current become equally stale.
 
+**Decided: option 2** (D12 in the plan). Rerun the same day:
+
+| Ticker | FCF yield (now / median) | EV/EBIT | P/E | Overall |
+|---|---|---|---|---|
+| MSFT | 2.05% / 2.18% FAIR | 21.2 / 30.6 CHEAP | 24.4 / 37.7 CHEAP | CHEAP |
+| AVGO | 1.61% / 4.51% EXPENSIVE | 67.6 / 29.6 EXPENSIVE | 72.4 / 34.3 EXPENSIVE | EXPENSIVE |
+| ACN | 7.88% / 4.18% CHEAP | 12.7 / 23.4 CHEAP | 17.6 / 31.3 CHEAP | CHEAP |
+| NFLX | 3.72% / 0.77% CHEAP | 19.5 / 39.0 CHEAP | 23.1 / 46.8 CHEAP | CHEAP |
+
+AVGO stays EXPENSIVE: priced equally late in every year, its multiples are now about
+twice its own median.
+
 ## Hand check
 
-Per the plan, every input of one ticker is checked against its 10-K. Suggested: MSFT
-FY2026, 10-K accession `0001193125-26-323660`, filed 2026-07-29, row 2 of
-`data/valuation-check/MSFT-2026-12-12.csv`.
+Done by the user on 2026-12-12: MSFT FY2026, row 2 of
+`data/valuation-check/MSFT-2026-12-12.csv`, against 10-K `0001193125-26-323660`
+(filed 2026-07-29). Every input matched.

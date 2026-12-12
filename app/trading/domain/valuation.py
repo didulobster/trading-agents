@@ -5,8 +5,9 @@ app/trading/CONTEXT.md (Valuation report, Valuation band); formulas and band
 rules in docs/plan-valuation-to-paper-trading.md, Step 1.
 
 "Current" multiples take the latest 10-K's figures at the `as_of` close.
-"History" takes each earlier 10-K's figures at the close on the day that
-10-K was filed, when they were first known. A multiple gets a band only with
+"History" takes each earlier 10-K's figures at the close the same number of
+days after that 10-K was filed (decision D12 in the plan), so current and past
+figures are equally stale against their prices. A multiple gets a band only with
 at least MIN_HISTORY usable past years, i.e. three fiscal years in all, and a
 positive median (decision D10 in the plan).
 """
@@ -15,7 +16,7 @@ from __future__ import annotations
 
 import statistics
 from collections import Counter
-from datetime import date
+from datetime import date, timedelta
 from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict
@@ -65,7 +66,7 @@ class ValuationReport(BaseModel):
     price: PricePoint | None
     shares: Fact | None
     years: list[AnnualFacts]
-    year_prices: dict[date, PricePoint | None]   # keyed by the 10-K's filed date
+    year_prices: dict[date, PricePoint | None]   # keyed by fiscal year end
     multiples: list[Multiple]
     band: ValuationBand | None
     gaps: list[str]
@@ -80,7 +81,8 @@ def build_valuation_report(
     year_prices: dict[date, PricePoint | None],
 ) -> ValuationReport:
     """`years` newest first, as `annual_facts` returns them; `price` is the
-    `as_of` close; `shares` the latest cover-page count on or before it."""
+    `as_of` close; `shares` the latest cover-page count on or before it;
+    `year_prices` the close on each past year's `pricing_dates` date."""
     gaps: list[str] = []
     multiples: list[Multiple] = []
     if not years:
@@ -90,7 +92,7 @@ def build_valuation_report(
         current = _multiples_at(latest, shares, price, f"current (FY ending {latest.period_end})", gaps)
         history = {
             y.period_end: _multiples_at(
-                y, y.shares_outstanding, year_prices.get(y.filed), f"FY ending {y.period_end}", gaps
+                y, y.shares_outstanding, year_prices.get(y.period_end), f"FY ending {y.period_end}", gaps
             )
             for y in past
         }
@@ -102,6 +104,16 @@ def build_valuation_report(
         ticker=ticker, as_of=as_of, price=price, shares=shares, years=years,
         year_prices=year_prices, multiples=multiples, band=band, gaps=gaps,
     )
+
+
+def pricing_dates(years: list[AnnualFacts], as_of: date) -> dict[date, date]:
+    """The date to price each past year at, keyed by fiscal year end: as many
+    days after its 10-K was filed as `as_of` is after the latest 10-K. Never
+    after `as_of`, since every past 10-K was filed before the latest."""
+    if not years:
+        return {}
+    lag = as_of - years[0].filed
+    return {y.period_end: y.filed + lag for y in years[1:]}
 
 
 def overall_band(bands: list[ValuationBand | None]) -> ValuationBand | None:
