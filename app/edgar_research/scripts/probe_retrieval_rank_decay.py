@@ -86,4 +86,5 @@ async def main():
         await close_pool()
 
 
-asyncio.run(main())
+if __name__ == "__main__":
+    asyncio.run(main())
