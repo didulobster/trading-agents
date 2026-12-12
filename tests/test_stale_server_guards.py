@@ -58,8 +58,8 @@ def test_the_exact_field_that_was_silently_dropped():
 # ---------------------------------------------------------------------------
 
 def test_health_reports_the_running_commit():
-    with TestClient(main.app) as client:
-        body = client.get("/health").json()
+    # No `with`: the lifespan would open the database pool, which /health never uses.
+    body = TestClient(main.app).get("/health").json()
     assert body["status"] == "ok"
     assert "commit" in body and "dirty" in body
 

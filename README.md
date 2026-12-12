@@ -262,7 +262,8 @@ that held was that the value must have literally appeared in a tool output durin
 ## Tests
 
 ```bash
-uv run pytest -q -rs
+npm run check          # ruff + pytest, no database (see docs/PROCESS.md)
+uv run pytest -q -rs   # everything, including tests marked db
 ```
 
 612 test functions (702 cases after parametrization), 464 of them under
@@ -278,6 +279,7 @@ unregistered domain type serializes fine in-process and breaks only when another
 reads the checkpoint back. Skipped, they read as passing, so **CI runs them against a real
 pgvector service** (`.github/workflows/tests.yml`).
 
+Tests marked `db` are the only ones allowed to reach Postgres; `npm run check` deselects them.
 CI also runs `uv run ruff check .` (rules in `pyproject.toml`). Pyright is configured
 there too (`uv run pyright`) but is not yet enforced: the tree still has type errors.
 

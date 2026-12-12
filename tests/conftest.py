@@ -31,6 +31,41 @@ load_env()
 _PLACEHOLDER_KEY_ENVS = ("DEEPSEEK_API_KEY", "LLM_API_KEY")
 
 
+def _postgres_reachable(uri: str | None) -> bool:
+    """Probe with a short timeout: a pool would retry for 30s per test."""
+    if not uri:
+        return False
+    import psycopg
+
+    try:
+        with psycopg.connect(uri, connect_timeout=2):
+            return True
+    except psycopg.OperationalError:
+        return False
+
+
+@pytest.fixture(autouse=True)
+def _db_tests_skip_without_postgres(request):
+    """Tests marked db run only against a reachable Postgres. The probe runs
+    here, at test time, so a suite run with -m "not db" never connects."""
+    marker = request.node.get_closest_marker("db")
+    if marker and not _postgres_reachable(marker.args[0]):
+        pytest.skip("needs a reachable Postgres (database URL unset or down)")
+
+
+_NO_DATABASE = "postgresql://unmarked-test@/none?host=/nonexistent-socket-dir"
+
+
+@pytest.fixture(autouse=True)
+def _unmarked_tests_cannot_reach_a_database(request, monkeypatch):
+    """A test not marked db that tries to connect fails instead of reaching
+    whatever database the developer's shell or .env points at."""
+    if request.node.get_closest_marker("db"):
+        return
+    for name in ("POSTGRES_DATABASE_URL", "TRADING_CHECKPOINT_DB_URI"):
+        monkeypatch.setenv(name, _NO_DATABASE)
+
+
 @pytest.fixture(autouse=True)
 def _placeholder_provider_keys(monkeypatch):
     for name in _PLACEHOLDER_KEY_ENVS:

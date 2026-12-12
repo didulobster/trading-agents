@@ -402,25 +402,7 @@ def test_every_domain_type_reachable_from_trading_state_is_registered():
 # Tier 2 — the full graph against real Postgres. Skipped without a database.
 # ---------------------------------------------------------------------------
 
-def _postgres_reachable() -> bool:
-    """Probe directly with a short timeout. The pool in build_checkpointer
-    retries for 30s before giving up, which would stall the suite on every
-    run in an environment that simply has no database."""
-    if not DB_URI:
-        return False
-    try:
-        import psycopg
-
-        with psycopg.connect(DB_URI, connect_timeout=2):
-            return True
-    except Exception:
-        return False
-
-
-requires_postgres = pytest.mark.skipif(
-    not _postgres_reachable(),
-    reason="needs the checkpoint Postgres at TRADING_CHECKPOINT_DB_URI",
-)
+requires_postgres = pytest.mark.db(DB_URI)
 
 
 @requires_postgres
