@@ -10,14 +10,15 @@ below, each building on the last. Every success criterion is a checkbox, ticked 
 with the evidence beside it.
 
 **Status (2026-12-12).** Step 1 done: every criterion ticked (record in
-`docs/valuation-live-check-2026-12-12.md`). Step 2: 2.1–2.7 done; open are the paid run
-(2.8), the hand check of rows, and the tax-cover decision. Steps 3–5 are outlined;
+`docs/valuation-live-check-2026-12-12.md`). Step 2: 2.1–2.7 done and 2.8 run twice; open are
+whether an unquoted report passes the Pipeline check, the hand check of rows, and the
+tax-cover decision. Steps 3–5 are outlined;
 each gets its own design session, which writes its detailed criteria, before it starts.
 
 | Step | What | Status |
 |---|---|---|
 | 1 | Valuation report, own-history benchmark | Done (PRs #201–#208) |
-| 2 | Insider transactions (Form 4) | In progress: 2.1–2.7 done (PRs #210–#212, #226–#230); 3 criteria open |
+| 2 | Insider transactions (Form 4) | In progress: 2.1–2.7 done (PRs #210–#212, #226–#230), 2.8 run twice; 3 criteria open |
 | 3 | Trader: a transaction proposal the risk panel reviews | Outline |
 | 4 | Track record: score verdicts at 1/3/6 months, replay past dates | Outline |
 | 5 | Paper-trading execution, human approves each order | Outline |
@@ -374,13 +375,20 @@ filings with several owners, rows without a price.
 - [x] Live, no LLM: the MSFT node gave 15 trades, 0 gaps, and the pack order
       fundamentals → technical → valuation → insider → news
 
-**2.8 One paid run** (~$0.25 per run, asked first). Judges that bull, bear and synthesis
+**2.8 Paid runs** (~$0.25 per run, each asked first). Judges that bull, bear and synthesis
 cite the insider report correctly.
 
-- [ ] Approved before it runs; cost within the cap agreed then
-- [ ] Every insider claim by bull, bear and synthesis matches the `InsiderReport`
-      loaded from the run's checkpoint, checked by hand
-- [ ] Result written up in `docs/insider-live-check-2026-12-12.md`
+- [x] Each approved before it ran: MSFT $0.229 and ACN $0.219, each against a $0.60 cap
+      (`as_of` 2026-12-12, threads `insider-check-msft-2026-12-12` and
+      `insider-check-acn-2026-12-12`)
+- [x] The insider section is in the debate, risk and research packs rebuilt from each
+      run's checkpoint
+- [x] Nothing said about insiders is wrong, checked by hand against the `InsiderReport`
+      loaded from the checkpoint: one statement in two runs (ACN's bull: "recent
+      director and CEO purchases"), correct; ACN's insider gap reached the memo as stated
+- [ ] A claim cites `insider` with a quote that matches the report. **Not exercised:** 0
+      of 58 debate claims and 0 of 10 risk factors cited it
+- [x] Results written up in `docs/insider-live-check-2026-12-12.md`
 
 ### How step 2 is judged
 
@@ -391,7 +399,8 @@ cite the insider report correctly.
       `test_other_codes_are_not_insider_trades`).
 - [x] **Point in time.** No filing dated after `as_of`; the look-ahead tests (2.4) pass.
 - [ ] **Pipeline.** The paid run cites the report correctly, checked by hand against
-      the checkpointed report (2.8).
+      the checkpointed report (2.8). Open: in two runs nothing was cited wrongly, but
+      nothing quoted the report either. The user decides whether that passes.
 - [ ] **Tax-cover sales decided.** AVGO files tax-cover sales as code S, so D13 counts
       $115.5M of them as discretionary. The user keeps D13 as it is, or changes it (see
       the live-check doc).

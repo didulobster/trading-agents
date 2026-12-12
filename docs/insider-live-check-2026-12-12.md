@@ -74,3 +74,37 @@ The plan's "Rows" check: pick one ticker, run the script above, open a few Form 
 compare each line's shares, price (or price range across rows), footnotes and remarks with the
 filing as printed. A trade of several rows shows total shares and the rows' price range; the
 filing lists the rows one by one.
+
+## Paid pipeline runs (step 2.8)
+
+Two full runs, each approved before it ran, `as_of` 2026-12-12, $0.60 cap. Fundamentals
+ran live in both; its cache is read only in mock mode.
+
+| | MSFT | ACN |
+|---|---|---|
+| Thread | `insider-check-msft-2026-12-12` | `insider-check-acn-2026-12-12` |
+| Cost | $0.229 | $0.219 |
+| Verdict | HOLD, 5 of 5 | HOLD, 5 of 5 |
+| Insider section | headline as above, 15 trades, no gaps | headline as above, 26 trades, one gap (1 4/A not read) |
+| In the debate, risk and research packs | yes | yes |
+| Debate claims citing `insider` | 0 of 28 (fundamentals 22, valuation 6) | 0 of 30 (fundamentals 19, technical 5, valuation 3, none 3) |
+| Risk factors citing `insider` | 0 of 5 | 0 of 5 |
+| Insider facts in the argument text | none | 1 (below) |
+| Insider gap in the memo's data gaps | — | yes, as the report states it |
+
+The packs were rebuilt from each run's checkpoint, where the report came back as an
+`InsiderReport`.
+
+**The one use, checked by hand.** ACN's bull, opening argument: "recent director and CEO
+purchases provide additional alignment evidence". Right: the report's two discretionary
+buys are CEO Julie Sweet (12,200 shares, $3.0M) and director Paula Price (800 shares,
+$199.8K), both on 2026-10-26. It is in the argument only, not in a claim, so it carries no
+quote and the grounding check never sees it. The bear did not answer it and it did not
+reach the memo.
+
+**What this shows.** Nothing the two runs said about insiders was wrong, and the report's
+gap reached the memo intact. But no claim cited the report, even with ACN's CEO buying $3.0M
+on the open market, so a quoted insider figure has not yet been checked against the report.
+The prompts name no report; the models could cite `insider` and chose the 10-K, prices and
+valuation. Two runs, so this is not a finding about the prompts (run-to-run variance is
+high).
