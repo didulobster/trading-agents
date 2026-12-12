@@ -37,7 +37,17 @@ def _fact(value):
     return Fact(tag="Tag", value=value, accession="A", filed=date(2025, 1, 1))
 
 
-def _year(fy, *, ocf=150, capex=50, oi=200, ni=160, debt=300, cash=100, shares=100):
+def _year(
+    fy: int,
+    *,
+    ocf: float | None = 150,
+    capex: float | None = 50,
+    oi: float | None = 200,
+    ni: float | None = 160,
+    debt: float | None = 300,
+    cash: float | None = 100,
+    shares: float | None = 100,
+):
     """A 10-K for fiscal year `fy`, ending 30 June and filed 30 July."""
     f = lambda v: None if v is None else _fact(v)  # noqa: E731
     return AnnualFacts(
@@ -180,6 +190,7 @@ def test_a_negative_historical_fcf_median_gives_no_band():
 
     fcf = _by_name(_report(burning))[M.FCF_YIELD]
 
+    assert fcf.median is not None
     assert fcf.median < 0 and fcf.band is None
 
 

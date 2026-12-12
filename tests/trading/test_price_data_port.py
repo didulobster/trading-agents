@@ -101,7 +101,7 @@ def test_raises_vendor_error_when_both_vendors_return_insufficient_bars(monkeypa
 
 def _df_with_nan_close_at(rows: int, pos: int) -> pd.DataFrame:
     df = _fake_df(rows)
-    df.iloc[pos, df.columns.get_loc("Close")] = float("nan")
+    df.loc[df.index[pos], "Close"] = float("nan")
     return df
 
 
@@ -128,7 +128,7 @@ def test_bar_with_missing_volume_is_dropped_too(monkeypatch):
     """volume_vs_20d_avg divides by a 20-bar mean; a NaN there produces NaN,
     which pydantic accepts as a float and JSON cannot represent."""
     df_in = _fake_df(SUFFICIENT_ROWS)
-    df_in.iloc[-1, df_in.columns.get_loc("Volume")] = float("nan")
+    df_in.loc[df_in.index[-1], "Volume"] = float("nan")
     monkeypatch.setattr(pdp, "_try_yfinance", lambda ticker, as_of: (df_in, "yfinance"))
 
     df, _, dropped = asyncio.run(pdp.get_price_history("TICK", AS_OF))
@@ -154,7 +154,7 @@ def test_sufficiency_is_judged_on_usable_bars_not_returned_rows(monkeypatch):
     downstream instead of reporting it here."""
     padded = _fake_df(pdp.MIN_BARS_REQUIRED)
     for pos in range(5):
-        padded.iloc[pos, padded.columns.get_loc("Close")] = float("nan")
+        padded.loc[padded.index[pos], "Close"] = float("nan")
     monkeypatch.setattr(pdp, "_try_yfinance", lambda ticker, as_of: (padded, "yfinance"))
     monkeypatch.setattr(pdp, "_try_finnhub", lambda ticker, as_of: (padded, "finnhub"))
 
@@ -194,6 +194,7 @@ def test_bars_after_as_of_are_dropped_even_if_a_vendor_returns_them():
     bounded = pdp._bound_to_as_of(df, as_of)
 
     assert len(bounded) > 0
+    assert isinstance(bounded.index, pd.DatetimeIndex)
     assert (bounded.index.date <= as_of).all()
     assert len(bounded) < len(df)
 
