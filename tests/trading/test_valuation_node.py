@@ -66,7 +66,7 @@ def test_a_vendor_failure_degrades_to_an_analyst_failure(monkeypatch, _user_agen
 
 
 def test_valuation_runs_after_technical_and_before_news():
-    assert ALL_ANALYSTS == ("fundamentals", "technical", "valuation", "news")
+    assert ALL_ANALYSTS == ("fundamentals", "technical", "valuation", "insider", "news")
 
 
 def test_valuation_can_be_selected_on_its_own():

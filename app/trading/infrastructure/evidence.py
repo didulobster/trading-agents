@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 
 from app.trading.application.technical_indicators import derive_relations
+from app.trading.domain.insider_audit import render_insider
 from app.trading.domain.news_digest import AGGREGATED_RELEVANCE
 from app.trading.domain.trading_state import ANALYST_OUTPUTS
 from app.trading.domain.valuation_audit import render_valuation
@@ -148,6 +149,7 @@ def report_texts(state) -> dict[str, str]:
     fundamentals = state.get("fundamentals_report")
     technical = state.get("technical_report")
     valuation = state.get("valuation_report")
+    insider = state.get("insider_report")
     digest = state.get("news_digest")
     sentiment = state.get("sentiment_summary")
     return {
@@ -162,6 +164,7 @@ def report_texts(state) -> dict[str, str]:
         "valuation": render_valuation(valuation)
         if valuation is not None
         else _not_run("valuation"),
+        "insider": render_insider(insider) if insider is not None else _not_run("insider"),
         "news": _render_news(digest) if digest is not None else _not_run("news"),
         "sentiment": (
             _render_sentiment(sentiment) if sentiment is not None else _not_run("sentiment")

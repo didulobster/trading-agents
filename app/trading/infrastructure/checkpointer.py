@@ -81,6 +81,12 @@ ALLOWED_MSGPACK_MODULES = [
     ("app.trading.domain.financial_facts", "AnnualFacts"),
     ("app.trading.domain.financial_facts", "Fact"),
     ("app.trading.domain.price_point", "PricePoint"),
+    # Insider step 2.7. InsiderReport nests InsiderTrade and InsiderTransaction;
+    # TradeKind is an enum like ValuationBand.
+    ("app.trading.domain.insider", "InsiderReport"),
+    ("app.trading.domain.insider", "InsiderTrade"),
+    ("app.trading.domain.insider", "InsiderTransaction"),
+    ("app.trading.domain.insider", "TradeKind"),
 ]
 
 

@@ -23,8 +23,9 @@ FIGURES = re.compile(r"\d[\d,.]*")
 
 def render_insider(report: InsiderReport) -> str:
     lines = [
-        f"INSIDER TRADES: {report.ticker} as of {report.as_of}",
-        "Form 4s filed in the 12 months up to as of; open-market buys and sales only.",
+        f"INSIDER: {report.ticker} as of {report.as_of}",
+        "Insider trades in the Form 4s filed in the 12 months up to as of; "
+        "open-market buys and sales only.",
         headline(report),
     ]
     if report.trades:

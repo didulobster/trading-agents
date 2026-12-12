@@ -23,7 +23,9 @@ Stance = Literal["hold", "sharpen", "concede"]
 # not a fallback: an argument built on top of other claims is legitimate, and
 # calling it report-backed when it isn't is the fabrication this enum exists
 # to make visible.
-EvidenceRef = Literal["fundamentals", "technical", "valuation", "news", "sentiment", "none"]
+EvidenceRef = Literal[
+    "fundamentals", "technical", "valuation", "insider", "news", "sentiment", "none"
+]
 
 
 # Deliberately flat, and the docstring below is deliberately short: both of

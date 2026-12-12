@@ -31,6 +31,7 @@ project: most of the code is not "call the model", it is **checking what the mod
         │  fundamentals ─ EDGAR RAG │
         │  technical    ─ prices    │
         │  valuation    ─ SEC XBRL  │
+        │  insider      ─ Form 4    │
         │  news → sentiment         │
         └─────────────┬─────────────┘
         ┌─────────────▼─────────────┐

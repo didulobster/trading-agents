@@ -14,6 +14,7 @@ from app.trading.application.guards import check_run_guards
 from app.trading.application.nodes import (
     fundamentals_node,
     graceful_abort_node,
+    insider_node,
     news_node,
     sentiment_node,
     synthesizer_node,
@@ -90,6 +91,7 @@ ANALYST_CHAINS = {
     "fundamentals": (("fundamentals", fundamentals_node),),
     "technical": (("technical", technical_node),),
     "valuation": (("valuation", valuation_node),),
+    "insider": (("insider", insider_node),),
     "news": (("news", news_node), ("sentiment", sentiment_node)),
 }
 ALL_ANALYSTS = tuple(ANALYST_CHAINS)
