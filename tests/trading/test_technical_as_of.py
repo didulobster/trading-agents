@@ -14,6 +14,7 @@ import pandas as pd
 import pytest
 
 import app.trading.application.nodes as nodes
+from tests.trading.states import partial_state
 
 
 def _df(end: date, days: int) -> pd.DataFrame:
@@ -52,7 +53,7 @@ async def test_technical_node_never_reports_a_date_after_as_of(monkeypatch):
     monkeypatch.setattr(nodes, "interpret_indicators", fake_interpret)
     monkeypatch.setattr(nodes, "save_technical_report", lambda report, cost_usd=None: None)
 
-    update = await nodes.technical_node({"ticker": "ACN", "as_of_date": as_of})
+    update = await nodes.technical_node(partial_state(ticker="ACN", as_of_date=as_of))
 
     report = update["technical_report"]
     assert report.as_of_date <= as_of
@@ -61,4 +62,4 @@ async def test_technical_node_never_reports_a_date_after_as_of(monkeypatch):
 @pytest.mark.anyio
 async def test_technical_node_refuses_to_run_without_as_of():
     with pytest.raises(ValueError, match="lookahead"):
-        await nodes.technical_node({"ticker": "ACN"})
+        await nodes.technical_node(partial_state(ticker="ACN"))

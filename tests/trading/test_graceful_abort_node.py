@@ -8,9 +8,10 @@ from datetime import date
 import pytest
 
 from app.trading.application.nodes import graceful_abort_node
+from tests.trading.states import partial_state
 
 
 def test_no_budget_and_no_breach_is_named_as_a_wiring_bug():
-    state = {"ticker": "ACN", "as_of_date": date(2026, 12, 1)}
+    state = partial_state(ticker="ACN", as_of_date=date(2026, 12, 1))
     with pytest.raises(RuntimeError, match="guard edge routed here incorrectly"):
         asyncio.run(graceful_abort_node(state))

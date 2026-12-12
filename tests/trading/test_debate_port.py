@@ -24,13 +24,17 @@ from app.trading.domain.debate import (
     DebateClaim,
     DebateTurn,
     DebateTurnPayload,
+    Side,
+    Stance,
     canonical_claims,
 )
 from app.trading.domain.fundamentals_report import FundamentalsReport
 from app.trading.domain.news_digest import NewsDigest, NewsItem, SentimentSummary
 from app.trading.domain.technical_report import TechnicalIndicators, TechnicalReport
+from app.trading.domain.trading_state import TradingState
 from app.trading.domain.valuation import build_valuation_report
 from app.trading.infrastructure import evidence
+from tests.trading.states import partial_state
 
 # ---------------------------------------------------------------------------
 # Fakes
@@ -94,10 +98,10 @@ def _payload(**overrides) -> dict:
     return base
 
 
-def _state(**extra) -> dict:
-    state = {
-        "ticker": "ACN",
-        "fundamentals_report": FundamentalsReport(
+def _state(**extra) -> TradingState:
+    fields = dict(
+        ticker="ACN",
+        fundamentals_report=FundamentalsReport(
             ticker="ACN",
             summary="Revenue grew to 64.9 billion with an operating margin of 34.1%.",
             input_tokens=0,
@@ -106,12 +110,11 @@ def _state(**extra) -> dict:
             output_tokens=0,
             generated_at=date(2026, 8, 19),
         ),
-    }
-    state.update(extra)
-    return state
+    )
+    return partial_state(**(fields | extra))
 
 
-def _turn(index: int, side: str, claim_ids: list[str], stance: str = "hold") -> DebateTurn:
+def _turn(index: int, side: Side, claim_ids: list[str], stance: Stance = "hold") -> DebateTurn:
     return DebateTurn(
         turn_index=index,
         round_num=(index // 2) + 1,
@@ -389,7 +392,7 @@ async def test_flagged_numbers_reach_the_memo_data_gaps():
     turn = _turn(0, "bull", ["c0"])
     turn.guard_flags = ["71.4"]
 
-    gaps, _ = _debate_caveats({"debate_turns": [turn]})
+    gaps, _ = _debate_caveats(partial_state(debate_turns=[turn]))
 
     assert any("71.4" in gap for gap in gaps)
 
@@ -407,7 +410,7 @@ def test_a_figure_repeated_across_turns_is_listed_once_with_a_count():
         turn.guard_flags = ["0.15"] if i < 3 else ["0.15", "88.8"]
         turns.append(turn)
 
-    gaps, _ = _debate_caveats({"debate_turns": turns})
+    gaps, _ = _debate_caveats(partial_state(debate_turns=turns))
     gap = next(g for g in gaps if "may be fabricated" in g)
 
     assert "0.15 (x4)" in gap
@@ -801,7 +804,7 @@ def test_stripping_emphasis_does_not_let_a_false_quote_verify():
     assert port.check_quotes(payload, evidence.report_texts(_state())) == ["margin-hold"]
 
 
-def _technical_state() -> dict:
+def _technical_state() -> TradingState:
     return _state(
         technical_report=TechnicalReport(
             ticker="ACN",
@@ -1004,6 +1007,7 @@ def test_the_claim_count_bound_survives_in_pydantic_and_in_prose():
     """The bound the schema can no longer carry has to reach the model some
     other way, or it is not a bound at all."""
     field = DebateTurnPayload.model_fields["claims"]
+    assert field.description is not None
     assert "1 and 5" in field.description
     assert "1 and 5" in json.dumps(port.SUBMIT_TOOL["input_schema"])
 
@@ -1028,7 +1032,7 @@ def test_a_missing_analyst_leg_is_stated_not_omitted():
     """`--only news` leaves fundamentals as None. A debater reads silence as
     neutrality, which is the exact error the news caveats prevent one layer
     up."""
-    pack = evidence.build_evidence_pack({"ticker": "ACN"})
+    pack = evidence.build_evidence_pack(partial_state(ticker="ACN"))
 
     for name in ("fundamentals", "technical", "news", "sentiment"):
         assert f"{name.upper()}: NOT RUN" in pack
@@ -1254,7 +1258,7 @@ def test_the_pack_layout_does_not_depend_on_which_legs_ran():
     """A pack whose section order changes with the run shape is a pack whose
     cache never hits."""
     full = evidence.build_evidence_pack(_state())
-    partial = evidence.build_evidence_pack({"ticker": "ACN"})
+    partial = evidence.build_evidence_pack(partial_state(ticker="ACN"))
 
     def heads(pack):
         return [

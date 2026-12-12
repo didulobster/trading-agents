@@ -17,6 +17,7 @@ from app.trading.domain.risk import RiskFactor
 from app.trading.domain.valuation import build_valuation_report
 from app.trading.infrastructure.evidence import build_evidence_pack, report_texts
 from app.trading.infrastructure.graph import ALL_ANALYSTS, build_trading_graph
+from tests.trading.states import partial_state
 
 AS_OF = date(2026, 12, 11)
 REPORT = build_valuation_report("ACN", AS_OF, [], price=None, shares=None, year_prices={})
@@ -43,7 +44,7 @@ def _patch_port(monkeypatch, outcome):
 def test_node_puts_the_report_in_state_and_spends_nothing(monkeypatch, _user_agent):
     calls = _patch_port(monkeypatch, REPORT)
 
-    update = asyncio.run(nodes.valuation_node({"ticker": "ACN", "as_of_date": AS_OF}))
+    update = asyncio.run(nodes.valuation_node(partial_state(ticker="ACN", as_of_date=AS_OF)))
 
     assert update == {"valuation_report": REPORT}
     assert calls == [("ACN", AS_OF, "test")]
@@ -59,7 +60,7 @@ def test_node_puts_the_report_in_state_and_spends_nothing(monkeypatch, _user_age
 def test_a_vendor_failure_degrades_to_an_analyst_failure(monkeypatch, _user_agent, error):
     _patch_port(monkeypatch, error)
 
-    update = asyncio.run(nodes.valuation_node({"ticker": "ACN", "as_of_date": AS_OF}))
+    update = asyncio.run(nodes.valuation_node(partial_state(ticker="ACN", as_of_date=AS_OF)))
 
     assert update == {"analyst_failures": [f"valuation: {error}"]}
 
@@ -75,7 +76,7 @@ def test_valuation_can_be_selected_on_its_own():
 
 
 def test_the_pack_carries_the_valuation_section_between_technical_and_news():
-    pack = build_evidence_pack({"ticker": "ACN", "valuation_report": REPORT})
+    pack = build_evidence_pack(partial_state(ticker="ACN", valuation_report=REPORT))
 
     assert (
         pack.index("TECHNICAL:")
@@ -85,7 +86,7 @@ def test_the_pack_carries_the_valuation_section_between_technical_and_news():
 
 
 def test_a_missing_valuation_report_is_stated_not_omitted():
-    assert report_texts({"ticker": "ACN"})["valuation"].startswith("VALUATION: NOT RUN")
+    assert report_texts(partial_state(ticker="ACN"))["valuation"].startswith("VALUATION: NOT RUN")
 
 
 def test_debaters_and_risk_personas_can_cite_the_valuation_report():
@@ -108,13 +109,13 @@ def test_debaters_and_risk_personas_can_cite_the_valuation_report():
 
 
 def test_the_reports_gaps_become_memo_data_gaps():
-    gaps = nodes._valuation_caveats({"valuation_report": REPORT})
+    gaps = nodes._valuation_caveats(partial_state(valuation_report=REPORT))
 
     assert gaps[0] == "valuation: no US-GAAP 10-K filed on or before as_of"
 
 
 def test_no_report_no_valuation_caveats():
-    assert nodes._valuation_caveats({}) == []
+    assert nodes._valuation_caveats(partial_state()) == []
 
 
 class _Stop(Exception):
@@ -133,7 +134,7 @@ def test_the_synthesizer_passes_the_valuation_gaps_to_synthesis(monkeypatch):
     with pytest.raises(_Stop):
         asyncio.run(
             nodes.synthesizer_node(
-                {"ticker": "ACN", "as_of_date": AS_OF, "valuation_report": REPORT}
+                partial_state(ticker="ACN", as_of_date=AS_OF, valuation_report=REPORT)
             )
         )
 

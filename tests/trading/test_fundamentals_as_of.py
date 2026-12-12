@@ -23,6 +23,7 @@ import pytest
 import app.trading.application.nodes as nodes
 from app.trading.domain.fundamentals_report import FundamentalsReport
 from app.trading.infrastructure import fundamentals_port as port
+from tests.trading.states import partial_state
 
 AS_OF = date(2026, 3, 1)
 
@@ -35,7 +36,7 @@ AS_OF = date(2026, 3, 1)
 @pytest.mark.anyio
 async def test_the_node_refuses_to_run_without_an_analysis_date():
     with pytest.raises(ValueError) as exc:
-        await nodes.fundamentals_node({"ticker": "ACN"})
+        await nodes.fundamentals_node(partial_state(ticker="ACN"))
     assert "lookahead" in str(exc.value)
 
 
@@ -48,7 +49,7 @@ async def test_the_node_passes_the_date_to_the_port(monkeypatch):
         return None
 
     monkeypatch.setattr(nodes, "get_fundamentals_report", fake)
-    await nodes.fundamentals_node({"ticker": "ACN", "as_of_date": AS_OF})
+    await nodes.fundamentals_node(partial_state(ticker="ACN", as_of_date=AS_OF))
     assert seen == {"ticker": "ACN", "as_of": AS_OF}
 
 
@@ -111,7 +112,9 @@ def _report() -> FundamentalsReport:
 
 
 def test_a_historical_run_says_the_models_own_priors_are_not_bounded():
-    gaps = nodes._fundamentals_caveats({"as_of_date": AS_OF, "fundamentals_report": _report()})
+    gaps = nodes._fundamentals_caveats(
+        partial_state(as_of_date=AS_OF, fundamentals_report=_report())
+    )
     assert len(gaps) == 1
     assert "2026-03-01" in gaps[0] and "prior knowledge is not bounded" in gaps[0].replace(
         "\n", " "
@@ -120,11 +123,11 @@ def test_a_historical_run_says_the_models_own_priors_are_not_bounded():
 
 def test_a_run_dated_today_has_no_after_to_leak():
     gaps = nodes._fundamentals_caveats(
-        {"as_of_date": date.today(), "fundamentals_report": _report()}
+        partial_state(as_of_date=date.today(), fundamentals_report=_report())
     )
     assert gaps == []
 
 
 def test_a_run_whose_fundamentals_leg_did_not_run_says_nothing_about_it():
     """That absence is already reported by the analyst-did-not-run gap."""
-    assert nodes._fundamentals_caveats({"as_of_date": AS_OF - timedelta(days=1)}) == []
+    assert nodes._fundamentals_caveats(partial_state(as_of_date=AS_OF - timedelta(days=1))) == []
