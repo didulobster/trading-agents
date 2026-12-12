@@ -26,11 +26,29 @@ from app.trading.domain.price_point import PricePoint
 from app.trading.domain.valuation import MultipleName, ValuationReport
 
 COLUMNS = [
-    "row", "fiscal_year_end", "10k_accession", "10k_filed",
-    "price_date", "price", "shares", "shares_accession",
-    "operating_cash_flow", "capital_expenditure", "operating_income", "net_income", "total_debt", "cash",
-    "market_cap", "fcf", "enterprise_value", "fcf_yield", "ev_ebit", "pe",
-    "report_fcf_yield", "report_ev_ebit", "report_pe",
+    "row",
+    "fiscal_year_end",
+    "10k_accession",
+    "10k_filed",
+    "price_date",
+    "price",
+    "shares",
+    "shares_accession",
+    "operating_cash_flow",
+    "capital_expenditure",
+    "operating_income",
+    "net_income",
+    "total_debt",
+    "cash",
+    "market_cap",
+    "fcf",
+    "enterprise_value",
+    "fcf_yield",
+    "ev_ebit",
+    "pe",
+    "report_fcf_yield",
+    "report_ev_ebit",
+    "report_pe",
 ]
 FORMULAS = {
     "market_cap": "{price}*{shares}",
@@ -45,7 +63,14 @@ REPORT_COLUMNS = {
     "report_ev_ebit": MultipleName.EV_EBIT,
     "report_pe": MultipleName.PE,
 }
-FIGURES = ["operating_cash_flow", "capital_expenditure", "operating_income", "net_income", "total_debt", "cash"]
+FIGURES = [
+    "operating_cash_flow",
+    "capital_expenditure",
+    "operating_income",
+    "net_income",
+    "total_debt",
+    "cash",
+]
 
 
 def check_sheet_rows(report: ValuationReport) -> list[list[str]]:
@@ -61,7 +86,11 @@ def check_sheet_rows(report: ValuationReport) -> list[list[str]]:
             col: by_name[name].current if current else by_name[name].history[year.period_end]
             for col, name in REPORT_COLUMNS.items()
         }
-        rows.append(_year_row(len(rows) + 1, "current" if current else "past", year, price, shares, computed))
+        rows.append(
+            _year_row(
+                len(rows) + 1, "current" if current else "past", year, price, shares, computed
+            )
+        )
     rows += [[], ["multiple", "median of past years", "band"]]
     rows += [[str(m.name), _num(m.median), m.band or ""] for m in report.multiples]
     rows += [["overall band", "", report.band or ""], [], ["gaps"], *([g] for g in report.gaps)]
@@ -69,7 +98,11 @@ def check_sheet_rows(report: ValuationReport) -> list[list[str]]:
 
 
 def _year_row(
-    line: int, label: str, year: AnnualFacts, price: PricePoint | None, shares: Fact | None,
+    line: int,
+    label: str,
+    year: AnnualFacts,
+    price: PricePoint | None,
+    shares: Fact | None,
     computed: dict[str, float | None],
 ) -> list[str]:
     cells = {
@@ -115,7 +148,9 @@ def main() -> None:
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
     for ticker in args.tickers:
-        report = asyncio.run(get_valuation_report(ticker.upper(), args.as_of, require_env("EDGAR_USER_AGENT")))
+        report = asyncio.run(
+            get_valuation_report(ticker.upper(), args.as_of, require_env("EDGAR_USER_AGENT"))
+        )
         out = args.out_dir / f"{report.ticker}-{args.as_of}.csv"
         with out.open("w", newline="") as f:
             csv.writer(f).writerows(check_sheet_rows(report))

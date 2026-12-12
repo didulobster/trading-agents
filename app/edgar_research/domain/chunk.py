@@ -9,12 +9,13 @@ from .values import SectionPath, Ticker
 
 class Chunk(BaseModel):
     """A retrievable, embeddable piece of a section."""
+
     id: int | None = None
     section_id: int
     content: str
     chunk_index: int
     token_count: int
-    embedding: list[float] | None = None    # None until embedded
+    embedding: list[float] | None = None  # None until embedded
 
     # Denormalized for fast metadata-filtered retrieval
     ticker: Ticker
@@ -33,6 +34,7 @@ class Chunk(BaseModel):
         Only the vector sees the name; `content` is unchanged.
         """
         return f"{company_name}\n\n{self.content}"
+
 
 def chunk_from_draft(
     draft: ChunkDraft,

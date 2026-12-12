@@ -7,6 +7,7 @@ from app.shared.config import require_env
 
 logger = logging.getLogger(__name__)
 
+
 class EmbeddingService:
     """Wraps OpenAI's embeddings API with batching."""
 
@@ -27,7 +28,7 @@ class EmbeddingService:
 
         all_vectors: list[list[float]] = []
         for i in range(0, len(texts), self.batch_size):
-            batch = texts[i:i + self.batch_size]
+            batch = texts[i : i + self.batch_size]
             logger.debug("Embedding batch %d-%d of %d", i, i + len(batch), len(texts))
             resp = await self.client.embeddings.create(model=self.model, input=batch)
             all_vectors.extend(d.embedding for d in resp.data)

@@ -31,16 +31,32 @@ Item headings rather than mislabeling content.
 # Common 10-K Part headings used to bucket items
 _ITEM_TO_PART = {
     # Part I
-    "1": "Part I", "1A": "Part I", "1B": "Part I", "1C": "Part I",
-    "2": "Part I", "3": "Part I", "4": "Part I",
+    "1": "Part I",
+    "1A": "Part I",
+    "1B": "Part I",
+    "1C": "Part I",
+    "2": "Part I",
+    "3": "Part I",
+    "4": "Part I",
     # Part II
-    "5": "Part II", "6": "Part II", "7": "Part II", "7A": "Part II",
-    "8": "Part II", "9": "Part II", "9A": "Part II", "9B": "Part II", "9C": "Part II",
+    "5": "Part II",
+    "6": "Part II",
+    "7": "Part II",
+    "7A": "Part II",
+    "8": "Part II",
+    "9": "Part II",
+    "9A": "Part II",
+    "9B": "Part II",
+    "9C": "Part II",
     # Part III
-    "10": "Part III", "11": "Part III", "12": "Part III",
-    "13": "Part III", "14": "Part III",
+    "10": "Part III",
+    "11": "Part III",
+    "12": "Part III",
+    "13": "Part III",
+    "14": "Part III",
     # Part IV
-    "15": "Part IV", "16": "Part IV",
+    "15": "Part IV",
+    "16": "Part IV",
 }
 
 # Form 20-F's Part groupings (confirmed against real filings' own Item/Part
@@ -108,9 +124,7 @@ def _item_to_part_20f(item_no: str) -> str:
 # This also covers 20-F's top-level items (1-19, including letter-suffixed
 # items like "4A" and "16A"-"16K") since real 20-F filings use the same
 # "Item N[letter]." caption style as 10-Ks — no separate regex is needed.
-_ITEM_HEADING_RE = re.compile(
-    r"^\s*(?:ITEM|Item)\s+(\d{1,2}[A-Za-z]?)\s*[.\-—–:]?\s*(.*?)\s*$"
-)
+_ITEM_HEADING_RE = re.compile(r"^\s*(?:ITEM|Item)\s+(\d{1,2}[A-Za-z]?)\s*[.\-—–:]?\s*(.*?)\s*$")
 
 # Rejects candidate titles that are checkbox/cross-reference rows rather than
 # real headings, e.g. cover-page lines like "Item 17 [ ] Item 18 [ ]" that
@@ -179,7 +193,8 @@ def parse_filing(html_path: Path, form_type: str = "10-K") -> list[ParsedSection
     # statements — so the two are kept apart.
     parts = (
         _quarterly_parts(_item_candidates(blocks))
-        if form_type.upper() in _QUARTERLY_FORM_TYPES else None
+        if form_type.upper() in _QUARTERLY_FORM_TYPES
+        else None
     )
     item_positions = _locate_item_headings(blocks, parts)
     sections = _slice_sections(
@@ -204,7 +219,8 @@ def parse_filing(html_path: Path, form_type: str = "10-K") -> list[ParsedSection
                 "Item-heading split looks unreliable for %s (one section holds "
                 "%.0f%% of document content) — falling back to a single "
                 "whole-document section",
-                html_path, 100 * largest / total_chars,
+                html_path,
+                100 * largest / total_chars,
             )
             sections = [
                 ParsedSection(
@@ -217,9 +233,7 @@ def parse_filing(html_path: Path, form_type: str = "10-K") -> list[ParsedSection
     if not unreliable:
         with_fpages = _add_fpages_heading(blocks, item_positions, form_type)
         if with_fpages is not item_positions:
-            sections = _slice_sections(
-                blocks, with_fpages, form_type=form_type, tables=tables
-            )
+            sections = _slice_sections(blocks, with_fpages, form_type=form_type, tables=tables)
 
     logger.info("Extracted %d non-empty sections", len(sections))
     return sections
@@ -235,6 +249,7 @@ def _strip_noise(soup: BeautifulSoup) -> None:
     # Hidden elements
     for tag in soup.find_all(style=re.compile(r"display\s*:\s*none", re.IGNORECASE)):
         tag.decompose()
+
 
 def _flatten_to_text_blocks(soup: BeautifulSoup) -> tuple[list[str], list[tuple[int, str] | None]]:
     """
@@ -257,7 +272,7 @@ def _flatten_to_text_blocks(soup: BeautifulSoup) -> tuple[list[str], list[tuple[
     seen_ids: set[int] = set()
     blocks: list[str] = []
     tables: list[tuple[int, str] | None] = []
-    rendered: dict[int, str | None] = {}   # table id -> rendering, None if not a data table
+    rendered: dict[int, str | None] = {}  # table id -> rendering, None if not a data table
 
     for tag in soup.find_all(BLOCK_TAGS):
         # Avoid double-counting nested blocks; only emit at the leaf level,
@@ -297,7 +312,7 @@ def _leading_text(tag, block_tags: set[str]) -> str:
     for node in tag.descendants:
         if getattr(node, "name", None) in block_tags:
             break
-        if type(node) is NavigableString:   # not comments or CDATA
+        if type(node) is NavigableString:  # not comments or CDATA
             parts.append(str(node))
     return re.sub(r"\s+", " ", " ".join(parts)).strip()
 
@@ -372,8 +387,10 @@ def _is_data_table(table) -> bool:
     data_rows = 0
     for tr in _own_rows(table):
         cells = _row_cells(tr)
-        if len(cells) >= 2 and not _NUMERIC_CELL.match(cells[0]) and any(
-            _NUMERIC_CELL.match(c) for c in cells[1:]
+        if (
+            len(cells) >= 2
+            and not _NUMERIC_CELL.match(cells[0])
+            and any(_NUMERIC_CELL.match(c) for c in cells[1:])
         ):
             if re.match(r"^(part\s+[ivx]+|item\s+\d)", cells[0], re.I):
                 return False
@@ -387,6 +404,7 @@ def _render_table(table) -> str:
     splits paragraphs on blank lines (see section_chunker)."""
     lines = [" | ".join(cells) for cells in (_row_cells(tr) for tr in _own_rows(table)) if cells]
     return "\n".join(lines)
+
 
 def _item_candidates(blocks: list[str]) -> list[tuple[int, str, str]]:
     """(block index, item_no, title) for every block shaped like an Item heading."""
@@ -439,9 +457,7 @@ def _locate_item_headings(
 
     # Flatten all (block_idx, item_no, title) candidates and sort by position
     all_positions = sorted(
-        (idx, key, title)
-        for key, occurrences in candidates.items()
-        for idx, title in occurrences
+        (idx, key, title) for key, occurrences in candidates.items() for idx, title in occurrences
     )
 
     all_positions = _collapse_running_headers(all_positions)
@@ -451,11 +467,7 @@ def _locate_item_headings(
     # between them; TOC entries are packed together.
     occurrence_scores: dict[tuple[str, str], list[tuple[int, str, int]]] = {}
     for n, (idx, key, title) in enumerate(all_positions):
-        next_idx = (
-            all_positions[n + 1][0]
-            if n + 1 < len(all_positions)
-            else len(blocks)
-        )
+        next_idx = all_positions[n + 1][0] if n + 1 < len(all_positions) else len(blocks)
         gap = next_idx - idx - 1  # blocks of body between this heading and next
         occurrence_scores.setdefault(key, []).append((idx, title, gap))
 
@@ -478,6 +490,7 @@ def _locate_item_headings(
 
     located.sort(key=lambda x: x[0])
     return located
+
 
 def _collapse_running_headers(
     positions: list[tuple[int, str, str]],
@@ -514,7 +527,7 @@ def _span_chars(blocks: list[str], boundaries: list[int], start: int) -> int:
     """Characters of body between the heading at `start` and the next one."""
     later = [b for b in boundaries if b > start]
     end = min(later) if later else len(blocks)
-    return sum(len(b) for b in blocks[start + 1:end])
+    return sum(len(b) for b in blocks[start + 1 : end])
 
 
 def _add_fpages_heading(
@@ -534,7 +547,7 @@ def _add_fpages_heading(
     item_no = _FPAGES_ITEM[form]
     owner = [p for p in item_positions if p[0] < start]
     if not owner or owner[-1][1] == item_no:
-        return item_positions   # already filed under Item 8 / Item 18
+        return item_positions  # already filed under Item 8 / Item 18
 
     # Promote only when the Item that covers the statements is the one-line
     # cross-reference that says they are bound elsewhere. MSFT prints them
@@ -550,10 +563,7 @@ def _add_fpages_heading(
 
     is_20f = form in _FORM_TYPES_20F
     part = _item_to_part_20f(item_no) if is_20f else _ITEM_TO_PART.get(item_no, "Unknown")
-    taken = {
-        tuple([part, f"Item {no}"] + ([t] if t else []))
-        for _, no, t in item_positions
-    }
+    taken = {tuple([part, f"Item {no}"] + ([t] if t else [])) for _, no, t in item_positions}
     # Sections are keyed by their path when chunks are attached to them
     # (ingestion_service), so the new one must not duplicate an existing path.
     title = next(
@@ -582,13 +592,9 @@ def _slice_sections(
     is_20f = form_type.upper() in _FORM_TYPES_20F
     sections: list[ParsedSection] = []
     for order, (start_idx, item_no, title) in enumerate(item_positions):
-        end_idx = (
-            item_positions[order + 1][0]
-            if order + 1 < len(item_positions)
-            else len(blocks)
-        )
-        body_blocks = blocks[start_idx + 1:end_idx]
-        body_tables = tables[start_idx + 1:end_idx] if tables is not None else None
+        end_idx = item_positions[order + 1][0] if order + 1 < len(item_positions) else len(blocks)
+        body_blocks = blocks[start_idx + 1 : end_idx]
+        body_tables = tables[start_idx + 1 : end_idx] if tables is not None else None
         content = _join_blocks(body_blocks, body_tables).strip()
         if not content:
             continue
@@ -603,9 +609,6 @@ def _slice_sections(
         if title:
             path.append(title)
 
-        sections.append(
-            ParsedSection(section_path=path, order=order, content=content)
-        )
+        sections.append(ParsedSection(section_path=path, order=order, content=content))
 
     return sections
-

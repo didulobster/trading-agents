@@ -34,7 +34,7 @@ def test_takes_the_close_on_a_trading_day():
 
 
 def test_a_closed_market_day_takes_the_last_close_before_it_and_says_which():
-    point = pdp._close_on(WEEK, NO_SPLITS, date(2023, 12, 17))   # a Sunday
+    point = pdp._close_on(WEEK, NO_SPLITS, date(2023, 12, 17))  # a Sunday
 
     assert (point.requested, point.traded) == (date(2023, 12, 17), date(2023, 12, 15))
 

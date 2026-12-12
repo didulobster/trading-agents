@@ -100,13 +100,20 @@ def main() -> int:
     ok = [r for r in manifest.runs if r.exit_status == "ok"]
     with_memo = [r for r in manifest.runs if r.memo_md_path and not r.memo_verification_failed]
     gate.record(
-        2, "runs complete + memo on disk",
+        2,
+        "runs complete + memo on disk",
         len(ok) == expected and len(with_memo) == expected,
         f"{len(ok)}/{expected} exited ok; {len(with_memo)}/{expected} memos"
-        + ("" if len(ok) == expected
-           else " — failed: " + ", ".join(
-               f"{r.ticker}({r.exit_status}: {r.error_repr})" for r in manifest.runs
-               if r.exit_status != "ok")),
+        + (
+            ""
+            if len(ok) == expected
+            else " — failed: "
+            + ", ".join(
+                f"{r.ticker}({r.exit_status}: {r.error_repr})"
+                for r in manifest.runs
+                if r.exit_status != "ok"
+            )
+        ),
     )
 
     # --- 3: schema-valid --------------------------------------------------
@@ -116,16 +123,23 @@ def main() -> int:
             DecisionMemo.model_validate(memo)
         except Exception as exc:  # noqa: BLE001 — the message is the report
             bad.append(f"{ticker}: {type(exc).__name__}")
-    gate.record(3, "DecisionMemo.model_validate", not bad and len(memos) == expected,
-                f"{len(memos) - len(bad)}/{expected} valid"
-                + (" — " + "; ".join(bad) if bad else ""))
+    gate.record(
+        3,
+        "DecisionMemo.model_validate",
+        not bad and len(memos) == expected,
+        f"{len(memos) - len(bad)}/{expected} valid" + (" — " + "; ".join(bad) if bad else ""),
+    )
 
     # --- 4: in-band memo verification (see module docstring) -------------
     failed_verif = [r.ticker for r in manifest.runs if r.memo_verification_failed]
-    gate.record(4, "verify_decision_memo (in-band)", not failed_verif and len(memos) == expected,
-                f"0 decision_failed artifacts across {expected} runs"
-                if not failed_verif
-                else "verification failed: " + ", ".join(failed_verif))
+    gate.record(
+        4,
+        "verify_decision_memo (in-band)",
+        not failed_verif and len(memos) == expected,
+        f"0 decision_failed artifacts across {expected} runs"
+        if not failed_verif
+        else "verification failed: " + ", ".join(failed_verif),
+    )
 
     # --- 7: as_of_date integrity -----------------------------------------
     dates = {m.get("data_as_of_date") for m in memos.values()}
@@ -134,15 +148,25 @@ def main() -> int:
     leads = []
     for ticker, memo in memos.items():
         prose = " ".join(
-            str(memo.get(f) or "") if not isinstance(memo.get(f), list)
+            str(memo.get(f) or "")
+            if not isinstance(memo.get(f), list)
             else " ".join(memo.get(f) or [])
-            for f in ("reasoning", "bull_case", "bear_case", "research_thesis",
-                      "risk_debate_summary", "technical_signal", "watch_items")
+            for f in (
+                "reasoning",
+                "bull_case",
+                "bear_case",
+                "research_thesis",
+                "risk_debate_summary",
+                "technical_signal",
+                "watch_items",
+            )
         )
         ahead = sorted({y for y in _YEAR_RE.findall(prose) if y > battery_date[:4]})
         if ahead:
             leads.append(f"{ticker}: mentions {', '.join(ahead)}")
-    detail = f"all memos data_as_of_date={battery_date}" if single else f"dates seen: {sorted(dates)}"
+    detail = (
+        f"all memos data_as_of_date={battery_date}" if single else f"dates seen: {sorted(dates)}"
+    )
     if leads:
         detail += "  |  AUDIT LEADS (not a verdict): " + "; ".join(leads)
     gate.record(7, "single as_of_date, no lookahead", single, detail)
@@ -155,16 +179,23 @@ def main() -> int:
         total += run.total_usd or 0.0
         if run.total_usd and run.total_usd > manifest.max_usd:
             over_cap.append(f"{run.ticker} ${run.total_usd:.4f}")
-    gate.record(9, f"cost <= ${BATTERY_CAP_USD:.2f} battery / ${manifest.max_usd:.2f} run",
-                total <= BATTERY_CAP_USD and not over_cap,
-                f"${total:.4f} across {len(run_ids)} run(s)"
-                + ("" if not over_cap else " — over per-run cap: " + ", ".join(over_cap)))
+    gate.record(
+        9,
+        f"cost <= ${BATTERY_CAP_USD:.2f} battery / ${manifest.max_usd:.2f} run",
+        total <= BATTERY_CAP_USD and not over_cap,
+        f"${total:.4f} across {len(run_ids)} run(s)"
+        + ("" if not over_cap else " — over per-run cap: " + ", ".join(over_cap)),
+    )
 
     # --- context for the audit, not a criterion --------------------------
     print("\nper-run (for §6 audit ordering and §7 ticker selection):")
-    print(f"{'ticker':7}{'verdict':11}{'direction':11}{'conf':>6}{'gaps':>6}{'usd':>8}"
-          f"{'cache':>7}{'wall_s':>8}  samples")
-    for run in sorted(manifest.runs, key=lambda r: (r.evidence_quality is None, r.evidence_quality)):
+    print(
+        f"{'ticker':7}{'verdict':11}{'direction':11}{'conf':>6}{'gaps':>6}{'usd':>8}"
+        f"{'cache':>7}{'wall_s':>8}  samples"
+    )
+    for run in sorted(
+        manifest.runs, key=lambda r: (r.evidence_quality is None, r.evidence_quality)
+    ):
         print(
             f"{run.ticker:7}{str(run.verdict):11}{verdict_direction(run.verdict):11}"
             f"{run.evidence_quality if run.evidence_quality is not None else float('nan'):>6.2f}"
@@ -172,11 +203,16 @@ def main() -> int:
             f"{run.total_usd or 0.0:>8.4f}{run.cache_read_ratio or 0.0:>7.2f}"
             f"{run.wall_clock_s or 0.0:>8.1f}  {','.join(run.verdict_samples)}"
         )
-    lowest = min((r for r in manifest.runs if r.evidence_quality is not None),
-                 key=lambda r: r.evidence_quality, default=None)
+    lowest = min(
+        (r for r in manifest.runs if r.evidence_quality is not None),
+        key=lambda r: r.evidence_quality,
+        default=None,
+    )
     if lowest:
-        print(f"\n§7 stability re-runs: {lowest.ticker} (lowest evidence quality "
-              f"{lowest.evidence_quality:.2f}) and NFLX (least-tested input).")
+        print(
+            f"\n§7 stability re-runs: {lowest.ticker} (lowest evidence quality "
+            f"{lowest.evidence_quality:.2f}) and NFLX (least-tested input)."
+        )
 
     return gate.report()
 

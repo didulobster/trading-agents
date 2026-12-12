@@ -135,6 +135,7 @@ def _sample_digest() -> NewsDigest:
 # Tier 1 — serde only. No database.
 # ---------------------------------------------------------------------------
 
+
 def test_technical_report_survives_msgpack_roundtrip():
     """The registered-type path: dump and reload a TechnicalReport through
     build_serde() — the same serializer the checkpointer uses in production,
@@ -338,9 +339,7 @@ def test_unregistered_nested_type_still_round_trips():
     """
     serde = JsonPlusSerializer(
         allowed_msgpack_modules=[
-            entry
-            for entry in ALLOWED_MSGPACK_MODULES
-            if entry[1] != "TechnicalIndicators"
+            entry for entry in ALLOWED_MSGPACK_MODULES if entry[1] != "TechnicalIndicators"
         ]
     )
     report = _sample_report()
@@ -600,7 +599,9 @@ def _stub_expensive_nodes(monkeypatch, tmp_path) -> None:
             reasoning="stub reasoning",
             watch_items=[],
             verdict=Verdict.HOLD,
-            evidence_quality=EvidenceQuality(score=0.0, analyst_coverage=1.0, panel_dispersion=0.0, guard_flags=0),
+            evidence_quality=EvidenceQuality(
+                score=0.0, analyst_coverage=1.0, panel_dispersion=0.0, guard_flags=0
+            ),
             data_as_of_date=as_of,
             data_gaps=base_gaps,
             assumptions=[],
@@ -611,9 +612,7 @@ def _stub_expensive_nodes(monkeypatch, tmp_path) -> None:
 
 
 @requires_postgres
-def test_technical_report_survives_interrupt_and_a_fresh_checkpointer(
-    monkeypatch, tmp_path
-):
+def test_technical_report_survives_interrupt_and_a_fresh_checkpointer(monkeypatch, tmp_path):
     """Phase 1 stops the graph after `technical` and closes the checkpointer.
     Phase 2 opens a *new* checkpointer connection and a *new* compiled graph,
     which is what forces an actual deserialize from Postgres rather than a
@@ -627,9 +626,7 @@ def test_technical_report_survives_interrupt_and_a_fresh_checkpointer(
     async def phase_1():
         async with build_checkpointer() as checkpointer:
             graph = build_trading_graph(checkpointer, interrupt_after=["technical"])
-            await graph.ainvoke(
-                {"ticker": "ACN", "as_of_date": date(2026, 8, 19)}, config=config
-            )
+            await graph.ainvoke({"ticker": "ACN", "as_of_date": date(2026, 8, 19)}, config=config)
             snapshot = await graph.aget_state(config)
             return snapshot.values["technical_report"], snapshot.next
 
@@ -671,9 +668,7 @@ def test_technical_report_survives_interrupt_and_a_fresh_checkpointer(
 
 
 @requires_postgres
-def test_news_digest_survives_interrupt_and_a_fresh_checkpointer(
-    monkeypatch, tmp_path
-):
+def test_news_digest_survives_interrupt_and_a_fresh_checkpointer(monkeypatch, tmp_path):
     """Phase 4's exit-criterion round-trip: stop after `news`, close the
     checkpointer, then read the NewsDigest back through a *new* connection
     and compiled graph — the process-A-writes, process-B-reads case that a
@@ -687,9 +682,7 @@ def test_news_digest_survives_interrupt_and_a_fresh_checkpointer(
     async def phase_1():
         async with build_checkpointer() as checkpointer:
             graph = build_trading_graph(checkpointer, interrupt_after=["news"])
-            await graph.ainvoke(
-                {"ticker": "ACN", "as_of_date": date(2026, 8, 19)}, config=config
-            )
+            await graph.ainvoke({"ticker": "ACN", "as_of_date": date(2026, 8, 19)}, config=config)
             snapshot = await graph.aget_state(config)
             return snapshot.values["news_digest"], snapshot.next
 
@@ -730,9 +723,7 @@ def test_news_digest_survives_interrupt_and_a_fresh_checkpointer(
 
 
 @requires_postgres
-def test_debate_transcript_survives_interrupt_and_a_fresh_checkpointer(
-    monkeypatch, tmp_path
-):
+def test_debate_transcript_survives_interrupt_and_a_fresh_checkpointer(monkeypatch, tmp_path):
     """Phase 5's exit-criterion round-trip, and the reason a debate turn is a
     NODE rather than a loop iteration.
 
@@ -750,9 +741,7 @@ def test_debate_transcript_survives_interrupt_and_a_fresh_checkpointer(
     async def phase_1():
         async with build_checkpointer() as checkpointer:
             graph = build_trading_graph(checkpointer, interrupt_after=["bull_turn"])
-            await graph.ainvoke(
-                {"ticker": "ACN", "as_of_date": date(2026, 8, 19)}, config=config
-            )
+            await graph.ainvoke({"ticker": "ACN", "as_of_date": date(2026, 8, 19)}, config=config)
             snapshot = await graph.aget_state(config)
             return snapshot.values.get("debate_turns"), snapshot.next
 
@@ -799,9 +788,7 @@ def test_debate_transcript_survives_interrupt_and_a_fresh_checkpointer(
 
 
 @requires_postgres
-def test_risk_transcript_survives_interrupt_and_a_fresh_checkpointer(
-    monkeypatch, tmp_path
-):
+def test_risk_transcript_survives_interrupt_and_a_fresh_checkpointer(monkeypatch, tmp_path):
     """Phase 6 exit criterion 7, and the test criterion 7's own description
     flags as the one most likely to fail late: TWO `operator.add` channels
     (`debate_turns` and `risk_turns`) accumulating in ONE thread is a
@@ -825,9 +812,7 @@ def test_risk_transcript_survives_interrupt_and_a_fresh_checkpointer(
     async def phase_1():
         async with build_checkpointer() as checkpointer:
             graph = build_trading_graph(checkpointer, interrupt_after=["neutral_turn"])
-            await graph.ainvoke(
-                {"ticker": "ACN", "as_of_date": date(2026, 8, 19)}, config=config
-            )
+            await graph.ainvoke({"ticker": "ACN", "as_of_date": date(2026, 8, 19)}, config=config)
             snapshot = await graph.aget_state(config)
             return (
                 snapshot.values.get("debate_turns"),
@@ -871,7 +856,7 @@ def test_risk_transcript_survives_interrupt_and_a_fresh_checkpointer(
         final_debate = final["debate_turns"]
         final_risk = final["risk_turns"]
 
-        assert final_debate == debate_before   # never touched by the risk resume
+        assert final_debate == debate_before  # never touched by the risk resume
 
         assert len(final_risk) == RISK_MAX_TURNS
         assert [t.turn_index for t in final_risk] == list(range(RISK_MAX_TURNS))
@@ -902,17 +887,27 @@ def test_valuation_report_survives_msgpack_roundtrip():
 
     def year(fy):
         return AnnualFacts(
-            accession=f"A{fy}", filed=date(fy, 7, 30), period_end=date(fy, 6, 30),
-            operating_cash_flow=fact(150.0), capital_expenditure=fact(50.0), operating_income=fact(200.0),
-            net_income=fact(160.0), total_debt=fact(300.0), cash=None, shares_outstanding=fact(100.0),
+            accession=f"A{fy}",
+            filed=date(fy, 7, 30),
+            period_end=date(fy, 6, 30),
+            operating_cash_flow=fact(150.0),
+            capital_expenditure=fact(50.0),
+            operating_income=fact(200.0),
+            net_income=fact(160.0),
+            total_debt=fact(300.0),
+            cash=None,
+            shares_outstanding=fact(100.0),
         )
 
     def price(d, c):
         return PricePoint(requested=d, traded=d, close=c, source="yfinance")
 
     report = build_valuation_report(
-        "TICK", date(2025, 12, 1), [year(2025), year(2024), year(2023), year(2022)],
-        price=price(date(2025, 12, 1), 20.0), shares=fact(100.0),
+        "TICK",
+        date(2025, 12, 1),
+        [year(2025), year(2024), year(2023), year(2022)],
+        price=price(date(2025, 12, 1), 20.0),
+        shares=fact(100.0),
         year_prices={
             date(2024, 6, 30): price(date(2024, 12, 1), 25.0),
             date(2023, 6, 30): price(date(2023, 12, 1), 30.0),
@@ -925,8 +920,12 @@ def test_valuation_report_survives_msgpack_roundtrip():
 
     assert restored == report
     assert isinstance(restored, ValuationReport)
-    assert isinstance(restored.multiples[0], Multiple) and isinstance(restored.multiples[0].name, MultipleName)
-    assert isinstance(restored.years[0], AnnualFacts) and isinstance(restored.years[0].net_income, Fact)
+    assert isinstance(restored.multiples[0], Multiple) and isinstance(
+        restored.multiples[0].name, MultipleName
+    )
+    assert isinstance(restored.years[0], AnnualFacts) and isinstance(
+        restored.years[0].net_income, Fact
+    )
     assert isinstance(restored.price, PricePoint)
     assert isinstance(restored.band, ValuationBand)
     assert restored.year_prices[date(2022, 6, 30)] is None

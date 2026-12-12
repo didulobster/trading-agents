@@ -35,6 +35,7 @@ def test_sentiment_and_decision_land_in_the_dated_folder(tmp_path, monkeypatch):
 # vault_run — one folder per pipeline run
 # ---------------------------------------------------------------------------
 
+
 def test_a_run_folder_gathers_every_artifact_of_one_run(tmp_path, monkeypatch):
     """The layout this exists to produce. Without it a run scatters six files
     into the ticker's dated folder alongside every previous run's six, and
@@ -65,9 +66,7 @@ def test_provenance_siblings_land_in_the_same_run_folder(tmp_path, monkeypatch):
 
     with vault.vault_run(datetime(2026, 8, 22, 7, 1, 53)):
         fundamentals = vault.save_output("# F", "ACN", "fundamentals", provenance="--- turn 1 ---")
-        sentiment = vault.save_output(
-            "# S", "ACN", "sentiment", provenance="the run log"
-        )
+        sentiment = vault.save_output("# S", "ACN", "sentiment", provenance="the run log")
 
     assert sorted(p.name for p in fundamentals.parent.iterdir()) == [
         "ACN-fundamental-provenance.md",
@@ -99,7 +98,7 @@ def test_two_runs_get_two_folders(tmp_path, monkeypatch):
         second = vault.save_output("# D", "ACN", "decision")
 
     assert first.parent != second.parent
-    assert first.parent.parent == second.parent.parent   # same dated folder
+    assert first.parent.parent == second.parent.parent  # same dated folder
     assert first.name == second.name == "ACN-decision.md"
 
 

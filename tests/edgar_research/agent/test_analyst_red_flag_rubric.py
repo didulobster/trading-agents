@@ -27,13 +27,19 @@ def test_every_checklist_item_has_a_threshold():
     inventing a threshold for it."""
     numbered = {int(m) for m in re.findall(r"^(\d+)\.", RUBRIC, re.M)}
 
-    assert numbered == set(range(1, 13)), f"missing rubric for items {sorted(set(range(1,13)) - numbered)}"
+    assert numbered == set(range(1, 13)), (
+        f"missing rubric for items {sorted(set(range(1, 13)) - numbered)}"
+    )
 
 
 def test_multi_part_items_keep_their_sub_parts():
     """Items 6, 10 and 11 are multi-part in the checklist, and each part has
     its own failure mode — collapsing them loses thresholds."""
-    for item, parts in (("6", ("(a)", "(b)")), ("10", ("(a)", "(b)", "(c)")), ("11", ("(a)", "(b)"))):
+    for item, parts in (
+        ("6", ("(a)", "(b)")),
+        ("10", ("(a)", "(b)", "(c)")),
+        ("11", ("(a)", "(b)")),
+    ):
         body = re.split(rf"^{item}\.", RUBRIC, flags=re.M)[1]
         body = re.split(r"^\d+\.", body, flags=re.M)[0]
         for part in parts:
@@ -147,5 +153,7 @@ def test_operating_income_is_asked_for_every_covered_year():
     """Threshold 6(a) trips when leverage rose in every covered year, which
     needs three years of operating income. An ACN run asked for FY2026 vs
     FY2025 only, and the FY2024 column in the same chunk never reached it."""
-    item_6 = re.sub(r"\s+", " ", PROMPT.split("6. Debt trajectory")[1].split("(b) Maturity wall")[0])
+    item_6 = re.sub(
+        r"\s+", " ", PROMPT.split("6. Debt trajectory")[1].split("(b) Maturity wall")[0]
+    )
     assert "operating income for every covered year in one question that names each year" in item_6

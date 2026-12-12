@@ -13,8 +13,15 @@ OTHER = "Remaining performance obligations were approximately $37 billion."
 
 def _rc(cid: int, content: str, filed: date, filing_type: str = "10-Q") -> RetrievedChunk:
     chunk = Chunk(
-        id=cid, section_id=1, content=content, chunk_index=cid, token_count=1,
-        ticker="ACN", filed_date=filed, filing_type=filing_type, section_path=["Part II", "Item 8"],
+        id=cid,
+        section_id=1,
+        content=content,
+        chunk_index=cid,
+        token_count=1,
+        ticker="ACN",
+        filed_date=filed,
+        filing_type=filing_type,
+        section_path=["Part II", "Item 8"],
     )
     return RetrievedChunk(chunk=chunk, similarity=1.0 / cid)
 

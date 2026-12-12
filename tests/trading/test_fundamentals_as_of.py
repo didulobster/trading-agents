@@ -31,6 +31,7 @@ AS_OF = date(2026, 3, 1)
 # The node will not run unbounded
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.anyio
 async def test_the_node_refuses_to_run_without_an_analysis_date():
     with pytest.raises(ValueError) as exc:
@@ -55,6 +56,7 @@ async def test_the_node_passes_the_date_to_the_port(monkeypatch):
 # The port dates the report by the analysis date, and caches by it
 # ---------------------------------------------------------------------------
 
+
 def test_the_cache_is_keyed_on_the_date_as_well_as_the_ticker():
     """On ticker alone, MOCK_FUNDAMENTALS paired an August memo with a
     March run."""
@@ -72,7 +74,11 @@ async def test_the_report_is_dated_by_the_analysis_date_not_the_wall_clock(monke
     async def fake_memo(ticker, as_of, **_):
         captured["as_of"] = as_of
         return FundamentalsMemo(
-            text="# memo", model="m", usage=UsageSummary(), tool_usage=[], provenance="",
+            text="# memo",
+            model="m",
+            usage=UsageSummary(),
+            tool_usage=[],
+            provenance="",
         )
 
     monkeypatch.setattr(port, "_USE_MOCK", False)
@@ -91,19 +97,25 @@ async def test_the_report_is_dated_by_the_analysis_date_not_the_wall_clock(monke
 # The memo says the run was historical
 # ---------------------------------------------------------------------------
 
+
 def _report() -> FundamentalsReport:
     return FundamentalsReport(
-        ticker="ACN", summary="# memo", input_tokens=0, cache_write_tokens=0,
-        cache_read_tokens=0, output_tokens=0, generated_at=AS_OF,
+        ticker="ACN",
+        summary="# memo",
+        input_tokens=0,
+        cache_write_tokens=0,
+        cache_read_tokens=0,
+        output_tokens=0,
+        generated_at=AS_OF,
     )
 
 
 def test_a_historical_run_says_the_models_own_priors_are_not_bounded():
-    gaps = nodes._fundamentals_caveats(
-        {"as_of_date": AS_OF, "fundamentals_report": _report()}
-    )
+    gaps = nodes._fundamentals_caveats({"as_of_date": AS_OF, "fundamentals_report": _report()})
     assert len(gaps) == 1
-    assert "2026-03-01" in gaps[0] and "prior knowledge is not bounded" in gaps[0].replace("\n", " ")
+    assert "2026-03-01" in gaps[0] and "prior knowledge is not bounded" in gaps[0].replace(
+        "\n", " "
+    )
 
 
 def test_a_run_dated_today_has_no_after_to_leak():

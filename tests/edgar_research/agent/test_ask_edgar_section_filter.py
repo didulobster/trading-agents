@@ -35,6 +35,7 @@ def _schema() -> dict:
 # The tool surface
 # ---------------------------------------------------------------------------
 
+
 def test_the_tool_takes_a_sections_argument():
     props = _schema()["properties"]
     # `_strictify` lists every property as required-but-nullable, so an
@@ -54,6 +55,7 @@ def test_the_description_says_naming_the_item_in_the_question_does_not_work():
 # ---------------------------------------------------------------------------
 # What reaches the server
 # ---------------------------------------------------------------------------
+
 
 class _CapturingResponse:
     status_code = 200
@@ -111,6 +113,7 @@ async def test_an_empty_section_list_is_not_a_filter_that_matches_nothing(sent):
 # ---------------------------------------------------------------------------
 # A filter naming something the corpus doesn't have
 # ---------------------------------------------------------------------------
+
 
 class _StubChunkRepo:
     def __init__(self, known: set[str]):

@@ -66,8 +66,16 @@ def test_factor_proposed_but_never_scored_is_present_with_all_personas_missing()
 def test_one_persona_omitting_a_factor_leaves_no_imputed_value():
     turns = [
         _turn(0, "neutral", proposes=[_factor("RF00")]),
-        _turn(1, "aggressive", scores=[RiskScore(factor_id="RF00", severity=4, likelihood=3, rationale="r")]),
-        _turn(2, "conservative", scores=[RiskScore(factor_id="RF00", severity=2, likelihood=3, rationale="r")]),
+        _turn(
+            1,
+            "aggressive",
+            scores=[RiskScore(factor_id="RF00", severity=4, likelihood=3, rationale="r")],
+        ),
+        _turn(
+            2,
+            "conservative",
+            scores=[RiskScore(factor_id="RF00", severity=2, likelihood=3, rationale="r")],
+        ),
         # neutral never scores RF00 in this fixture
     ]
 
@@ -82,7 +90,7 @@ def test_one_persona_omitting_a_factor_leaves_no_imputed_value():
     # anywhere, imputed or otherwise
     assert entry.severity_spread == 2
     assert entry.likelihood_spread == 0
-    assert entry.contested is True   # severity_spread >= 2
+    assert entry.contested is True  # severity_spread >= 2
 
 
 def test_a_factor_with_a_single_score_has_zero_spread_but_is_not_contested_and_not_agreed():
@@ -90,7 +98,11 @@ def test_a_factor_with_a_single_score_has_zero_spread_but_is_not_contested_and_n
     caller must read missing_scores to tell the two apart."""
     turns = [
         _turn(0, "neutral", proposes=[_factor("RF00")]),
-        _turn(1, "aggressive", scores=[RiskScore(factor_id="RF00", severity=5, likelihood=5, rationale="r")]),
+        _turn(
+            1,
+            "aggressive",
+            scores=[RiskScore(factor_id="RF00", severity=5, likelihood=5, rationale="r")],
+        ),
     ]
 
     ledger = build_risk_ledger(turns)
@@ -123,13 +135,17 @@ def test_duplicate_score_for_one_factor_in_one_turn_keeps_the_first():
 def test_score_for_an_id_absent_from_the_slate_is_dropped_not_created():
     turns = [
         _turn(0, "neutral", proposes=[_factor("RF00")]),
-        _turn(1, "aggressive", scores=[RiskScore(factor_id="RF99", severity=3, likelihood=3, rationale="r")]),
+        _turn(
+            1,
+            "aggressive",
+            scores=[RiskScore(factor_id="RF99", severity=3, likelihood=3, rationale="r")],
+        ),
     ]
 
     ledger = build_risk_ledger(turns)
 
     assert [e.factor_id for e in ledger] == ["RF00"]
-    assert ledger[0].scores == {}   # RF99's score touched nothing
+    assert ledger[0].scores == {}  # RF99's score touched nothing
 
 
 def test_a_duplicate_proposal_of_the_same_factor_id_keeps_the_first_and_is_one_row():
@@ -171,14 +187,22 @@ def test_proposed_by_records_the_turn_that_first_introduced_the_factor():
 def test_contested_ids_returns_only_spread_at_or_above_threshold_in_slate_order():
     turns = [
         _turn(0, "neutral", proposes=[_factor("RF00"), _factor("RF01")]),
-        _turn(1, "aggressive", scores=[
-            RiskScore(factor_id="RF00", severity=5, likelihood=5, rationale="r"),
-            RiskScore(factor_id="RF01", severity=3, likelihood=3, rationale="r"),
-        ]),
-        _turn(2, "conservative", scores=[
-            RiskScore(factor_id="RF00", severity=1, likelihood=5, rationale="r"),
-            RiskScore(factor_id="RF01", severity=3, likelihood=3, rationale="r"),
-        ]),
+        _turn(
+            1,
+            "aggressive",
+            scores=[
+                RiskScore(factor_id="RF00", severity=5, likelihood=5, rationale="r"),
+                RiskScore(factor_id="RF01", severity=3, likelihood=3, rationale="r"),
+            ],
+        ),
+        _turn(
+            2,
+            "conservative",
+            scores=[
+                RiskScore(factor_id="RF00", severity=1, likelihood=5, rationale="r"),
+                RiskScore(factor_id="RF01", severity=3, likelihood=3, rationale="r"),
+            ],
+        ),
     ]
 
     assert contested_ids(turns) == ["RF00"]
@@ -198,17 +222,35 @@ def test_a_later_turns_revised_score_overwrites_the_earlier_one_from_the_same_pe
     mechanism. A LATER turn must win, not the first."""
     turns = [
         _turn(0, "neutral", proposes=[_factor("RF00")]),
-        _turn(1, "aggressive", scores=[RiskScore(factor_id="RF00", severity=5, likelihood=5, rationale="round 1")]),
-        _turn(2, "conservative", scores=[RiskScore(factor_id="RF00", severity=1, likelihood=1, rationale="round 1")]),
-        _turn(3, "neutral", scores=[RiskScore(factor_id="RF00", severity=3, likelihood=3, rationale="adjudicated")]),
+        _turn(
+            1,
+            "aggressive",
+            scores=[RiskScore(factor_id="RF00", severity=5, likelihood=5, rationale="round 1")],
+        ),
+        _turn(
+            2,
+            "conservative",
+            scores=[RiskScore(factor_id="RF00", severity=1, likelihood=1, rationale="round 1")],
+        ),
+        _turn(
+            3,
+            "neutral",
+            scores=[RiskScore(factor_id="RF00", severity=3, likelihood=3, rationale="adjudicated")],
+        ),
         # aggressive REVISES its round-1 score in the "respond" phase
-        _turn(4, "aggressive", scores=[RiskScore(factor_id="RF00", severity=2, likelihood=2, rationale="revised down")]),
+        _turn(
+            4,
+            "aggressive",
+            scores=[
+                RiskScore(factor_id="RF00", severity=2, likelihood=2, rationale="revised down")
+            ],
+        ),
     ]
 
     ledger = build_risk_ledger(turns)
 
     entry = ledger[0]
-    assert entry.scores["aggressive"] == (2, 2)   # NOT (5, 5) — the revision must win
+    assert entry.scores["aggressive"] == (2, 2)  # NOT (5, 5) — the revision must win
     assert entry.scores["conservative"] == (1, 1)  # unrevised, still round 1
     assert entry.scores["neutral"] == (3, 3)
 
@@ -219,10 +261,28 @@ def test_a_persona_re_adjudicating_in_round_3_overwrites_its_round_2_score():
     be dropped as a 'duplicate'."""
     turns = [
         _turn(0, "neutral", proposes=[_factor("RF00")]),
-        _turn(1, "aggressive", scores=[RiskScore(factor_id="RF00", severity=5, likelihood=5, rationale="r")]),
-        _turn(2, "conservative", scores=[RiskScore(factor_id="RF00", severity=1, likelihood=1, rationale="r")]),
-        _turn(3, "neutral", scores=[RiskScore(factor_id="RF00", severity=3, likelihood=3, rationale="first read")]),
-        _turn(6, "neutral", scores=[RiskScore(factor_id="RF00", severity=4, likelihood=4, rationale="revised read")]),
+        _turn(
+            1,
+            "aggressive",
+            scores=[RiskScore(factor_id="RF00", severity=5, likelihood=5, rationale="r")],
+        ),
+        _turn(
+            2,
+            "conservative",
+            scores=[RiskScore(factor_id="RF00", severity=1, likelihood=1, rationale="r")],
+        ),
+        _turn(
+            3,
+            "neutral",
+            scores=[RiskScore(factor_id="RF00", severity=3, likelihood=3, rationale="first read")],
+        ),
+        _turn(
+            6,
+            "neutral",
+            scores=[
+                RiskScore(factor_id="RF00", severity=4, likelihood=4, rationale="revised read")
+            ],
+        ),
     ]
 
     ledger = build_risk_ledger(turns)
@@ -234,6 +294,7 @@ def test_a_persona_re_adjudicating_in_round_3_overwrites_its_round_2_score():
 # unexpected_missing_scores — which absences a READER should be told about.
 # The ledger still records every absence; this is the subset nobody asked for.
 # ---------------------------------------------------------------------------
+
 
 def _scored(factor_id: str, sev: int, lik: int) -> RiskScore:
     return RiskScore(factor_id=factor_id, severity=sev, likelihood=lik, rationale="r")
@@ -256,8 +317,8 @@ def test_the_neutral_not_scoring_an_uncontested_factor_is_not_a_gap():
     where the panel had followed its own protocol."""
     entry = build_risk_ledger(_two_panelists(4, 4))[0]
 
-    assert entry.missing_scores == ["neutral"]      # the ledger still records it
-    assert unexpected_missing_scores(entry) == []   # the reader is not told
+    assert entry.missing_scores == ["neutral"]  # the ledger still records it
+    assert unexpected_missing_scores(entry) == []  # the reader is not told
 
 
 def test_the_neutral_not_scoring_a_CONTESTED_factor_is_a_gap():

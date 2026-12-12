@@ -18,7 +18,8 @@ def test_complete_10q_and_10k_pass():
 
 def test_full_document_fallback_misses_both():
     assert missing_sections("10-Q", {("Unknown", "Full Document"): FULL}) == [
-        "Part I Item 1", "Part I Item 2",
+        "Part I Item 1",
+        "Part I Item 2",
     ]
 
 
@@ -43,7 +44,8 @@ def test_incorporated_by_reference_items_are_tiny():
     """IBM's 2025 10-K: Items 7 and 8 point to an Annual Report exhibit."""
     ibm = {**TEN_K, ("Part II", "Item 7"): 116, ("Part II", "Item 8"): 196}
     assert missing_sections("10-K", ibm) == [
-        "Part II Item 7 (116 chars)", "Part II Item 8 (196 chars)",
+        "Part II Item 7 (116 chars)",
+        "Part II Item 8 (196 chars)",
     ]
 
 

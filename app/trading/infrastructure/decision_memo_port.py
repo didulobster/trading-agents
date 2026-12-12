@@ -19,7 +19,7 @@ _STUB = "STUB"
 
 def _render(value: str) -> str:
     if value.strip().startswith(_STUB):
-        detail = value.strip()[len(_STUB):].lstrip(" —-")
+        detail = value.strip()[len(_STUB) :].lstrip(" —-")
         return f"*Not yet implemented{f' ({detail})' if detail else ''}.*"
     return value
 
@@ -64,10 +64,7 @@ def _render_verdict_line(memo: DecisionMemo) -> str:
     rather than keep crediting a single call. See `Verdict.UNRESOLVED`'s
     docstring for why sampling exists at all."""
     if not memo.verdict_samples:
-        return (
-            f"**Verdict (Risk Judge, sole decision maker):** "
-            f"{memo.verdict.value.upper()}"
-        )
+        return f"**Verdict (Risk Judge, sole decision maker):** {memo.verdict.value.upper()}"
     samples = ", ".join(memo.verdict_samples)
     basis = "no majority" if memo.verdict == Verdict.UNRESOLVED else "majority"
     return (
@@ -148,9 +145,7 @@ def _format_memo_markdown(memo: DecisionMemo) -> str:
     return "\n".join(lines)
 
 
-def save_decision_memo(
-    memo: DecisionMemo, provenance: str | None = None
-) -> Path:
+def save_decision_memo(memo: DecisionMemo, provenance: str | None = None) -> Path:
     return save_output(
         _format_memo_markdown(memo),
         memo.ticker.upper(),

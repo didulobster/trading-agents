@@ -59,7 +59,7 @@ def _assessment_section(memo: str) -> str:
     start = re.search(r"^##+\s*(?:Assessment|Verdict)\b", memo, re.M)
     if not start:
         return ""
-    rest = memo[start.end():]
+    rest = memo[start.end() :]
     nxt = re.search(r"^##+\s", rest, re.M)
     return rest[: nxt.start()] if nxt else rest
 
@@ -101,7 +101,7 @@ def check_verdict(memo: str) -> list[str]:
                 "has no Assessment section — nothing applies the coverage "
                 "gate or derives that verdict from the red-flag list."
             ]
-        return []   # cut off before the checklist ended: a truncation, not this
+        return []  # cut off before the checklist ended: a truncation, not this
 
     declared = _declared_tier(section)
 
@@ -109,8 +109,7 @@ def check_verdict(memo: str) -> list[str]:
     gapped = int(gap_match.group(1)) if gap_match else None
     ten_a_gapped = bool(_TEN_A_GAPPED.search(section) or _TEN_A_GAPPED.search(memo))
     ten_a_answered = (
-        bool(_TEN_A_ANSWERED.search(section) or _TEN_A_ANSWERED.search(memo))
-        and not ten_a_gapped
+        bool(_TEN_A_ANSWERED.search(section) or _TEN_A_ANSWERED.search(memo)) and not ten_a_gapped
     )
     a_tier = ("CLEAN", "MIXED", "IMPAIRED")
 
@@ -166,10 +165,13 @@ def verdict_warning(memo: str) -> list[str]:
     if not problems:
         return []
     lines = [
-        "", "## Verdict Inconsistency", "",
+        "",
+        "## Verdict Inconsistency",
+        "",
         "This memo states its verdict in two places and they do not agree. "
         "Neither has been changed — resolve it against the Assessment "
-        "section's findings before acting on either.", "",
+        "section's findings before acting on either.",
+        "",
     ]
     lines += [f"- {p}" for p in problems]
     return lines

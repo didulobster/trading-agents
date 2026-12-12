@@ -29,13 +29,23 @@ def _fresh():
 
 def _retrieved(value: float, unit: str = "thousands") -> dict:
     tools.record_tool_output(f"FY2025 figure: {value:,}")
-    return {"value": value, "label": f"figure {value:.0f}", "fiscal_period": "FY2025",
-            "source": "ACN 10-K 2025 §Item 8", "unit": unit}
+    return {
+        "value": value,
+        "label": f"figure {value:.0f}",
+        "fiscal_period": "FY2025",
+        "source": "ACN 10-K 2025 §Item 8",
+        "unit": unit,
+    }
 
 
 def _chained(value: float, unit: str = "ones") -> dict:
-    return {"value": value, "label": "calculated free cash flow", "fiscal_period": "FY2025",
-            "source": "calculate", "unit": unit}
+    return {
+        "value": value,
+        "label": "calculated free cash flow",
+        "fiscal_period": "FY2025",
+        "source": "calculate",
+        "unit": unit,
+    }
 
 
 async def _calc(expression: str, *inputs: dict) -> str:
@@ -51,7 +61,8 @@ async def test_a_passing_result_can_be_an_input_to_the_next_call():
 
     growth = await _calc(
         "(10874360000 - 8614518000) / 8614518000 * 100",
-        _chained(10874360000), _chained(8614518000),
+        _chained(10874360000),
+        _chained(8614518000),
     )
 
     assert "Rejected" not in growth
@@ -64,7 +75,9 @@ async def test_a_reused_result_must_be_declared_at_the_scale_calculate_returned_
     would scale it up a thousandfold."""
     await _calc("11474399 - 600039", _retrieved(11474399), _retrieved(600039))
 
-    result = await _calc("10874360000 / 2", _chained(10874360000, unit="thousands"), _chained(2.0, "ones"))
+    result = await _calc(
+        "10874360000 / 2", _chained(10874360000, unit="thousands"), _chained(2.0, "ones")
+    )
 
     assert result.startswith("Rejected")
     assert "ones" in result
@@ -73,7 +86,7 @@ async def test_a_reused_result_must_be_declared_at_the_scale_calculate_returned_
 @pytest.mark.anyio
 async def test_a_rejected_call_s_value_is_still_unusable():
     """No laundering: only a PASSING result counts."""
-    _retrieved(30000)                    # a run that has retrieved something
+    _retrieved(30000)  # a run that has retrieved something
     rejected = await _calc("34000000000 / 2", _chained(34000000000), _chained(2.0))
     assert rejected.startswith("Rejected")
 
@@ -87,7 +100,7 @@ async def test_a_converted_result_says_which_unit_it_is_in():
     note has no digits, so it cannot back a memo figure."""
     result = await _calc("11474399 - 600039", _retrieved(11474399), _retrieved(600039))
 
-    note = result[len(result.split()[0]):]
+    note = result[len(result.split()[0]) :]
     assert "ones" in note
     assert not any(ch.isdigit() for ch in note)
 
@@ -136,6 +149,7 @@ async def test_a_run_that_has_retrieved_nothing_cannot_calculate_with_made_up_fi
 # Found on the 2026-10-11 ACN run after #139/#140
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.anyio
 async def test_an_error_carries_no_unit_note():
     """`Error evaluating '(11474 -  ? )' ... (in ones: ...)` — the note
@@ -149,7 +163,9 @@ async def test_an_error_carries_no_unit_note():
 @pytest.mark.anyio
 async def test_the_unit_note_does_not_call_a_ratio_a_dollar_amount():
     """25.66 was a growth rate; "in ones" read as if it were dollars."""
-    result = await _calc("(11474 - 9131) / 9131 * 100", _retrieved(11474, "millions"), _retrieved(9131, "millions"))
+    result = await _calc(
+        "(11474 - 9131) / 9131 * 100", _retrieved(11474, "millions"), _retrieved(9131, "millions")
+    )
 
     assert "converted to ones before calculating" in result
 
@@ -160,24 +176,33 @@ async def test_a_hand_scaled_expression_is_told_to_use_the_declared_value():
     expression; the rejection never said why that could not work."""
     _retrieved(34, "billions")
     _retrieved(30, "billions")
-    result = await _calc("(34000000000 - 30000000000) / 30000000000 * 100",
-                         _retrieved(34, "billions"), _retrieved(30, "billions"))
+    result = await _calc(
+        "(34000000000 - 30000000000) / 30000000000 * 100",
+        _retrieved(34, "billions"),
+        _retrieved(30, "billions"),
+    )
 
     assert result.startswith("Rejected")
     assert "exactly as declared" in result
 
 
-@pytest.mark.parametrize("memo", [
-    "The change was -0.551142522485972%, a decline.",
-    "The change was -0.55%, a decline.",
-    "Diluted shares declined 0.55%.",
-])
+@pytest.mark.parametrize(
+    "memo",
+    [
+        "The change was -0.551142522485972%, a decline.",
+        "The change was -0.55%, a decline.",
+        "Diluted shares declined 0.55%.",
+    ],
+)
 def test_a_negative_result_is_recognised_however_the_memo_states_it(memo):
     """The verifier read "-0.55" as "0.55" and matched results only at one or
     two decimals, so every negative calculated figure — and any stated at
     full precision — was listed as unverified."""
-    report = verify_answer(memo, {0: "diluted shares 632,435,108 and 635,940,044"},
-                           computed_values=[-0.551142522485972])
+    report = verify_answer(
+        memo,
+        {0: "diluted shares 632,435,108 and 635,940,044"},
+        computed_values=[-0.551142522485972],
+    )
 
     assert report.unverified == []
     assert [f.kind for f in report.verified] == ["computed"]
@@ -187,16 +212,21 @@ def test_a_negative_result_is_recognised_however_the_memo_states_it(memo):
 # Found on the 2026-10-12 AVGO run after #145
 # ---------------------------------------------------------------------------
 
-@pytest.mark.parametrize("memo", [
-    "FY2025 free cash flow was $26,914 million.",
-    "FY2025 free cash flow was $26.914 billion.",
-    "FY2025 free cash flow was $26.9 billion.",
-])
+
+@pytest.mark.parametrize(
+    "memo",
+    [
+        "FY2025 free cash flow was $26,914 million.",
+        "FY2025 free cash flow was $26.914 billion.",
+        "FY2025 free cash flow was $26.9 billion.",
+    ],
+)
 def test_a_result_restated_in_the_inputs_unit_is_recognised(memo):
     """calculate returned 26914000000.0 for 27537 - 623 millions; the memo
     said "$26,914 million" and the verifier listed it as unverified."""
-    report = verify_answer(memo, {0: "operating cash 27,537 and capex 623"},
-                           computed_values=[26914000000.0])
+    report = verify_answer(
+        memo, {0: "operating cash 27,537 and capex 623"}, computed_values=[26914000000.0]
+    )
 
     assert report.unverified == []
     assert [f.kind for f in report.verified] == ["computed"]
@@ -204,8 +234,7 @@ def test_a_result_restated_in_the_inputs_unit_is_recognised(memo):
 
 def test_a_small_result_gains_no_scaled_forms():
     """A ratio of 37.92 must not back a memo's "0.03792"."""
-    report = verify_answer("It was 0.03792.", {0: "unrelated 7,777"},
-                           computed_values=[37.92])
+    report = verify_answer("It was 0.03792.", {0: "unrelated 7,777"}, computed_values=[37.92])
     assert [f.value for f in report.verified if f.kind == "computed"] == []
 
 
@@ -217,8 +246,9 @@ async def test_a_result_reused_in_the_unit_its_inputs_had_is_accepted():
     await _calc("27537 - 623", _retrieved(27537, "millions"), _retrieved(623, "millions"))
     await _calc("19962 - 548", _retrieved(19962, "millions"), _retrieved(548, "millions"))
 
-    growth = await _calc("(26914 - 19414) / 19414 * 100",
-                         _chained(26914, "millions"), _chained(19414, "millions"))
+    growth = await _calc(
+        "(26914 - 19414) / 19414 * 100", _chained(26914, "millions"), _chained(19414, "millions")
+    )
 
     assert "Rejected" not in growth
     assert float(growth.split()[0]) == pytest.approx(38.632, abs=0.001)

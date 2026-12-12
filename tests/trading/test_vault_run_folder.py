@@ -73,9 +73,7 @@ def _turn() -> DebateTurn:
         payload=DebateTurnPayload(
             stance="hold",
             argument="Margins hold up.",
-            claims=[
-                DebateClaim(claim_id="margin-hold", text="Stable.", evidence_ref="none")
-            ],
+            claims=[DebateClaim(claim_id="margin-hold", text="Stable.", evidence_ref="none")],
         ),
         estimated_cost_usd=0.03,
     )
@@ -92,7 +90,9 @@ def _memo() -> DecisionMemo:
         reasoning="STUB",
         watch_items=[],
         verdict=Verdict.HOLD,
-        evidence_quality=EvidenceQuality(score=0.0, analyst_coverage=1.0, panel_dispersion=0.0, guard_flags=0),
+        evidence_quality=EvidenceQuality(
+            score=0.0, analyst_coverage=1.0, panel_dispersion=0.0, guard_flags=0
+        ),
         data_as_of_date=AS_OF,
     )
 
@@ -144,9 +144,7 @@ def test_the_debate_transcript_joins_its_run(tmp_path, monkeypatch):
     with vault.vault_run(STARTED):
         transcript = save_debate_transcript("acn", [_turn()], "round_cap")
 
-    assert transcript == (
-        tmp_path / "ACN" / "20260822" / "2026-0822-070153" / "ACN-debate.md"
-    )
+    assert transcript == (tmp_path / "ACN" / "20260822" / "2026-0822-070153" / "ACN-debate.md")
     assert "Bull/Bear Debate" in transcript.read_text()
 
 
@@ -158,9 +156,7 @@ def test_a_partial_run_writes_only_what_it_produced(tmp_path, monkeypatch):
 
     with vault.vault_run(STARTED):
         save_technical_report(_technical())
-        _save_vault_artifacts(
-            {"ticker": "ACN", "decision_memo": _memo()}, "the captured run log"
-        )
+        _save_vault_artifacts({"ticker": "ACN", "decision_memo": _memo()}, "the captured run log")
 
     run_dir = tmp_path / "ACN" / "20260822" / "2026-0822-070153"
     assert sorted(p.name for p in run_dir.iterdir()) == [
@@ -181,7 +177,9 @@ def test_a_failed_verification_memo_saves_from_inside_the_graph_with_a_banner(
     collides with a successful ACN-decision.md."""
     monkeypatch.setattr(vault, "MEMO_DIR", tmp_path)
     verification = MemoVerification(
-        passed=False, unbacked_numbers=["91.4"], unresolved_references=["RF99"],
+        passed=False,
+        unbacked_numbers=["91.4"],
+        unresolved_references=["RF99"],
     )
 
     with vault.vault_run(STARTED):

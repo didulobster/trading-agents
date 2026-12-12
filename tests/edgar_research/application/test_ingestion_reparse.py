@@ -23,8 +23,12 @@ ACCESSION = "0001467373-26-000032"
 class _FilingRepo:
     def __init__(self, status):
         self.filing = Filing(
-            id=7, security_id=1, filing_type="10-Q", filed_date=date(2026, 6, 18),
-            accession_number=ACCESSION, status=status,
+            id=7,
+            security_id=1,
+            filing_type="10-Q",
+            filed_date=date(2026, 6, 18),
+            accession_number=ACCESSION,
+            status=status,
         )
         self.marked: list[FilingStatus] = []
 
@@ -60,9 +64,14 @@ class _SecurityRepo:
 def _service(status=FilingStatus.EMBEDDED, doc_ids=(3,)):
     filings, sections = _FilingRepo(status), _SectionRepo()
     service = IngestionService(
-        edgar_client=None, ticker_resolver=None, embedding_service=None,
-        security_repo=_SecurityRepo(), filing_repo=filings,
-        document_repo=_DocRepo(list(doc_ids)), section_repo=sections, chunk_repo=None,
+        edgar_client=None,
+        ticker_resolver=None,
+        embedding_service=None,
+        security_repo=_SecurityRepo(),
+        filing_repo=filings,
+        document_repo=_DocRepo(list(doc_ids)),
+        section_repo=sections,
+        chunk_repo=None,
     )
     advanced: list = []
 

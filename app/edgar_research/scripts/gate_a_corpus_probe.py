@@ -76,8 +76,10 @@ async def main() -> int:
             s = summary.get(ticker)
             rows.append((ticker, counts, latest, best, status, s))
 
-        print(f"{'ticker':7}{'probe hits':>14}{'filings':>9}{'chunks':>8}"
-              f"{'top sim':>9}  {'latest filed':13} status")
+        print(
+            f"{'ticker':7}{'probe hits':>14}{'filings':>9}{'chunks':>8}"
+            f"{'top sim':>9}  {'latest filed':13} status"
+        )
         for ticker, counts, latest, best, status, s in rows:
             print(
                 f"{ticker:7}{str(counts):>14}"
@@ -92,7 +94,9 @@ async def main() -> int:
             print(f"THIN (documented condition for a short filing history): {', '.join(thin)}")
         if failed:
             print(f"GATE A FAILS — no retrievable corpus for: {', '.join(failed)}")
-            print("Ingest before running the battery: uv run python -m app.edgar_research.cli ingest <TICKER>")
+            print(
+                "Ingest before running the battery: uv run python -m app.edgar_research.cli ingest <TICKER>"
+            )
             return 1
         print("GATE A PASSES — every ticker returns filing text.")
         return 0

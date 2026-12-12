@@ -26,10 +26,12 @@ class DocumentRepository:
                 )
                 row = await cur.fetchone()
                 await conn.commit()
-        return document.model_copy(update={
-            "id": row["id"],
-            "created_at": row["created_at"],
-        })
+        return document.model_copy(
+            update={
+                "id": row["id"],
+                "created_at": row["created_at"],
+            }
+        )
 
     async def list_for_filing(self, filing_id: int) -> list[Document]:
         async with cursor() as cur:

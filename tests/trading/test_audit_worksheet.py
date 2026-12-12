@@ -63,11 +63,13 @@ def test_each_watch_item_is_its_own_row():
     produced ONE row holding all five items, because watch_items entries end
     without terminal punctuation and the splitter had nothing to split on.
     Five unrelated assertions in one row is not an auditable unit."""
-    memo = _memo(watch_items=[
-        "Volume surges above 1.1x the 20-day average [RF3755]",
-        "Price closes above 88.13 on conviction volume [RFC50B]",
-        "Price reverses below 82.19, confirming a false signal [RF901B]",
-    ])
+    memo = _memo(
+        watch_items=[
+            "Volume surges above 1.1x the 20-day average [RF3755]",
+            "Price closes above 88.13 on conviction volume [RFC50B]",
+            "Price reverses below 82.19, confirming a false signal [RF901B]",
+        ]
+    )
     rows = ws.rows_for(memo)
     assert len(rows) == 3
     assert [r["cited"] for r in rows] == ["[RF3755]", "[RFC50B]", "[RF901B]"]

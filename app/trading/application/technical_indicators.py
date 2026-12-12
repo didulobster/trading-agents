@@ -31,9 +31,7 @@ def compute_indicators(df: pd.DataFrame) -> TechnicalIndicators:
         bb_mid=_last_valid(bb_df["BBM_20_2.0"]),
         bb_lower=_last_valid(bb_df["BBL_20_2.0"]),
         last_close=float(close.iloc[-1]),
-        volume_vs_20d_avg=(
-            float(last_volume / volume_avg_20) if volume_avg_20 else None
-        ),
+        volume_vs_20d_avg=(float(last_volume / volume_avg_20) if volume_avg_20 else None),
     )
 
 
@@ -72,6 +70,7 @@ def _band_distance(close: float, lower: float, upper: float) -> str:
     bands, both distances are stated — "near the upper band" is a claim
     debaters make constantly, and it needs the same grounding as a breakout.
     """
+
     def pct(band: float) -> float:
         return (close - band) / band * 100
 
@@ -126,30 +125,36 @@ def derive_relations(ind: TechnicalIndicators) -> list[str]:
 
     if ind.macd is not None and ind.macd_signal is not None:
         side = "ABOVE" if ind.macd > ind.macd_signal else "BELOW"
-        rel.append(f"the MACD line ({ind.macd:.4f}) is {side} its signal line "
-                   f"({ind.macd_signal:.4f})")
+        rel.append(
+            f"the MACD line ({ind.macd:.4f}) is {side} its signal line ({ind.macd_signal:.4f})"
+        )
 
     if ind.rsi_14 is not None:
         band = (
-            "OVERBOUGHT (>70)" if ind.rsi_14 > 70
-            else "OVERSOLD (<30)" if ind.rsi_14 < 30
+            "OVERBOUGHT (>70)"
+            if ind.rsi_14 > 70
+            else "OVERSOLD (<30)"
+            if ind.rsi_14 < 30
             else "NEITHER overbought nor oversold (between 30 and 70)"
         )
         rel.append(f"RSI ({ind.rsi_14:.2f}) is {band}")
 
     if ind.bb_upper is not None and ind.bb_lower is not None:
         where = (
-            "ABOVE the upper band" if close > ind.bb_upper
-            else "BELOW the lower band" if close < ind.bb_lower
+            "ABOVE the upper band"
+            if close > ind.bb_upper
+            else "BELOW the lower band"
+            if close < ind.bb_lower
             else "WITHIN the bands"
         )
-        rel.append(f"last close ({close:.2f}) is {where} "
-                   f"({ind.bb_lower:.2f} to {ind.bb_upper:.2f})"
-                   + _band_distance(close, ind.bb_lower, ind.bb_upper))
+        rel.append(
+            f"last close ({close:.2f}) is {where} "
+            f"({ind.bb_lower:.2f} to {ind.bb_upper:.2f})"
+            + _band_distance(close, ind.bb_lower, ind.bb_upper)
+        )
 
     if ind.volume_vs_20d_avg is not None:
         side = "ABOVE" if ind.volume_vs_20d_avg > 1 else "BELOW"
-        rel.append(f"latest volume is {side} its 20-day average "
-                   f"({ind.volume_vs_20d_avg:.4f}x)")
+        rel.append(f"latest volume is {side} its 20-day average ({ind.volume_vs_20d_avg:.4f}x)")
 
     return rel

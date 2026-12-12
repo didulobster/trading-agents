@@ -81,10 +81,7 @@ def _turn(turn_index: int, persona: str, *, propose: bool = False) -> RiskTurn:
 
 
 def _panel() -> list[RiskTurn]:
-    return [
-        _turn(i, PERSONAS[i % len(PERSONAS)], propose=(i == 0))
-        for i in range(9)
-    ]
+    return [_turn(i, PERSONAS[i % len(PERSONAS)], propose=(i == 0)) for i in range(9)]
 
 
 def _state(**over) -> dict:
@@ -173,11 +170,14 @@ async def test_a_majority_verdict_is_taken_from_a_sample_that_actually_agrees_wi
     memo's narrative (bull_case, reasoning, ...) would argue one thing
     while the verdict field said another."""
     _stub_extra_panel_samples(monkeypatch)
-    _stub_synthesis_sequence(monkeypatch, [
-        _memo("ACN", Verdict.HOLD, tag="a"),
-        _memo("ACN", Verdict.SELL, tag="b"),
-        _memo("ACN", Verdict.HOLD, tag="c"),
-    ])
+    _stub_synthesis_sequence(
+        monkeypatch,
+        [
+            _memo("ACN", Verdict.HOLD, tag="a"),
+            _memo("ACN", Verdict.SELL, tag="b"),
+            _memo("ACN", Verdict.HOLD, tag="c"),
+        ],
+    )
 
     memo = (await nodes.synthesizer_node(_state()))["decision_memo"]
 
@@ -196,11 +196,14 @@ async def test_three_way_split_is_reported_as_unresolved_not_as_one_samples_gues
     doesn't actually have a majority — that's the whole reason
     `Verdict.UNRESOLVED` exists."""
     _stub_extra_panel_samples(monkeypatch)
-    _stub_synthesis_sequence(monkeypatch, [
-        _memo("ACN", Verdict.BUY, tag="a"),
-        _memo("ACN", Verdict.SELL, tag="b"),
-        _memo("ACN", Verdict.HOLD, tag="c"),
-    ])
+    _stub_synthesis_sequence(
+        monkeypatch,
+        [
+            _memo("ACN", Verdict.BUY, tag="a"),
+            _memo("ACN", Verdict.SELL, tag="b"),
+            _memo("ACN", Verdict.HOLD, tag="c"),
+        ],
+    )
 
     memo = (await nodes.synthesizer_node(_state()))["decision_memo"]
 
@@ -212,11 +215,14 @@ async def test_three_way_split_is_reported_as_unresolved_not_as_one_samples_gues
 @pytest.mark.anyio
 async def test_unanimous_verdict_is_reported_as_a_majority_with_no_special_casing(monkeypatch):
     _stub_extra_panel_samples(monkeypatch)
-    _stub_synthesis_sequence(monkeypatch, [
-        _memo("ACN", Verdict.SELL, tag="a"),
-        _memo("ACN", Verdict.SELL, tag="b"),
-        _memo("ACN", Verdict.SELL, tag="c"),
-    ])
+    _stub_synthesis_sequence(
+        monkeypatch,
+        [
+            _memo("ACN", Verdict.SELL, tag="a"),
+            _memo("ACN", Verdict.SELL, tag="b"),
+            _memo("ACN", Verdict.SELL, tag="c"),
+        ],
+    )
 
     memo = (await nodes.synthesizer_node(_state()))["decision_memo"]
 
@@ -252,6 +258,7 @@ async def test_sampling_runs_exactly_risk_verdict_samples_total_trials(monkeypat
 # trial already paid for.
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.anyio
 async def test_a_guard_dropped_sample_is_excluded_from_the_vote_not_a_crash(monkeypatch):
     """sample 2 trips the fabrication guard; samples 1 and 3 both say hold.
@@ -259,11 +266,13 @@ async def test_a_guard_dropped_sample_is_excluded_from_the_vote_not_a_crash(monk
     samples, not a crash — and must say honestly that a sample was
     dropped."""
     _stub_extra_panel_samples(monkeypatch)
-    calls = iter([
-        _memo("ACN", Verdict.HOLD, tag="a"),
-        SynthesisFabricationError("unbacked number(s) in reasoning: ['5']"),
-        _memo("ACN", Verdict.HOLD, tag="c"),
-    ])
+    calls = iter(
+        [
+            _memo("ACN", Verdict.HOLD, tag="a"),
+            SynthesisFabricationError("unbacked number(s) in reasoning: ['5']"),
+            _memo("ACN", Verdict.HOLD, tag="c"),
+        ]
+    )
 
     async def fake_run_synthesis(state, *, ledger, base_gaps, base_evidence, as_of, client=None):
         outcome = next(calls)
@@ -287,11 +296,13 @@ async def test_a_dropped_reference_error_sample_is_also_excluded_not_fatal(monke
     in-call retry) is a per-trial data-quality failure exactly like the
     fabrication guard — same drop-and-continue treatment, not a crash."""
     _stub_extra_panel_samples(monkeypatch)
-    calls = iter([
-        _memo("ACN", Verdict.SELL, tag="a"),
-        _memo("ACN", Verdict.SELL, tag="b"),
-        SynthesisReferenceError("still cites unresolved reference(s): ['RF99']"),
-    ])
+    calls = iter(
+        [
+            _memo("ACN", Verdict.SELL, tag="a"),
+            _memo("ACN", Verdict.SELL, tag="b"),
+            SynthesisReferenceError("still cites unresolved reference(s): ['RF99']"),
+        ]
+    )
 
     async def fake_run_synthesis(state, *, ledger, base_gaps, base_evidence, as_of, client=None):
         outcome = next(calls)
@@ -331,6 +342,7 @@ async def test_all_samples_dropped_by_the_guard_raises_one_clear_aggregate_error
 # path must still be caught here.
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.anyio
 async def test_no_panel_memo_that_fails_post_hoc_verification_raises(monkeypatch):
     # save_failed_decision_memo does real file I/O (see
@@ -354,16 +366,17 @@ async def test_the_chosen_samples_verification_failure_raises_even_with_a_majori
     post-hoc check runs against the SAME trial the chosen memo came from."""
     monkeypatch.setattr(nodes, "save_failed_decision_memo", lambda *a, **k: "stub-path")
     _stub_extra_panel_samples(monkeypatch)
-    _stub_synthesis_sequence(monkeypatch, [
-        _memo("ACN", Verdict.HOLD, tag="a", reasoning="Margin could reach 91.4%."),
-        _memo("ACN", Verdict.HOLD, tag="b"),
-        _memo("ACN", Verdict.HOLD, tag="c"),
-    ])
+    _stub_synthesis_sequence(
+        monkeypatch,
+        [
+            _memo("ACN", Verdict.HOLD, tag="a", reasoning="Margin could reach 91.4%."),
+            _memo("ACN", Verdict.HOLD, tag="b"),
+            _memo("ACN", Verdict.HOLD, tag="c"),
+        ],
+    )
 
     with pytest.raises(MemoVerificationError, match="91.4"):
         await nodes.synthesizer_node(_state())
-
-
 
 
 # ---------------------------------------------------------------------------
@@ -380,11 +393,14 @@ async def test_the_chosen_samples_verification_failure_raises_even_with_a_majori
 @pytest.mark.anyio
 async def test_a_split_verdict_reports_the_shrunk_share_of_trials_that_reached_it(monkeypatch):
     _stub_extra_panel_samples(monkeypatch)
-    _stub_synthesis_sequence(monkeypatch, [
-        _memo("ACN", Verdict.HOLD, tag="a", quality=0.97),
-        _memo("ACN", Verdict.SELL, tag="b", quality=0.97),
-        _memo("ACN", Verdict.HOLD, tag="c", quality=0.97),
-    ])
+    _stub_synthesis_sequence(
+        monkeypatch,
+        [
+            _memo("ACN", Verdict.HOLD, tag="a", quality=0.97),
+            _memo("ACN", Verdict.SELL, tag="b", quality=0.97),
+            _memo("ACN", Verdict.HOLD, tag="c", quality=0.97),
+        ],
+    )
 
     memo = (await nodes.synthesizer_node(_state()))["decision_memo"]
 
@@ -399,11 +415,14 @@ async def test_a_split_verdict_reports_the_shrunk_share_of_trials_that_reached_i
 @pytest.mark.anyio
 async def test_a_unanimous_verdict_reports_shrunk_not_full_agreement(monkeypatch):
     _stub_extra_panel_samples(monkeypatch)
-    _stub_synthesis_sequence(monkeypatch, [
-        _memo("ACN", Verdict.SELL, tag="a", quality=0.94),
-        _memo("ACN", Verdict.SELL, tag="b", quality=0.94),
-        _memo("ACN", Verdict.SELL, tag="c", quality=0.94),
-    ])
+    _stub_synthesis_sequence(
+        monkeypatch,
+        [
+            _memo("ACN", Verdict.SELL, tag="a", quality=0.94),
+            _memo("ACN", Verdict.SELL, tag="b", quality=0.94),
+            _memo("ACN", Verdict.SELL, tag="c", quality=0.94),
+        ],
+    )
 
     memo = (await nodes.synthesizer_node(_state()))["decision_memo"]
 
@@ -417,11 +436,14 @@ async def test_an_unresolved_verdict_reports_its_best_agreement(monkeypatch):
     """buy/sell/hold: no verdict got more than 1 of 3. AVGO's Phase 9 memo
     reported 0.89 in exactly this shape, under a field called confidence."""
     _stub_extra_panel_samples(monkeypatch)
-    _stub_synthesis_sequence(monkeypatch, [
-        _memo("ACN", Verdict.BUY, tag="a", quality=0.89),
-        _memo("ACN", Verdict.SELL, tag="b", quality=0.89),
-        _memo("ACN", Verdict.HOLD, tag="c", quality=0.89),
-    ])
+    _stub_synthesis_sequence(
+        monkeypatch,
+        [
+            _memo("ACN", Verdict.BUY, tag="a", quality=0.89),
+            _memo("ACN", Verdict.SELL, tag="b", quality=0.89),
+            _memo("ACN", Verdict.HOLD, tag="c", quality=0.89),
+        ],
+    )
 
     memo = (await nodes.synthesizer_node(_state()))["decision_memo"]
 
@@ -452,11 +474,13 @@ async def test_agreement_is_measured_over_surviving_trials_only(monkeypatch):
     hold. The shrunk estimate carries the weaker basis itself: 2 of 2 is
     (2+1)/(2+2) = 0.75, below the 0.80 of a full 3 of 3."""
     _stub_extra_panel_samples(monkeypatch)
-    memos = iter([
-        _memo("ACN", Verdict.HOLD, tag="a", quality=0.90),
-        SynthesisFabricationError("fabricated: 12.3"),
-        _memo("ACN", Verdict.HOLD, tag="c", quality=0.90),
-    ])
+    memos = iter(
+        [
+            _memo("ACN", Verdict.HOLD, tag="a", quality=0.90),
+            SynthesisFabricationError("fabricated: 12.3"),
+            _memo("ACN", Verdict.HOLD, tag="c", quality=0.90),
+        ]
+    )
 
     async def fake_run_synthesis(state, *, ledger, base_gaps, base_evidence, as_of, client=None):
         item = next(memos)
@@ -487,10 +511,15 @@ def test_production_runs_five_verdict_samples():
 async def test_five_samples_split_three_two_take_the_majority(monkeypatch):
     monkeypatch.setattr(nodes, "RISK_VERDICT_SAMPLES", PRODUCTION_SAMPLES)
     _stub_extra_panel_samples(monkeypatch)
-    _stub_synthesis_sequence(monkeypatch, [
-        _memo("ACN", v, tag=str(i), quality=0.9)
-        for i, v in enumerate([Verdict.SELL, Verdict.HOLD, Verdict.SELL, Verdict.HOLD, Verdict.SELL])
-    ])
+    _stub_synthesis_sequence(
+        monkeypatch,
+        [
+            _memo("ACN", v, tag=str(i), quality=0.9)
+            for i, v in enumerate(
+                [Verdict.SELL, Verdict.HOLD, Verdict.SELL, Verdict.HOLD, Verdict.SELL]
+            )
+        ],
+    )
 
     memo = (await nodes.synthesizer_node(_state()))["decision_memo"]
 
@@ -503,13 +532,17 @@ async def test_five_samples_split_three_two_take_the_majority(monkeypatch):
 async def test_five_samples_split_two_two_one_are_unresolved(monkeypatch):
     monkeypatch.setattr(nodes, "RISK_VERDICT_SAMPLES", PRODUCTION_SAMPLES)
     _stub_extra_panel_samples(monkeypatch)
-    _stub_synthesis_sequence(monkeypatch, [
-        _memo("ACN", v, tag=str(i), quality=0.9)
-        for i, v in enumerate([Verdict.HOLD, Verdict.SELL, Verdict.HOLD, Verdict.SELL, Verdict.BUY])
-    ])
+    _stub_synthesis_sequence(
+        monkeypatch,
+        [
+            _memo("ACN", v, tag=str(i), quality=0.9)
+            for i, v in enumerate(
+                [Verdict.HOLD, Verdict.SELL, Verdict.HOLD, Verdict.SELL, Verdict.BUY]
+            )
+        ],
+    )
 
     memo = (await nodes.synthesizer_node(_state()))["decision_memo"]
 
     assert memo.verdict == Verdict.UNRESOLVED
     assert memo.verdict_agreement == 0.43  # (2+1)/(5+2)
-

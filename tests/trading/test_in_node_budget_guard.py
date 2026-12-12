@@ -38,8 +38,14 @@ def _three_verdict_samples(monkeypatch):
 
 def _event(usd: float, event_id: str = "earlier:1") -> CostEvent:
     return CostEvent(
-        event_id=event_id, node="earlier", model="m", input_tokens=0, output_tokens=0,
-        cache_creation_input_tokens=0, cache_read_input_tokens=0, usd=usd,
+        event_id=event_id,
+        node="earlier",
+        model="m",
+        input_tokens=0,
+        output_tokens=0,
+        cache_creation_input_tokens=0,
+        cache_read_input_tokens=0,
+        usd=usd,
     )
 
 
@@ -52,6 +58,7 @@ def _budget(max_usd: float = 1.0, *, minutes: float = 30) -> RunBudget:
 # ---------------------------------------------------------------------------
 # fundamentals_port.budget_stop_check
 # ---------------------------------------------------------------------------
+
 
 def _spend(usd: float) -> Spend:
     return Spend(model="m", usage=UsageSummary(), usd=usd)
@@ -72,8 +79,8 @@ def test_in_flight_spend_counts_against_the_run_s_earlier_events():
     under = port.budget_stop_check(_budget(1.0), [_event(0.50)])
     over = port.budget_stop_check(_budget(1.0), [_event(0.60)])
 
-    assert under(_spend(0.44)) is None                   # 0.50 + 0.44 < 1.00
-    reason = over(_spend(0.44))                          # 0.60 + 0.44 >= 1.00
+    assert under(_spend(0.44)) is None  # 0.50 + 0.44 < 1.00
+    reason = over(_spend(0.44))  # 0.60 + 0.44 >= 1.00
     assert reason.startswith("budget_exceeded")
     assert "$1.00 run budget" in reason
 
@@ -109,6 +116,7 @@ async def test_the_fundamentals_node_hands_the_port_its_budget_and_prior_spend(m
 # synthesizer_node's extra samples
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.anyio
 async def test_extra_verdict_samples_are_skipped_once_the_budget_is_spent(monkeypatch):
     _stub_extra_panel_samples(monkeypatch)
@@ -129,11 +137,14 @@ async def test_extra_verdict_samples_are_skipped_once_the_budget_is_spent(monkey
 @pytest.mark.anyio
 async def test_under_budget_all_samples_still_run(monkeypatch):
     _stub_extra_panel_samples(monkeypatch)
-    _stub_synthesis_sequence(monkeypatch, [
-        _memo("ACN", Verdict.HOLD, tag="a"),
-        _memo("ACN", Verdict.SELL, tag="b"),
-        _memo("ACN", Verdict.HOLD, tag="c"),
-    ])
+    _stub_synthesis_sequence(
+        monkeypatch,
+        [
+            _memo("ACN", Verdict.HOLD, tag="a"),
+            _memo("ACN", Verdict.SELL, tag="b"),
+            _memo("ACN", Verdict.HOLD, tag="c"),
+        ],
+    )
 
     memo = (await nodes.synthesizer_node(_state(budget=_budget(5.0))))["decision_memo"]
 

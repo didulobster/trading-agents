@@ -49,10 +49,13 @@ def test_node_puts_the_report_in_state_and_spends_nothing(monkeypatch, _user_age
     assert calls == [("ACN", AS_OF, "test")]
 
 
-@pytest.mark.parametrize("error", [
-    VendorError("No price data for ACN from yfinance before 2026-12-11"),
-    httpx.ConnectError("SEC unreachable"),
-])
+@pytest.mark.parametrize(
+    "error",
+    [
+        VendorError("No price data for ACN from yfinance before 2026-12-11"),
+        httpx.ConnectError("SEC unreachable"),
+    ],
+)
 def test_a_vendor_failure_degrades_to_an_analyst_failure(monkeypatch, _user_agent, error):
     _patch_port(monkeypatch, error)
 
@@ -74,7 +77,11 @@ def test_valuation_can_be_selected_on_its_own():
 def test_the_pack_carries_the_valuation_section_between_technical_and_news():
     pack = build_evidence_pack({"ticker": "ACN", "valuation_report": REPORT})
 
-    assert pack.index("TECHNICAL:") < pack.index("VALUATION: ACN as of 2026-12-11") < pack.index("NEWS:")
+    assert (
+        pack.index("TECHNICAL:")
+        < pack.index("VALUATION: ACN as of 2026-12-11")
+        < pack.index("NEWS:")
+    )
 
 
 def test_a_missing_valuation_report_is_stated_not_omitted():
@@ -82,10 +89,20 @@ def test_a_missing_valuation_report_is_stated_not_omitted():
 
 
 def test_debaters_and_risk_personas_can_cite_the_valuation_report():
-    claim = DebateClaim(claim_id="pe", text="P/E is below its median.", evidence_ref="valuation",
-                        evidence_quote="P/E: 17.6x | 31.3x | CHEAP")
-    factor = RiskFactor(factor_id="unassigned", text="Multiple compression.", trigger="P/E above 31.3x",
-                        horizon="quarters", evidence_ref="valuation", evidence_quote="P/E: 17.6x")
+    claim = DebateClaim(
+        claim_id="pe",
+        text="P/E is below its median.",
+        evidence_ref="valuation",
+        evidence_quote="P/E: 17.6x | 31.3x | CHEAP",
+    )
+    factor = RiskFactor(
+        factor_id="unassigned",
+        text="Multiple compression.",
+        trigger="P/E above 31.3x",
+        horizon="quarters",
+        evidence_ref="valuation",
+        evidence_quote="P/E: 17.6x",
+    )
 
     assert (claim.evidence_ref, factor.evidence_ref) == ("valuation", "valuation")
 
@@ -114,6 +131,10 @@ def test_the_synthesizer_passes_the_valuation_gaps_to_synthesis(monkeypatch):
     monkeypatch.setattr(nodes, "run_synthesis", capture)
 
     with pytest.raises(_Stop):
-        asyncio.run(nodes.synthesizer_node({"ticker": "ACN", "as_of_date": AS_OF, "valuation_report": REPORT}))
+        asyncio.run(
+            nodes.synthesizer_node(
+                {"ticker": "ACN", "as_of_date": AS_OF, "valuation_report": REPORT}
+            )
+        )
 
     assert "valuation: no US-GAAP 10-K filed on or before as_of" in seen["base_gaps"]

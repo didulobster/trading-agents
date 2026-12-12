@@ -10,8 +10,10 @@ from .models import FilingSummary
 
 logger = logging.getLogger(__name__)
 
+
 class EdgarRateLimitError(Exception):
     pass
+
 
 # Domestic filers report annual/quarterly/current results on 10-K/10-Q/8-K.
 # Foreign private issuers (e.g. ASML, a Dutch company) use 20-F (annual) and
@@ -45,6 +47,7 @@ def periodic_forms(form_types: list[str]) -> list[str]:
             return [f for f in periodic if f in form_types]
     return form_types
 
+
 class EdgarClient:
     """
     Minimal SEC EDGAR client.
@@ -62,24 +65,19 @@ class EdgarClient:
         self,
         user_agent: str,
         cache_dir: Path,
-        requests_per_second: float = 8.0 #stay below 10 with margin
+        requests_per_second: float = 8.0,  # stay below 10 with margin
     ) -> None:
         if not user_agent or "@" not in user_agent:
-            raise ValueError(
-                "user_agent must include name and email"
-            )
+            raise ValueError("user_agent must include name and email")
         self.cache_dir = cache_dir
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         self._semaphore = asyncio.Semaphore(1)
         self._interval = 1.0 / requests_per_second
-        self._last_request_at : float = 0.0
+        self._last_request_at: float = 0.0
         self._client = httpx.AsyncClient(
-            headers={
-                "User-Agent" : user_agent,
-                "Accept-Encoding": "gzip, deflate"
-            },
+            headers={"User-Agent": user_agent, "Accept-Encoding": "gzip, deflate"},
             timeout=httpx.Timeout(30.0, connect=10.0),
-            follow_redirects=True
+            follow_redirects=True,
         )
 
     async def aclose(self) -> None:
@@ -91,30 +89,25 @@ class EdgarClient:
     async def __aexit__(self, *args) -> None:
         await self.aclose()
 
-    async def _throttled_get(self, url: str ) -> httpx.Response:
+    async def _throttled_get(self, url: str) -> httpx.Response:
         """Single point through which all GETs flow — enforces rate limit."""
         async with self._semaphore:
             elapsed = asyncio.get_event_loop().time() - self._last_request_at
             if elapsed < self._interval:
                 await asyncio.sleep(self._interval - elapsed)
             self._last_request_at = asyncio.get_event_loop().time()
-        
+
         logger.debug("GET %s", url)
         resp = await self._client.get(url)
         if resp.status_code == 429:
             raise EdgarRateLimitError(f"Rate limited by SEC: {url}")
         if resp.status_code == 403:
-            raise EdgarRateLimitError(
-                f"403 Forbidden — likely missing/invalid User-Agent: {url}"
-            )
+            raise EdgarRateLimitError(f"403 Forbidden — likely missing/invalid User-Agent: {url}")
         resp.raise_for_status()
         return resp
-    
+
     async def list_filings(
-        self,
-        cik: str,
-        form_types: list[str] | None = None,
-        since: date | None = None
+        self, cik: str, form_types: list[str] | None = None, since: date | None = None
     ) -> list[FilingSummary]:
         """List filings from the submissions endpoint."""
         cik_padded = cik.zfill(10)
@@ -193,10 +186,7 @@ class EdgarClient:
         """
         cik_unpadded = str(int(cik))  # strip leading zeros
         cache_path = (
-            self.cache_dir
-            / cik_unpadded
-            / filing.accession_no_dashes
-            / filing.primary_document
+            self.cache_dir / cik_unpadded / filing.accession_no_dashes / filing.primary_document
         )
 
         if cache_path.exists():

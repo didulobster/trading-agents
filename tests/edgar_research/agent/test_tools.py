@@ -38,10 +38,20 @@ def test_reproduces_reported_cross_fiscal_year_mismatch():
     err = validate_calculate_inputs(
         "25.2 / 21.0",
         [
-            {"value": 25.2, "label": "FY2023 debt", "fiscal_period": "FY2023",
-             "source": "V 10-K 2023 §Item 8", "unit": "billions"},
-            {"value": 21.0, "label": "FY2023 operating income", "fiscal_period": "FY2023",
-             "source": "V 10-K 2023 §Item 7", "unit": "billions"},
+            {
+                "value": 25.2,
+                "label": "FY2023 debt",
+                "fiscal_period": "FY2023",
+                "source": "V 10-K 2023 §Item 8",
+                "unit": "billions",
+            },
+            {
+                "value": 21.0,
+                "label": "FY2023 operating income",
+                "fiscal_period": "FY2023",
+                "source": "V 10-K 2023 §Item 7",
+                "unit": "billions",
+            },
         ],
     )
 
@@ -66,10 +76,20 @@ def test_correct_fiscal_period_pairing_passes():
     err = validate_calculate_inputs(
         "25.2 / 24.0",
         [
-            {"value": 25.2, "label": "FY2025 debt", "fiscal_period": "FY2025",
-             "source": "V 10-K 2025 §Item 8", "unit": "billions"},
-            {"value": 24.0, "label": "FY2025 operating income", "fiscal_period": "FY2025",
-             "source": "V 10-K 2025 §Item 7", "unit": "billions"},
+            {
+                "value": 25.2,
+                "label": "FY2025 debt",
+                "fiscal_period": "FY2025",
+                "source": "V 10-K 2025 §Item 8",
+                "unit": "billions",
+            },
+            {
+                "value": 24.0,
+                "label": "FY2025 operating income",
+                "fiscal_period": "FY2025",
+                "source": "V 10-K 2025 §Item 7",
+                "unit": "billions",
+            },
         ],
     )
 
@@ -85,8 +105,13 @@ def test_unparseable_fiscal_period_skips_check_rather_than_reject():
     err = validate_calculate_inputs(
         "25.2 * 2",
         [
-            {"value": 25.2, "label": "debt", "fiscal_period": "most recent annual filing",
-             "source": "V 10-K §Item 8", "unit": "billions"},
+            {
+                "value": 25.2,
+                "label": "debt",
+                "fiscal_period": "most recent annual filing",
+                "source": "V 10-K §Item 8",
+                "unit": "billions",
+            },
         ],
     )
 
@@ -107,14 +132,22 @@ def test_documents_false_positive_risk_when_period_stated_far_from_value():
     just described in a comment."""
     record_tool_output(
         "For the fiscal year ended December 31, 2025 (FY2025), the company "
-        "reported strong results across all segments. " + "x" * 420 +
-        " Total debt outstanding at year end was 25200."
+        "reported strong results across all segments. "
+        + "x" * 420
+        + " Total debt outstanding at year end was 25200."
     )
 
     err = validate_calculate_inputs(
         "25200 * 2",
-        [{"value": 25200, "label": "debt", "fiscal_period": "FY2025",
-          "source": "X 10-K 2025", "unit": "millions"}],
+        [
+            {
+                "value": 25200,
+                "label": "debt",
+                "fiscal_period": "FY2025",
+                "source": "X 10-K 2025",
+                "unit": "millions",
+            }
+        ],
     )
 
     assert err is not None
@@ -127,19 +160,22 @@ def test_value_retrieved_multiple_times_passes_if_any_occurrence_matches():
     at least one occurrence is near the declared period — not require every
     occurrence to match."""
     record_tool_output(
-        "FY2025 debt of $25.2 billion compares to FY2024's lower balance. "
-        "[V 10-K 2025 §Item 8]"
+        "FY2025 debt of $25.2 billion compares to FY2024's lower balance. [V 10-K 2025 §Item 8]"
     )
     record_tool_output(
-        "As of September 30, 2025, total debt stood at $25.2 billion. "
-        "[V 10-K 2025 §Item 8]"
+        "As of September 30, 2025, total debt stood at $25.2 billion. [V 10-K 2025 §Item 8]"
     )
 
     err = validate_calculate_inputs(
         "25.2 * 2",
         [
-            {"value": 25.2, "label": "FY2025 debt", "fiscal_period": "FY2025",
-             "source": "V 10-K 2025 §Item 8", "unit": "billions"},
+            {
+                "value": 25.2,
+                "label": "FY2025 debt",
+                "fiscal_period": "FY2025",
+                "source": "V 10-K 2025 §Item 8",
+                "unit": "billions",
+            },
         ],
     )
 
@@ -155,8 +191,14 @@ def test_missing_unit_is_rejected():
 
     err = validate_calculate_inputs(
         "25.2 * 2",
-        [{"value": 25.2, "label": "FY2025 debt", "fiscal_period": "FY2025",
-          "source": "V 10-K 2025 §Item 8"}],
+        [
+            {
+                "value": 25.2,
+                "label": "FY2025 debt",
+                "fiscal_period": "FY2025",
+                "source": "V 10-K 2025 §Item 8",
+            }
+        ],
     )
 
     assert err is not None
@@ -168,8 +210,15 @@ def test_invalid_unit_is_rejected():
 
     err = validate_calculate_inputs(
         "25.2 * 2",
-        [{"value": 25.2, "label": "FY2025 debt", "fiscal_period": "FY2025",
-          "source": "V 10-K 2025 §Item 8", "unit": "billion dollars"}],
+        [
+            {
+                "value": 25.2,
+                "label": "FY2025 debt",
+                "fiscal_period": "FY2025",
+                "source": "V 10-K 2025 §Item 8",
+                "unit": "billion dollars",
+            }
+        ],
     )
 
     assert err is not None
@@ -195,21 +244,32 @@ def test_reproduces_reported_acn_leverage_units_bug():
         "$5,034,169 thousand. [ACN 10-K 2025 §Item 8]"
     )
     record_tool_output(
-        "FY2025 operating income by segment totaled $10,226 million. "
-        "[ACN 10-K 2025 §Item 7]"
+        "FY2025 operating income by segment totaled $10,226 million. [ACN 10-K 2025 §Item 7]"
     )
 
     expression = "(114484 + 5034169) / 10226"
     inputs = [
-        {"value": 114484, "label": "current portion of long-term debt",
-         "fiscal_period": "FY2025", "source": "ACN 10-K 2025 §Item 8",
-         "unit": "thousands"},
-        {"value": 5034169, "label": "long-term debt",
-         "fiscal_period": "FY2025", "source": "ACN 10-K 2025 §Item 8",
-         "unit": "thousands"},
-        {"value": 10226, "label": "operating income",
-         "fiscal_period": "FY2025", "source": "ACN 10-K 2025 §Item 7",
-         "unit": "millions"},
+        {
+            "value": 114484,
+            "label": "current portion of long-term debt",
+            "fiscal_period": "FY2025",
+            "source": "ACN 10-K 2025 §Item 8",
+            "unit": "thousands",
+        },
+        {
+            "value": 5034169,
+            "label": "long-term debt",
+            "fiscal_period": "FY2025",
+            "source": "ACN 10-K 2025 §Item 8",
+            "unit": "thousands",
+        },
+        {
+            "value": 10226,
+            "label": "operating income",
+            "fiscal_period": "FY2025",
+            "source": "ACN 10-K 2025 §Item 7",
+            "unit": "millions",
+        },
     ]
 
     assert validate_calculate_inputs(expression, inputs) is None
@@ -223,16 +283,24 @@ def test_same_unit_inputs_are_unaffected_by_normalization():
     as before units existed — normalization should be a no-op when scales
     already match."""
     record_tool_output("FY2025 debt was $25.2 billion. [V 10-K 2025 §Item 8]")
-    record_tool_output(
-        "FY2025 operating income was $24.0 billion. [V 10-K 2025 §Item 7]"
-    )
+    record_tool_output("FY2025 operating income was $24.0 billion. [V 10-K 2025 §Item 7]")
 
     expression = "25.2 / 24.0"
     inputs = [
-        {"value": 25.2, "label": "FY2025 debt", "fiscal_period": "FY2025",
-         "source": "V 10-K 2025 §Item 8", "unit": "billions"},
-        {"value": 24.0, "label": "FY2025 operating income", "fiscal_period": "FY2025",
-         "source": "V 10-K 2025 §Item 7", "unit": "billions"},
+        {
+            "value": 25.2,
+            "label": "FY2025 debt",
+            "fiscal_period": "FY2025",
+            "source": "V 10-K 2025 §Item 8",
+            "unit": "billions",
+        },
+        {
+            "value": 24.0,
+            "label": "FY2025 operating income",
+            "fiscal_period": "FY2025",
+            "source": "V 10-K 2025 §Item 7",
+            "unit": "billions",
+        },
     ]
 
     result = float(safe_calculate(expression, inputs))
@@ -248,10 +316,20 @@ def test_rejected_calc_surfaces_as_unretried_if_never_retried():
     (the raw FCF figures are legitimately retrieved text)."""
     expression = "(10874.4 - 8614.518) / 8614.518 * 100"
     inputs = [
-        {"value": 10874.4, "label": "FY2025 FCF", "fiscal_period": "FY2025",
-         "source": "ACN 10-K 2025", "unit": "millions"},
-        {"value": 8614.518, "label": "FY2023 FCF", "fiscal_period": "FY2025",
-         "source": "ACN 10-K 2025", "unit": "millions"},
+        {
+            "value": 10874.4,
+            "label": "FY2025 FCF",
+            "fiscal_period": "FY2025",
+            "source": "ACN 10-K 2025",
+            "unit": "millions",
+        },
+        {
+            "value": 8614.518,
+            "label": "FY2023 FCF",
+            "fiscal_period": "FY2025",
+            "source": "ACN 10-K 2025",
+            "unit": "millions",
+        },
     ]
     record_rejected_calc(expression, inputs, "Rejected: fiscal-period mismatch")
 
@@ -266,10 +344,20 @@ def test_rejected_calc_dropped_once_successfully_retried():
     the model did the right thing on retry."""
     expression = "(10874.4 - 8614.518) / 8614.518 * 100"
     inputs = [
-        {"value": 10874.4, "label": "FY2025 FCF", "fiscal_period": "FY2025",
-         "source": "ACN 10-K 2025", "unit": "millions"},
-        {"value": 8614.518, "label": "FY2023 FCF", "fiscal_period": "FY2025",
-         "source": "ACN 10-K 2025", "unit": "millions"},
+        {
+            "value": 10874.4,
+            "label": "FY2025 FCF",
+            "fiscal_period": "FY2025",
+            "source": "ACN 10-K 2025",
+            "unit": "millions",
+        },
+        {
+            "value": 8614.518,
+            "label": "FY2023 FCF",
+            "fiscal_period": "FY2025",
+            "source": "ACN 10-K 2025",
+            "unit": "millions",
+        },
     ]
     record_rejected_calc(expression, inputs, "Rejected: fiscal-period mismatch")
     record_calc_result(safe_calculate(expression, inputs))
@@ -285,6 +373,7 @@ def test_similarity_scores_are_stripped_from_provenance(monkeypatch):
     behind a reported run's invented capex column). The scores must be
     stripped before the output enters the provenance corpus; the model
     still sees them in the raw tool result."""
+
     async def fake_dispatch(name, inputs):
         return (
             "Revenue was $64,896 million. [ACN 10-K 2025 §Item 7]\n"
@@ -324,6 +413,7 @@ def test_tool_traces_stay_off_stdout(monkeypatch, capsys):
     documented to give a clean one. The call line went to stdout while
     every result line went to stderr, so a 2026-10-11 ACN memo opened
     with 43 lines of `[tool call] ...`."""
+
     async def fake_dispatch(name, inputs):
         return "ok"
 

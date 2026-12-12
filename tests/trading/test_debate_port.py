@@ -36,6 +36,7 @@ from app.trading.infrastructure import evidence
 # Fakes
 # ---------------------------------------------------------------------------
 
+
 class _Block:
     type = "tool_use"
 
@@ -118,10 +119,7 @@ def _turn(index: int, side: str, claim_ids: list[str], stance: str = "hold") -> 
         payload=DebateTurnPayload(
             stance=stance,
             argument="prior",
-            claims=[
-                DebateClaim(claim_id=cid, text="t", evidence_ref="none")
-                for cid in claim_ids
-            ],
+            claims=[DebateClaim(claim_id=cid, text="t", evidence_ref="none") for cid in claim_ids],
         ),
     )
 
@@ -137,18 +135,21 @@ def _no_cost_log(monkeypatch):
 # (a) Concession must be structurally justified
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.anyio
 async def test_concession_to_a_real_opposing_claim_is_accepted():
     turns = [_turn(0, "bull", ["margin-hold"])]
     client = _FakeClient(
-        [_payload(stance="concede", concession_trigger="margin-hold", claims=[
-            {"claim_id": "new", "text": "Fair.", "evidence_ref": "none"}
-        ])]
+        [
+            _payload(
+                stance="concede",
+                concession_trigger="margin-hold",
+                claims=[{"claim_id": "new", "text": "Fair.", "evidence_ref": "none"}],
+            )
+        ]
     )
 
-    turn = await port.run_debate_turn(
-        _state(debate_turns=turns), "bear", 1, client=client
-    )
+    turn = await port.run_debate_turn(_state(debate_turns=turns), "bear", 1, client=client)
 
     assert turn.payload.stance == "concede"
     assert turn.payload.concession_trigger == "margin-hold"
@@ -190,14 +191,18 @@ async def test_partial_concession_on_a_hold_stance_is_accepted():
     """
     turns = [_turn(0, "bull", ["margin-hold"])]
     client = _FakeClient(
-        [_payload(stance="hold", concession_trigger="margin-hold", claims=[
-            {"claim_id": "cost-drag", "text": "Costs still bite.", "evidence_ref": "none"}
-        ])]
+        [
+            _payload(
+                stance="hold",
+                concession_trigger="margin-hold",
+                claims=[
+                    {"claim_id": "cost-drag", "text": "Costs still bite.", "evidence_ref": "none"}
+                ],
+            )
+        ]
     )
 
-    turn = await port.run_debate_turn(
-        _state(debate_turns=turns), "bear", 1, client=client
-    )
+    turn = await port.run_debate_turn(_state(debate_turns=turns), "bear", 1, client=client)
 
     assert turn.payload.stance == "hold"
     assert turn.payload.concession_trigger == "margin-hold"
@@ -215,9 +220,7 @@ async def test_partial_concession_to_your_own_claim_is_dropped_and_flagged():
     turns = [_turn(0, "bull", ["margin-hold"]), _turn(1, "bear", ["margin-soft"])]
     client = _FakeClient([_payload(stance="hold", concession_trigger="margin-hold")])
 
-    turn = await port.run_debate_turn(
-        _state(debate_turns=turns), "bull", 2, client=client
-    )
+    turn = await port.run_debate_turn(_state(debate_turns=turns), "bull", 2, client=client)
 
     assert turn.payload.concession_trigger == ""
     # A concession pointing at nothing is a structural finding, not a figure:
@@ -248,6 +251,7 @@ def test_a_clean_turn_drops_nothing():
 # moved". It counts named claim_ids; a concession made only in the argument
 # prose is not one, and that distinction has to survive into the transcript.
 # ---------------------------------------------------------------------------
+
 
 def test_summary_counts_partial_concessions():
     turns = [
@@ -287,13 +291,14 @@ def test_zero_concessions_is_reported_as_a_limit_of_the_count():
 # run showed a hallucination.
 # ---------------------------------------------------------------------------
 
+
 def test_rebutting_a_real_opposing_claim_is_accepted():
     turns = [_turn(0, "bull", ["margin-hold"])]
     port.check_rebuts(
         DebateTurnPayload.model_validate(_payload(rebuts=["margin-hold"])),
         turns,
         "bear",
-    )   # does not raise
+    )  # does not raise
 
 
 def test_rebutting_a_claim_nobody_made_is_dropped_and_reported():
@@ -306,7 +311,7 @@ def test_rebutting_a_claim_nobody_made_is_dropped_and_reported():
     dropped = port.check_rebuts(payload, [], "bear")
 
     assert dropped == ["invented-id"]
-    assert payload.rebuts == []   # the transcript keeps no dangling reference
+    assert payload.rebuts == []  # the transcript keeps no dangling reference
 
 
 def test_rebutting_your_own_earlier_claim_is_dropped():
@@ -331,16 +336,14 @@ def test_rebutting_an_older_opposing_claim_is_still_accepted():
     ]
     payload = DebateTurnPayload.model_validate(_payload(rebuts=["early-claim"]))
     assert port.check_rebuts(payload, turns, "bear") == []
-    assert payload.rebuts == ["early-claim"]   # untouched
+    assert payload.rebuts == ["early-claim"]  # untouched
 
 
 def test_only_the_hallucinated_id_is_dropped_and_the_real_one_survives():
     """The whole point of dropping rather than raising: a turn that rebuts
     one real claim and one invented one has done something worth keeping."""
     turns = [_turn(0, "bull", ["real-id"])]
-    payload = DebateTurnPayload.model_validate(
-        _payload(rebuts=["real-id", "fake-id"])
-    )
+    payload = DebateTurnPayload.model_validate(_payload(rebuts=["real-id", "fake-id"]))
 
     assert port.check_rebuts(payload, turns, "bear") == ["fake-id"]
     assert payload.rebuts == ["real-id"]
@@ -359,9 +362,7 @@ async def test_run_debate_turn_survives_a_hallucinated_rebuttal_and_flags_it():
     turns = [_turn(0, "bull", ["real-id"])]
     client = _FakeClient([_payload(rebuts=["invented-id"])])
 
-    turn = await port.run_debate_turn(
-        _state(debate_turns=turns), "bear", 1, client=client
-    )
+    turn = await port.run_debate_turn(_state(debate_turns=turns), "bear", 1, client=client)
 
     assert turn.payload.rebuts == []
     assert any("unresolved_rebuts" in f for f in turn.unresolved_flags)
@@ -371,9 +372,7 @@ async def test_run_debate_turn_survives_a_hallucinated_rebuttal_and_flags_it():
 
 @pytest.mark.anyio
 async def test_fabricated_numbers_reach_the_turn_record(monkeypatch):
-    client = _FakeClient(
-        [_payload(argument="Revenue reached 71.4 billion this year.")]
-    )
+    client = _FakeClient([_payload(argument="Revenue reached 71.4 billion this year.")])
 
     turn = await port.run_debate_turn(_state(), "bull", 0, client=client)
 
@@ -421,6 +420,7 @@ def test_a_figure_repeated_across_turns_is_listed_once_with_a_count():
 # (c) Symmetry enforced in code
 # ---------------------------------------------------------------------------
 
+
 def test_the_two_system_prompts_differ_only_by_their_stance_paragraph():
     """As a CI test, so it fails when someone edits one prompt. Any asymmetry
     becomes a permanent confound in every transcript reasoned over later, and
@@ -462,6 +462,7 @@ async def test_both_sides_get_identical_call_parameters():
 # (d) Productivity
 # ---------------------------------------------------------------------------
 
+
 def test_a_turn_with_a_new_claim_id_is_productive():
     payload = DebateTurnPayload.model_validate(_payload())
     assert port.is_productive(payload, []) is True
@@ -484,8 +485,9 @@ def test_a_turn_that_only_restates_known_claim_ids_is_unproductive():
 # that undermines recovery conviction" in turn 5 — one id, two claims.
 # ---------------------------------------------------------------------------
 
+
 def test_reusing_an_id_with_identical_text_is_not_flagged():
-    turns = [_turn(0, "bull", ["stable-id"])]   # _turn's default claim text is "t"
+    turns = [_turn(0, "bull", ["stable-id"])]  # _turn's default claim text is "t"
     payload = DebateTurnPayload.model_validate(
         _payload(claims=[{"claim_id": "stable-id", "text": "t", "evidence_ref": "none"}])
     )
@@ -496,15 +498,19 @@ def test_reusing_an_id_with_different_text_is_flagged():
     """Flags, does not raise — see the module docstring on check_claim_
     stability for why a hard reject would make claim_id reuse impractical."""
     turns = [_turn(0, "bull", ["acn-volume-deteriorating"])]
-    turns[0].payload.claims[0].text = (
-        "collapsing conviction that exposes recovery moves to reversal risk"
-    )
+    turns[0].payload.claims[
+        0
+    ].text = "collapsing conviction that exposes recovery moves to reversal risk"
     payload = DebateTurnPayload.model_validate(
-        _payload(claims=[{
-            "claim_id": "acn-volume-deteriorating",
-            "text": "deteriorating participation that undermines recovery conviction",
-            "evidence_ref": "none",
-        }])
+        _payload(
+            claims=[
+                {
+                    "claim_id": "acn-volume-deteriorating",
+                    "text": "deteriorating participation that undermines recovery conviction",
+                    "evidence_ref": "none",
+                }
+            ]
+        )
     )
     assert port.check_claim_stability(payload, turns) == ["acn-volume-deteriorating"]
 
@@ -517,22 +523,24 @@ def test_stability_compares_against_the_first_occurrence_not_the_latest():
     t0 = _turn(0, "bull", ["drift-id"])
     t0.payload.claims[0].text = "original wording"
     t1 = _turn(1, "bear", ["drift-id"])
-    t1.payload.claims[0].text = "already drifted once"   # 2nd occurrence
+    t1.payload.claims[0].text = "already drifted once"  # 2nd occurrence
 
     payload = DebateTurnPayload.model_validate(
-        _payload(claims=[{
-            "claim_id": "drift-id",
-            "text": "already drifted once",   # matches t1, not t0
-            "evidence_ref": "none",
-        }])
+        _payload(
+            claims=[
+                {
+                    "claim_id": "drift-id",
+                    "text": "already drifted once",  # matches t1, not t0
+                    "evidence_ref": "none",
+                }
+            ]
+        )
     )
     assert port.check_claim_stability(payload, [t0, t1]) == ["drift-id"]
 
 
 def test_a_brand_new_claim_id_is_never_flagged():
-    assert port.check_claim_stability(
-        DebateTurnPayload.model_validate(_payload()), []
-    ) == []
+    assert port.check_claim_stability(DebateTurnPayload.model_validate(_payload()), []) == []
 
 
 @pytest.mark.anyio
@@ -542,11 +550,19 @@ async def test_run_debate_turn_records_drift_without_raising():
     the node; paraphrase drift is informational and must not."""
     turns = [_turn(0, "bull", ["shared-id"])]
     turns[0].payload.claims[0].text = "first wording"
-    client = _FakeClient([_payload(claims=[{
-        "claim_id": "shared-id",
-        "text": "second wording",
-        "evidence_ref": "none",
-    }])])
+    client = _FakeClient(
+        [
+            _payload(
+                claims=[
+                    {
+                        "claim_id": "shared-id",
+                        "text": "second wording",
+                        "evidence_ref": "none",
+                    }
+                ]
+            )
+        ]
+    )
 
     turn = await port.run_debate_turn(_state(debate_turns=turns), "bear", 1, client=client)
 
@@ -558,6 +574,7 @@ async def test_run_debate_turn_records_drift_without_raising():
 # domain/debate.py, not here, because it has zero infra dependencies and
 # Phase 6's risk debate is meant to import it directly.
 # ---------------------------------------------------------------------------
+
 
 def test_canonical_claims_keeps_the_first_occurrence_on_reuse():
     t0 = _turn(0, "bull", ["shared-id"])
@@ -597,7 +614,9 @@ def test_the_fabricated_figure_list_holds_only_figures():
     from app.trading.domain.debate import DebateTurn
 
     turn = DebateTurn(
-        turn_index=0, round_num=1, side="bull",
+        turn_index=0,
+        round_num=1,
+        side="bull",
         payload=DebateTurnPayload.model_validate(_payload()),
         guard_flags=["71.4"],
         unresolved_flags=["unresolved_rebuts: fig-share-count"],
@@ -616,11 +635,17 @@ def test_splitting_the_kinds_does_not_raise_evidence_quality():
 
     payload = DebateTurnPayload.model_validate(_payload())
     everything_in_one_list = DebateTurn(
-        turn_index=0, round_num=1, side="bull", payload=payload,
+        turn_index=0,
+        round_num=1,
+        side="bull",
+        payload=payload,
         guard_flags=["71.4", "unresolved_rebuts: x", "'widening' but ..."],
     )
     split_by_kind = DebateTurn(
-        turn_index=0, round_num=1, side="bull", payload=payload,
+        turn_index=0,
+        round_num=1,
+        side="bull",
+        payload=payload,
         guard_flags=["71.4"],
         unresolved_flags=["unresolved_rebuts: x"],
         direction_flags=["'widening' but ..."],
@@ -637,6 +662,7 @@ def test_splitting_the_kinds_does_not_raise_evidence_quality():
 # (e) Quote verification
 # ---------------------------------------------------------------------------
 
+
 def test_a_quote_present_in_the_named_report_verifies():
     payload = DebateTurnPayload.model_validate(_payload())
     assert port.check_quotes(payload, evidence.report_texts(_state())) == []
@@ -644,24 +670,32 @@ def test_a_quote_present_in_the_named_report_verifies():
 
 def test_a_quote_absent_from_the_named_report_is_recorded():
     payload = DebateTurnPayload.model_validate(
-        _payload(claims=[{
-            "claim_id": "margin-hold",
-            "text": "Margin is stable.",
-            "evidence_ref": "fundamentals",
-            "evidence_quote": "operating margin of 51.9%",
-        }])
+        _payload(
+            claims=[
+                {
+                    "claim_id": "margin-hold",
+                    "text": "Margin is stable.",
+                    "evidence_ref": "fundamentals",
+                    "evidence_quote": "operating margin of 51.9%",
+                }
+            ]
+        )
     )
     assert port.check_quotes(payload, evidence.report_texts(_state())) == ["margin-hold"]
 
 
 def test_quote_matching_tolerates_whitespace_differences():
     payload = DebateTurnPayload.model_validate(
-        _payload(claims=[{
-            "claim_id": "margin-hold",
-            "text": "Margin is stable.",
-            "evidence_ref": "fundamentals",
-            "evidence_quote": "Operating   Margin\nof 34.1%",
-        }])
+        _payload(
+            claims=[
+                {
+                    "claim_id": "margin-hold",
+                    "text": "Margin is stable.",
+                    "evidence_ref": "fundamentals",
+                    "evidence_quote": "Operating   Margin\nof 34.1%",
+                }
+            ]
+        )
     )
     assert port.check_quotes(payload, evidence.report_texts(_state())) == []
 
@@ -687,15 +721,19 @@ def test_quote_matching_tolerates_markdown_emphasis_in_the_report():
         )
     )
     payload = DebateTurnPayload.model_validate(
-        _payload(claims=[{
-            "claim_id": "icfr-not-effective",
-            "text": "ICFR was not effective at year end.",
-            "evidence_ref": "fundamentals",
-            "evidence_quote": (
-                "internal control over financial reporting was not effective "
-                "as of 2026-06-30"
-            ),
-        }])
+        _payload(
+            claims=[
+                {
+                    "claim_id": "icfr-not-effective",
+                    "text": "ICFR was not effective at year end.",
+                    "evidence_ref": "fundamentals",
+                    "evidence_quote": (
+                        "internal control over financial reporting was not effective "
+                        "as of 2026-06-30"
+                    ),
+                }
+            ]
+        )
     )
     assert port.check_quotes(payload, evidence.report_texts(state)) == []
 
@@ -715,9 +753,7 @@ def test_a_model_written_verbatim_label_is_not_part_of_the_quote():
 
     assert claim.evidence_quote == "operating margin of 34.1%"
 
-    payload = DebateTurnPayload.model_validate(
-        _payload(claims=[claim.model_dump()])
-    )
+    payload = DebateTurnPayload.model_validate(_payload(claims=[claim.model_dump()]))
     assert port.check_quotes(payload, evidence.report_texts(_state())) == []
 
 
@@ -737,8 +773,10 @@ def test_the_word_quote_inside_a_span_is_left_alone():
 def test_the_blank_sentinel_still_normalizes_through_the_label_strip():
     """Both validators run on one field; 'none' still means absent."""
     claim = DebateClaim(
-        claim_id="reasoned", text="Follows from the above.",
-        evidence_ref="none", evidence_quote="none",
+        claim_id="reasoned",
+        text="Follows from the above.",
+        evidence_ref="none",
+        evidence_quote="none",
     )
 
     assert claim.evidence_quote == ""
@@ -749,12 +787,16 @@ def test_stripping_emphasis_does_not_let_a_false_quote_verify():
     words: a quote that misstates the report fails whatever its
     formatting."""
     payload = DebateTurnPayload.model_validate(
-        _payload(claims=[{
-            "claim_id": "margin-hold",
-            "text": "Margin is stable.",
-            "evidence_ref": "fundamentals",
-            "evidence_quote": "operating **margin** of 51.9%",
-        }])
+        _payload(
+            claims=[
+                {
+                    "claim_id": "margin-hold",
+                    "text": "Margin is stable.",
+                    "evidence_ref": "fundamentals",
+                    "evidence_quote": "operating **margin** of 51.9%",
+                }
+            ]
+        )
     )
     assert port.check_quotes(payload, evidence.report_texts(_state())) == ["margin-hold"]
 
@@ -782,12 +824,16 @@ def _quote_flags(quote: str, ref: str = "technical") -> list[str]:
     JSON for `build_evidence_pack`/the number-fabrication guard. See
     `quotable_texts`'s docstring for why the two diverge."""
     payload = DebateTurnPayload.model_validate(
-        _payload(claims=[{
-            "claim_id": "c",
-            "text": "t",
-            "evidence_ref": ref,
-            "evidence_quote": quote,
-        }])
+        _payload(
+            claims=[
+                {
+                    "claim_id": "c",
+                    "text": "t",
+                    "evidence_ref": ref,
+                    "evidence_quote": quote,
+                }
+            ]
+        )
     )
     return port.check_quotes(payload, evidence.quotable_texts(_technical_state()))
 
@@ -825,18 +871,12 @@ def test_the_relations_block_remains_quotable_after_the_json_exclusion():
     computed and authoritative (§8 of the as-built guide) — excluding raw
     JSON must not also exclude the relations sentences that were added
     specifically to give claims something legitimate to cite."""
-    assert _quote_flags(
-        "RSI (38.72) is NEITHER overbought nor oversold (between 30 and 70)"
-    ) == []
-    assert _quote_flags(
-        "last close (368.45) is ABOVE the 200-day average (368.30)"
-    ) == []
+    assert _quote_flags("RSI (38.72) is NEITHER overbought nor oversold (between 30 and 70)") == []
+    assert _quote_flags("last close (368.45) is ABOVE the 200-day average (368.30)") == []
 
 
 def test_a_quote_copied_across_a_line_wrap_verifies():
-    assert _quote_flags(
-        "ACN is below its 50-day but\n    above its 200-day average."
-    ) == []
+    assert _quote_flags("ACN is below its 50-day but\n    above its 200-day average.") == []
 
 
 def test_a_span_spliced_from_two_non_adjacent_fields_is_still_flagged():
@@ -844,12 +884,8 @@ def test_a_span_spliced_from_two_non_adjacent_fields_is_still_flagged():
     fabricated contiguity through. Both live models did this — Sonnet with an
     ellipsis, Haiku with a comma — and it is a real finding: nothing in the
     report puts those two values side by side."""
-    assert _quote_flags(
-        "sma_200: 368.2967127990723, last_close: 368.45001220703125"
-    ) == ["c"]
-    assert _quote_flags(
-        'sma_200":368.2967127990723... last_close":368.45001220703125'
-    ) == ["c"]
+    assert _quote_flags("sma_200: 368.2967127990723, last_close: 368.45001220703125") == ["c"]
+    assert _quote_flags('sma_200":368.2967127990723... last_close":368.45001220703125') == ["c"]
 
 
 def test_a_shifted_decimal_is_still_flagged():
@@ -861,11 +897,15 @@ def test_a_shifted_decimal_is_still_flagged():
 
 def test_a_claim_citing_no_report_is_not_quote_checked():
     payload = DebateTurnPayload.model_validate(
-        _payload(claims=[{
-            "claim_id": "derived",
-            "text": "Both of those together imply pressure.",
-            "evidence_ref": "none",
-        }])
+        _payload(
+            claims=[
+                {
+                    "claim_id": "derived",
+                    "text": "Both of those together imply pressure.",
+                    "evidence_ref": "none",
+                }
+            ]
+        )
     )
     assert port.check_quotes(payload, evidence.report_texts(_state())) == []
 
@@ -873,6 +913,7 @@ def test_a_claim_citing_no_report_is_not_quote_checked():
 # ---------------------------------------------------------------------------
 # Schema violations and the one retry
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.anyio
 async def test_an_empty_claims_list_is_retried_once_and_then_succeeds():
@@ -924,6 +965,7 @@ async def test_a_response_with_no_tool_call_is_treated_as_a_schema_violation():
 # ---------------------------------------------------------------------------
 # Tool schema
 # ---------------------------------------------------------------------------
+
 
 def test_the_tool_schema_carries_no_refs():
     """$ref resolution inside a tool input_schema is not something this code
@@ -981,6 +1023,7 @@ def test_the_payload_schema_exposes_no_index_counter_or_side():
 # Evidence pack
 # ---------------------------------------------------------------------------
 
+
 def test_a_missing_analyst_leg_is_stated_not_omitted():
     """`--only news` leaves fundamentals as None. A debater reads silence as
     neutrality, which is the exact error the news caveats prevent one layer
@@ -1022,21 +1065,15 @@ def test_a_relation_line_is_quotable_as_a_single_span():
     a trend claim resting on two values that sit far apart in the JSON was a
     splice and got flagged. One relation line carries both values AND the
     comparison between them."""
-    assert _quote_flags(
-        "last close (368.45) is ABOVE the 200-day average (368.30)"
-    ) == []
-    assert _quote_flags(
-        "RSI (38.72) is NEITHER overbought nor oversold (between 30 and 70)"
-    ) == []
+    assert _quote_flags("last close (368.45) is ABOVE the 200-day average (368.30)") == []
+    assert _quote_flags("RSI (38.72) is NEITHER overbought nor oversold (between 30 and 70)") == []
 
 
 def test_a_fabricated_relation_is_still_flagged():
     """The relations block must not become a place where anything passes:
     inverting the comparison is exactly the claim the block exists to
     prevent, and it has to fail the quote check."""
-    assert _quote_flags(
-        "last close (368.45) is BELOW the 200-day average (368.30)"
-    ) == ["c"]
+    assert _quote_flags("last close (368.45) is BELOW the 200-day average (368.30)") == ["c"]
 
 
 def test_relations_degrade_when_indicators_are_missing():
@@ -1155,7 +1192,12 @@ def test_the_pack_filter_is_the_same_policy_the_sentiment_node_uses():
 def test_the_pack_carries_every_analyst_report_that_ran():
     state = _state(
         valuation_report=build_valuation_report(
-            "ACN", date(2026, 8, 19), [], price=None, shares=None, year_prices={},
+            "ACN",
+            date(2026, 8, 19),
+            [],
+            price=None,
+            shares=None,
+            year_prices={},
         ),
         technical_report=TechnicalReport(
             ticker="ACN",
@@ -1213,16 +1255,19 @@ def test_the_pack_layout_does_not_depend_on_which_legs_ran():
     cache never hits."""
     full = evidence.build_evidence_pack(_state())
     partial = evidence.build_evidence_pack({"ticker": "ACN"})
+
     def heads(pack):
         return [
             line.split(":")[0] for line in pack.splitlines() if line[:1].isupper() and ":" in line
         ][:5]
+
     assert heads(full)[:4] == heads(partial)[:4]
 
 
 # ---------------------------------------------------------------------------
 # Cost
 # ---------------------------------------------------------------------------
+
 
 def test_the_debate_model_follows_the_project_wide_setting():
     """One knob. TRADING_DEBATE_MODEL still overrides it for a one-off run,
@@ -1316,9 +1361,7 @@ async def test_the_running_debate_cost_is_asserted_against_the_budget(monkeypatc
     client = _FakeClient([_payload()])
 
     with pytest.raises(AssertionError, match="per-debate budget"):
-        await port.run_debate_turn(
-            _state(debate_turns=turns), "bear", 1, client=client
-        )
+        await port.run_debate_turn(_state(debate_turns=turns), "bear", 1, client=client)
 
 
 # ---------------------------------------------------------------------------
@@ -1364,7 +1407,10 @@ async def test_temperature_deprecated_error_retries_without_temperature():
     client = _FlakyClient(error, _payload())
 
     response = await port.create_with_temperature_fallback(
-        client, model="claude-sonnet-5", max_tokens=100, temperature=0.0,
+        client,
+        model="claude-sonnet-5",
+        max_tokens=100,
+        temperature=0.0,
         messages=[{"role": "user", "content": "hi"}],
     )
 
@@ -1381,7 +1427,10 @@ async def test_an_unrelated_bad_request_error_is_not_swallowed():
 
     with pytest.raises(BadRequestError, match="some other validation problem"):
         await port.create_with_temperature_fallback(
-            client, model="claude-sonnet-5", max_tokens=100, temperature=0.0,
+            client,
+            model="claude-sonnet-5",
+            max_tokens=100,
+            temperature=0.0,
             messages=[{"role": "user", "content": "hi"}],
         )
 
@@ -1396,7 +1445,9 @@ async def test_the_fallback_is_a_noop_when_temperature_was_never_sent():
 
     with pytest.raises(BadRequestError):
         await port.create_with_temperature_fallback(
-            client, model="claude-sonnet-5", max_tokens=100,
+            client,
+            model="claude-sonnet-5",
+            max_tokens=100,
             messages=[{"role": "user", "content": "hi"}],
         )
 
@@ -1404,6 +1455,7 @@ async def test_the_fallback_is_a_noop_when_temperature_was_never_sent():
 # ---------------------------------------------------------------------------
 # Gate B (Phase 8 plan §1): the cached prefix must be byte-stable
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.anyio
 async def test_prefix_byte_stable_across_consecutive_same_side_turns():

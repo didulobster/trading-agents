@@ -29,15 +29,17 @@ Rules:
   periods or different metrics in one calculation.
 """
 
+
 @dataclass(frozen=True)
 class AnswerWithCitations:
     answer: str
-    citations: list[str]   # The tags that appeared in the answer
-    chunks: list[RetrievedChunk]   # All chunks supplied to the LLM
+    citations: list[str]  # The tags that appeared in the answer
+    chunks: list[RetrievedChunk]  # All chunks supplied to the LLM
     # What this call cost. Reported rather than logged here: this module has no
     # run_id and no state, and the caller that owns the run is the only
     # place the number can be attributed correctly. See shared/token_usage.
     usage: TokenUsage = field(default_factory=TokenUsage)
+
 
 async def answer_question(
     question: str,
@@ -55,10 +57,7 @@ async def answer_question(
         )
 
     context_block = format_context_block(chunks)
-    user_message = (
-        f"Context excerpts:\n\n{context_block}\n\n"
-        f"Question: {question}"
-    )
+    user_message = f"Context excerpts:\n\n{context_block}\n\nQuestion: {question}"
 
     # Resolved per call rather than once at import: `model` is what
     # decides the provider now, and it is a parameter here.
@@ -75,7 +74,8 @@ async def answer_question(
         logger.warning(
             "model %s returned no text for the question (stop_reason=%s); "
             "returning an explicit empty answer",
-            model, getattr(resp, "stop_reason", None),
+            model,
+            getattr(resp, "stop_reason", None),
         )
         answer_text = (
             "The model returned no answer for this question. This usually "

@@ -101,7 +101,10 @@ def test_a_row_without_a_price_has_none():
 
 def test_joint_filers_are_all_named_with_their_roles():
     xml = (FIXTURES / "discretionary-sale.xml").read_text()
-    start, end = xml.index("<reportingOwner>"), xml.index("</reportingOwner>") + len("</reportingOwner>")
+    start, end = (
+        xml.index("<reportingOwner>"),
+        xml.index("</reportingOwner>") + len("</reportingOwner>"),
+    )
     second = (
         xml[start:end]
         .replace("Althoff Judson", "Althoff Family Trust")

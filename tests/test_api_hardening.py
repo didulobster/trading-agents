@@ -25,20 +25,32 @@ from app.shared.ticker import normalize_ticker, ticker_arg
 # The ticker rule
 # ---------------------------------------------------------------------------
 
-@pytest.mark.parametrize("raw,expected", [
-    ("acn", "ACN"), (" ACN ", "ACN"), ("BRK.B", "BRK.B"), ("BF-B", "BF-B"), ("0700", "0700"),
-])
+
+@pytest.mark.parametrize(
+    "raw,expected",
+    [
+        ("acn", "ACN"),
+        (" ACN ", "ACN"),
+        ("BRK.B", "BRK.B"),
+        ("BF-B", "BF-B"),
+        ("0700", "0700"),
+    ],
+)
 def test_real_tickers_pass_and_are_normalized(raw, expected):
     assert normalize_ticker(raw) == expected
 
 
-@pytest.mark.parametrize("raw", ["..", ".", "../../TMP/X", "A/B", "", "-X", "TOOLONGTICKER1", "A B"])
+@pytest.mark.parametrize(
+    "raw", ["..", ".", "../../TMP/X", "A/B", "", "-X", "TOOLONGTICKER1", "A B"]
+)
 def test_anything_that_could_be_a_path_or_is_not_a_ticker_is_rejected(raw):
     with pytest.raises(ValueError):
         normalize_ticker(raw)
 
 
-def test_the_vault_writer_refuses_a_bad_ticker_even_if_an_entry_point_let_it_through(tmp_path, monkeypatch):
+def test_the_vault_writer_refuses_a_bad_ticker_even_if_an_entry_point_let_it_through(
+    tmp_path, monkeypatch
+):
     monkeypatch.setattr(vault, "MEMO_DIR", tmp_path / "vault")
     with pytest.raises(ValueError):
         vault.save_output("memo", "../../escaped", "fundamentals")
@@ -54,6 +66,7 @@ def test_the_cli_rejects_a_bad_ticker_as_a_usage_error():
 # ---------------------------------------------------------------------------
 # Entry points reject a bad ticker before doing anything
 # ---------------------------------------------------------------------------
+
 
 class _ExplodingGraph:
     async def aget_state(self, config):
@@ -88,12 +101,16 @@ def test_corpus_status_rejects_a_bad_ticker(client):
 # CORS
 # ---------------------------------------------------------------------------
 
+
 def _preflight(client, origin):
-    return client.options("/ask", headers={
-        "Origin": origin,
-        "Access-Control-Request-Method": "POST",
-        "Access-Control-Request-Headers": "content-type",
-    })
+    return client.options(
+        "/ask",
+        headers={
+            "Origin": origin,
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
 
 
 def test_an_arbitrary_website_is_not_allowed_to_call_the_api(client):
@@ -114,6 +131,7 @@ def test_the_default_allow_list_is_only_the_vite_dev_origins():
 # ---------------------------------------------------------------------------
 # Opt-in shared secret on the endpoints that spend money
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.parametrize("headers,status", [({}, 401), ({"X-API-Key": "wrong"}, 401)])
 def test_with_a_key_configured_spending_endpoints_need_it(client, monkeypatch, headers, status):

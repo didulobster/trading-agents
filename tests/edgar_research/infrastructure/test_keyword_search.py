@@ -34,8 +34,11 @@ requires_postgres = pytest.mark.db(DB_URI)
 
 CHUNKS = [
     # (ticker, content)
-    ("ACN", "Net cash provided by operating activities was $11,474 million, and "
-            "purchases of property and equipment were $600 million."),
+    (
+        "ACN",
+        "Net cash provided by operating activities was $11,474 million, and "
+        "purchases of property and equipment were $600 million.",
+    ),
     ("ACN", "Accenture Accenture Accenture Accenture announced a board appointment."),
     ("ACN", "Revenue grew 7% in local currency."),
     ("MSFT", "Net cash provided by operating activities increased."),
@@ -97,7 +100,8 @@ async def test_a_question_matches_chunks_that_contain_only_some_of_its_words(rep
     question returned nothing at all."""
     rows = await repo.search_by_text(
         "For Accenture plc (ACN), what was net cash provided by operating activities?",
-        k=10, filters=ChunkSearchFilters(tickers=["ACN"]),
+        k=10,
+        filters=ChunkSearchFilters(tickers=["ACN"]),
     )
     assert rows, "the keyword search matched nothing"
     assert rows[0].chunk.chunk_index == 0
@@ -111,7 +115,8 @@ async def test_a_chunk_covering_the_question_outranks_one_repeating_a_single_wor
     names the company. It does not: matching more of the question's terms
     outweighs repeating one."""
     rows = await repo.search_by_text(
-        "Accenture net cash operating activities", k=10,
+        "Accenture net cash operating activities",
+        k=10,
         filters=ChunkSearchFilters(tickers=["ACN"]),
     )
     order = [r.chunk.chunk_index for r in rows]
@@ -123,7 +128,8 @@ async def test_a_chunk_covering_the_question_outranks_one_repeating_a_single_wor
 @pytest.mark.anyio
 async def test_filters_still_apply(repo):
     rows = await repo.search_by_text(
-        "net cash provided by operating activities", k=10,
+        "net cash provided by operating activities",
+        k=10,
         filters=ChunkSearchFilters(tickers=["MSFT"]),
     )
     assert [r.chunk.ticker for r in rows] == ["MSFT"]
@@ -139,10 +145,17 @@ async def test_a_query_of_only_stopwords_returns_nothing_rather_than_everything(
 # Fusion keeps the cosine similarity
 # ---------------------------------------------------------------------------
 
+
 def _rc(cid: int, similarity: float, vector_similarity: float | None) -> RetrievedChunk:
     chunk = Chunk(
-        id=cid, section_id=1, content="x", chunk_index=cid, token_count=1,
-        ticker="ACN", filed_date=date(2025, 10, 10), filing_type="10-K",
+        id=cid,
+        section_id=1,
+        content="x",
+        chunk_index=cid,
+        token_count=1,
+        ticker="ACN",
+        filed_date=date(2025, 10, 10),
+        filing_type="10-K",
         section_path=["Part II", "Item 7"],
     )
     return RetrievedChunk(chunk=chunk, similarity=similarity, vector_similarity=vector_similarity)
@@ -155,9 +168,9 @@ def test_fusion_keeps_the_vector_similarity_and_marks_keyword_only_hits():
     fused = {r.chunk.id: r for r in RetrievalService._reciprocal_rank_fusion(vector, keyword, k=10)}
 
     assert fused[1].vector_similarity == 0.71
-    assert fused[2].vector_similarity == 0.64    # found by both
-    assert fused[3].vector_similarity is None    # keyword search only
-    assert fused[2].similarity > fused[1].similarity   # RRF rewards agreement
+    assert fused[2].vector_similarity == 0.64  # found by both
+    assert fused[3].vector_similarity is None  # keyword search only
+    assert fused[2].similarity > fused[1].similarity  # RRF rewards agreement
 
 
 @pytest.mark.anyio
@@ -170,10 +183,21 @@ async def test_the_agent_sees_cosine_similarity_not_the_rrf_score(monkeypatch):
         text = "{}"
 
         def json(self):
-            return {"answer": "a", "chunks": [
-                {"citation": "ACN 10-K 2025 §Item 7", "similarity": 0.0325, "vector_similarity": 0.712},
-                {"citation": "ACN 10-K 2025 §Item 8", "similarity": 0.0161, "vector_similarity": None},
-            ]}
+            return {
+                "answer": "a",
+                "chunks": [
+                    {
+                        "citation": "ACN 10-K 2025 §Item 7",
+                        "similarity": 0.0325,
+                        "vector_similarity": 0.712,
+                    },
+                    {
+                        "citation": "ACN 10-K 2025 §Item 8",
+                        "similarity": 0.0161,
+                        "vector_similarity": None,
+                    },
+                ],
+            }
 
     class _Client:
         async def __aenter__(self):

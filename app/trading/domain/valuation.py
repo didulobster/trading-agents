@@ -25,8 +25,8 @@ from app.trading.domain.financial_facts import AnnualFacts, Fact
 from app.trading.domain.price_point import PricePoint
 
 MIN_HISTORY = 2
-LOW_RATIO = 0.8      # current / median at or below this: CHEAP (EXPENSIVE for FCF yield)
-HIGH_RATIO = 1.2     # at or above this: EXPENSIVE (CHEAP for FCF yield)
+LOW_RATIO = 0.8  # current / median at or below this: CHEAP (EXPENSIVE for FCF yield)
+HIGH_RATIO = 1.2  # at or above this: EXPENSIVE (CHEAP for FCF yield)
 MIN_BANDS_FOR_OVERALL = 2
 
 
@@ -66,7 +66,7 @@ class ValuationReport(BaseModel):
     price: PricePoint | None
     shares: Fact | None
     years: list[AnnualFacts]
-    year_prices: dict[date, PricePoint | None]   # keyed by fiscal year end
+    year_prices: dict[date, PricePoint | None]  # keyed by fiscal year end
     multiples: list[Multiple]
     band: ValuationBand | None
     gaps: list[str]
@@ -89,20 +89,38 @@ def build_valuation_report(
         gaps.append("no US-GAAP 10-K filed on or before as_of")
     else:
         latest, past = years[0], years[1:]
-        current = _multiples_at(latest, shares, price, f"current (FY ending {latest.period_end})", gaps)
+        current = _multiples_at(
+            latest, shares, price, f"current (FY ending {latest.period_end})", gaps
+        )
         history = {
             y.period_end: _multiples_at(
-                y, y.shares_outstanding, year_prices.get(y.period_end), f"FY ending {y.period_end}", gaps
+                y,
+                y.shares_outstanding,
+                year_prices.get(y.period_end),
+                f"FY ending {y.period_end}",
+                gaps,
             )
             for y in past
         }
-        multiples = [_multiple(name, current[name], {d: m[name] for d, m in history.items()}, gaps) for name in MultipleName]
+        multiples = [
+            _multiple(name, current[name], {d: m[name] for d, m in history.items()}, gaps)
+            for name in MultipleName
+        ]
     band = overall_band([m.band for m in multiples])
     if band is None:
-        gaps.append(f"no overall valuation band: fewer than {MIN_BANDS_FOR_OVERALL} multiples have a band")
+        gaps.append(
+            f"no overall valuation band: fewer than {MIN_BANDS_FOR_OVERALL} multiples have a band"
+        )
     return ValuationReport(
-        ticker=ticker, as_of=as_of, price=price, shares=shares, years=years,
-        year_prices=year_prices, multiples=multiples, band=band, gaps=gaps,
+        ticker=ticker,
+        as_of=as_of,
+        price=price,
+        shares=shares,
+        years=years,
+        year_prices=year_prices,
+        multiples=multiples,
+        band=band,
+        gaps=gaps,
     )
 
 
@@ -131,7 +149,11 @@ def band_for(name: MultipleName, current: float, median: float) -> ValuationBand
     """Where `current` sits against the historical `median` (which must be
     positive), ±20%. FCF yield runs the other way: higher is cheaper."""
     ratio = current / median
-    low, high = (ValuationBand.EXPENSIVE, ValuationBand.CHEAP) if name in HIGHER_IS_CHEAPER else (ValuationBand.CHEAP, ValuationBand.EXPENSIVE)
+    low, high = (
+        (ValuationBand.EXPENSIVE, ValuationBand.CHEAP)
+        if name in HIGHER_IS_CHEAPER
+        else (ValuationBand.CHEAP, ValuationBand.EXPENSIVE)
+    )
     if ratio <= LOW_RATIO:
         return low
     if ratio >= HIGH_RATIO:
@@ -139,7 +161,9 @@ def band_for(name: MultipleName, current: float, median: float) -> ValuationBand
     return ValuationBand.FAIR
 
 
-def _multiple(name: MultipleName, current: float | None, history: dict[date, float | None], gaps: list[str]) -> Multiple:
+def _multiple(
+    name: MultipleName, current: float | None, history: dict[date, float | None], gaps: list[str]
+) -> Multiple:
     usable = [v for v in history.values() if v is not None]
     median = statistics.median(usable) if len(usable) >= MIN_HISTORY else None
     band = None
@@ -156,7 +180,9 @@ def _multiples_at(
     year: AnnualFacts, shares: Fact | None, price: PricePoint | None, label: str, gaps: list[str]
 ) -> dict[MultipleName, float | None]:
     if shares is None or price is None:
-        gaps.append(f"{label}: no market cap ({'share count' if shares is None else 'price'} missing)")
+        gaps.append(
+            f"{label}: no market cap ({'share count' if shares is None else 'price'} missing)"
+        )
         return dict.fromkeys(MultipleName)
     market_cap = shares.value * price.close
     values = {
@@ -171,14 +197,19 @@ def _multiples_at(
 
 
 def _fcf_yield(y: AnnualFacts, market_cap: float) -> tuple[float | None, str | None]:
-    missing = _missing(("operating cash flow", y.operating_cash_flow), ("capital expenditure", y.capital_expenditure))
+    missing = _missing(
+        ("operating cash flow", y.operating_cash_flow),
+        ("capital expenditure", y.capital_expenditure),
+    )
     if missing:
         return None, missing
     return (y.operating_cash_flow.value - y.capital_expenditure.value) / market_cap, None
 
 
 def _ev_ebit(y: AnnualFacts, market_cap: float) -> tuple[float | None, str | None]:
-    missing = _missing(("total debt", y.total_debt), ("cash", y.cash), ("operating income", y.operating_income))
+    missing = _missing(
+        ("total debt", y.total_debt), ("cash", y.cash), ("operating income", y.operating_income)
+    )
     if missing:
         return None, missing
     if y.operating_income.value <= 0:

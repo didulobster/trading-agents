@@ -19,6 +19,7 @@ from app.shared.config import MissingSetting, require_env
 
 APP = Path(__file__).resolve().parents[2] / "app"
 
+
 def test_load_env_never_overrides_the_environment(monkeypatch):
     calls = []
     monkeypatch.setattr(config, "load_dotenv", lambda **kw: calls.append(kw))
@@ -33,7 +34,7 @@ def test_a_missing_required_setting_says_what_to_do(monkeypatch):
     message = str(exc.value)
     assert message.startswith("LOOP_MAX_TURNS is not set")
     assert ".env.example" in message
-    assert isinstance(exc.value, KeyError)   # existing `except KeyError` still works
+    assert isinstance(exc.value, KeyError)  # existing `except KeyError` still works
 
 
 def test_a_set_setting_is_returned(monkeypatch):
@@ -60,9 +61,15 @@ def test_only_app_config_loads_dotenv():
     assert offenders == []
 
 
-@pytest.mark.parametrize("module", [
-    "main.py", "edgar_research/cli.py", "edgar_research/agent/researcher.py", "trading/interface/cli.py",
-])
+@pytest.mark.parametrize(
+    "module",
+    [
+        "main.py",
+        "edgar_research/cli.py",
+        "edgar_research/agent/researcher.py",
+        "trading/interface/cli.py",
+    ],
+)
 def test_entry_points_load_env_before_any_other_app_import(module):
     """Settings are read at import time all over the app (every port's
     model_for), so the load must come before the first other app import."""
@@ -132,7 +139,7 @@ def test_every_variable_the_code_reads_is_in_the_example_env():
         for name in tup
         if name
     }
-    documented = set(re.findall(
-        r"^#?\s*([A-Z_0-9]{3,})=", (APP.parent / ".env.example").read_text(), re.M
-    ))
+    documented = set(
+        re.findall(r"^#?\s*([A-Z_0-9]{3,})=", (APP.parent / ".env.example").read_text(), re.M)
+    )
     assert sorted(read - documented) == []

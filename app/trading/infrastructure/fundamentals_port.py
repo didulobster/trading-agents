@@ -5,6 +5,7 @@ The memo comes from `write_fundamentals_memo`, the same full-checklist run as
 different agent behavior. This side owns the budget, the cost log and the
 cache; EDGAR Research owns the prompt, the model and its tools' pricing.
 """
+
 import os
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -101,16 +102,27 @@ async def get_fundamentals_report(
         return report
 
     memo = await write_fundamentals_memo(
-        ticker, as_of, stop_check=budget_stop_check(budget, prior_events),
+        ticker,
+        as_of,
+        stop_check=budget_stop_check(budget, prior_events),
     )
 
     event_id = new_event_id("fundamentals")
     cost = log_cost(
-        ticker, "trading-fundamentals", memo.usage, memo.model, run_id=run_id, event_id=event_id,
+        ticker,
+        "trading-fundamentals",
+        memo.usage,
+        memo.model,
+        run_id=run_id,
+        event_id=event_id,
     )
     vault_path = save_output(
-        memo.text, ticker.upper(), "fundamentals",
-        cost_usd=cost, provenance=memo.provenance, model=memo.model,
+        memo.text,
+        ticker.upper(),
+        "fundamentals",
+        cost_usd=cost,
+        provenance=memo.provenance,
+        model=memo.model,
     )
     print(f"[fundamentals] saved memo to {vault_path}")
 
@@ -122,12 +134,16 @@ async def get_fundamentals_report(
     for model, tool_usage in memo.tool_usage:
         tool_event_id = new_event_id("fundamentals-tools")
         tool_cost = log_cost(
-            ticker, "trading-fundamentals-tools", tool_usage, model,
-            run_id=run_id, event_id=tool_event_id,
+            ticker,
+            "trading-fundamentals-tools",
+            tool_usage,
+            model,
+            run_id=run_id,
+            event_id=tool_event_id,
         )
-        tool_events.append(record_cost_event(
-            tool_event_id, "fundamentals-tools", tool_usage, model, tool_cost
-        ))
+        tool_events.append(
+            record_cost_event(tool_event_id, "fundamentals-tools", tool_usage, model, tool_cost)
+        )
 
     report = FundamentalsReport(
         ticker=ticker,

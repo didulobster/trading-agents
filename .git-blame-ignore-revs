@@ -1,0 +1,6 @@
+# Mechanical reformats; git blame skips these with
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+# (GitHub reads this file automatically.)
+
+# ruff format, line-length 100
+593829cdac194e0ab37466cccee51b488b0be7c2

@@ -89,13 +89,20 @@ def _risk_payload(**overrides) -> dict:
 def _debate_turns() -> list[DebateTurn]:
     return [
         DebateTurn(
-            turn_index=0, round_num=1, side="bull",
+            turn_index=0,
+            round_num=1,
+            side="bull",
             payload=DebateTurnPayload(
-                stance="hold", argument="a",
-                claims=[DebateClaim(
-                    claim_id="margin-hold", text="Operating margin is stable.",
-                    evidence_ref="fundamentals", evidence_quote="operating margin of 34.1%",
-                )],
+                stance="hold",
+                argument="a",
+                claims=[
+                    DebateClaim(
+                        claim_id="margin-hold",
+                        text="Operating margin is stable.",
+                        evidence_ref="fundamentals",
+                        evidence_quote="operating margin of 34.1%",
+                    )
+                ],
             ),
         )
     ]
@@ -104,11 +111,17 @@ def _debate_turns() -> list[DebateTurn]:
 def _ledger() -> list[RiskLedgerEntry]:
     return [
         RiskLedgerEntry(
-            factor_id="RF00", text="Customer concentration risk.",
-            trigger="top customer exceeds 25% of revenue", horizon="quarters",
-            evidence_ref="none", evidence_quote="", proposed_by="neutral",
+            factor_id="RF00",
+            text="Customer concentration risk.",
+            trigger="top customer exceeds 25% of revenue",
+            horizon="quarters",
+            evidence_ref="none",
+            evidence_quote="",
+            proposed_by="neutral",
             scores={"aggressive": (4, 3), "conservative": (2, 3)},
-            severity_spread=2, likelihood_spread=0, contested=True,
+            severity_spread=2,
+            likelihood_spread=0,
+            contested=True,
             missing_scores=["neutral"],
         )
     ]
@@ -119,8 +132,12 @@ def _state(**extra) -> dict:
         "ticker": "ACN",
         "as_of_date": date(2026, 8, 19),
         "fundamentals_report": FundamentalsReport(
-            ticker="ACN", summary="Revenue grew to 64.9 billion with an operating margin of 34.1%.",
-            input_tokens=0, cache_write_tokens=0, cache_read_tokens=0, output_tokens=0,
+            ticker="ACN",
+            summary="Revenue grew to 64.9 billion with an operating margin of 34.1%.",
+            input_tokens=0,
+            cache_write_tokens=0,
+            cache_read_tokens=0,
+            output_tokens=0,
             generated_at=date(2026, 8, 19),
         ),
         "debate_turns": _debate_turns(),
@@ -141,14 +158,19 @@ def _run(payloads, **state_extra):
     client = _FakeClient(payloads)
     state = _state(**state_extra)
     return port.run_synthesis(
-        state, ledger=_ledger(), base_gaps=["a base gap"], base_evidence=["a base evidence line"],
-        as_of=state["as_of_date"], client=client,
+        state,
+        ledger=_ledger(),
+        base_gaps=["a base gap"],
+        base_evidence=["a base evidence line"],
+        as_of=state["as_of_date"],
+        client=client,
     ), client
 
 
 # ---------------------------------------------------------------------------
 # Pure functions: extract_refs / resolve_refs
 # ---------------------------------------------------------------------------
+
 
 def test_extract_refs_finds_both_reference_forms():
     refs = port.extract_refs("cites [C:margin-hold]", "and [RF00]")
@@ -178,6 +200,7 @@ def test_resolve_refs_names_the_unresolved_id():
 # _REF_PATTERN survived: the suite only ever fed it the ~15% of the id space
 # that happens to be all digits. Live NFLX memo, 2026-08-26: five factors
 # cited, four hex, and one rendered.
+
 
 def _hex_ledger():
     """A ledger whose ids are shaped the way `_content_id` really makes them."""
@@ -209,6 +232,7 @@ def test_render_evidence_includes_a_hex_id_factor():
 # call's guard fires.
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.anyio
 async def test_an_injected_unresolvable_reference_in_the_risk_judge_raises_not_drops():
     bad_risk = _risk_payload(risk_narrative="A latent risk exists [RF99].")
@@ -229,7 +253,7 @@ async def test_an_injected_unresolvable_reference_in_the_research_manager_raises
     with pytest.raises(port.SynthesisReferenceError, match="does-not-exist"):
         await coro
 
-    assert len(client.messages.calls) == 2   # research only — risk judge never runs
+    assert len(client.messages.calls) == 2  # research only — risk judge never runs
 
 
 @pytest.mark.anyio
@@ -247,9 +271,12 @@ async def test_a_corrected_reference_on_retry_succeeds():
 async def test_the_risk_judge_may_cite_a_debate_claim_too():
     """RiskJudgePayload.reasoning may cite [C:id] as well as [RFnn] — the
     Risk Judge sees the debate, not just the ledger."""
-    coro, _ = _run([_research_payload(), _risk_payload(
-        reasoning="Affirming based on [C:margin-hold] and [RF00]."
-    )])
+    coro, _ = _run(
+        [
+            _research_payload(),
+            _risk_payload(reasoning="Affirming based on [C:margin-hold] and [RF00]."),
+        ]
+    )
 
     memo = await coro
 
@@ -259,6 +286,7 @@ async def test_the_risk_judge_may_cite_a_debate_claim_too():
 # ---------------------------------------------------------------------------
 # Criterion 5 — fabrication guard, per role
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.anyio
 async def test_an_unbacked_number_in_the_research_thesis_blocks_the_run():
@@ -308,7 +336,7 @@ async def test_a_blocked_risk_judge_call_still_logs_its_cost(monkeypatch):
         await coro
 
     assert ("ACN", "trading-research-manager") in logged  # the earlier, clean call
-    assert ("ACN", "trading-risk-judge") in logged          # the blocked call itself
+    assert ("ACN", "trading-risk-judge") in logged  # the blocked call itself
 
 
 @pytest.mark.anyio
@@ -349,6 +377,7 @@ async def test_a_faithfully_cited_number_from_the_pack_is_not_flagged():
 # SAME fixed debate, a pure noise source with nothing downstream requiring
 # it. The Risk Judge's `verdict` is now the pipeline's only verdict.
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.anyio
 async def test_the_risk_judges_verdict_is_the_memos_only_verdict():
@@ -400,12 +429,13 @@ async def test_risk_judge_is_shown_the_research_managers_output():
     system_text = "\n".join(b["text"] for b in risk_judge_call["system"])
     assert "RESEARCH MANAGER'S SYNTHESIS" in system_text
     assert _research_payload()["thesis"] in system_text
-    assert "Preliminary verdict" not in system_text   # the field no longer exists
+    assert "Preliminary verdict" not in system_text  # the field no longer exists
 
 
 # ---------------------------------------------------------------------------
 # Happy path — memo assembly
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.anyio
 async def test_happy_path_assembles_a_complete_memo():
@@ -430,6 +460,7 @@ async def test_happy_path_assembles_a_complete_memo():
 # (_numeric_guard/evidence.unbacked_figures), not a second implementation.
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.anyio
 async def test_a_clean_assembled_memo_passes_post_hoc_verification():
     coro, _ = _run([_research_payload(), _risk_payload()])
@@ -450,9 +481,9 @@ async def test_a_number_spliced_into_the_assembled_memo_fails_verification():
     the guard already knew."""
     coro, _ = _run([_research_payload(), _risk_payload()])
     memo = await coro
-    corrupted = memo.model_copy(update={
-        "reasoning": memo.reasoning + " Margin could reach 91.4 next year."
-    })
+    corrupted = memo.model_copy(
+        update={"reasoning": memo.reasoning + " Margin could reach 91.4 next year."}
+    )
 
     result = port.verify_decision_memo(corrupted, _state(), _ledger(), _debate_turns())
 
@@ -469,6 +500,7 @@ async def test_a_number_spliced_into_the_assembled_memo_fails_verification():
 # grounded+derived, and the difference is the finding.
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.anyio
 async def test_a_figure_only_the_debate_states_is_reported_as_debate_originated():
     """The number has an antecedent (the debate said it), so it is NOT
@@ -479,12 +511,14 @@ async def test_a_figure_only_the_debate_states_is_reported_as_debate_originated(
     turns = _debate_turns()
     invented = turns[0].model_copy(deep=True)
     invented.payload.claims[0].text += " Financing could reach 88.6 billion."
-    corrupted = memo.model_copy(update={
-        "reasoning": memo.reasoning + " Financing could reach 88.6 billion."
-    })
+    corrupted = memo.model_copy(
+        update={"reasoning": memo.reasoning + " Financing could reach 88.6 billion."}
+    )
 
     result = port.verify_decision_memo(
-        corrupted, _state(debate_turns=[invented, *turns[1:]]), _ledger(),
+        corrupted,
+        _state(debate_turns=[invented, *turns[1:]]),
+        _ledger(),
         [invented, *turns[1:]],
     )
 
@@ -504,12 +538,12 @@ async def test_debate_originated_numbers_do_not_gate():
     turns = _debate_turns()
     invented = turns[0].model_copy(deep=True)
     invented.payload.claims[0].text += " Growth of 88.6 percent."
-    corrupted = memo.model_copy(update={
-        "reasoning": memo.reasoning + " Growth of 88.6 percent."
-    })
+    corrupted = memo.model_copy(update={"reasoning": memo.reasoning + " Growth of 88.6 percent."})
 
     result = port.verify_decision_memo(
-        corrupted, _state(debate_turns=[invented, *turns[1:]]), _ledger(),
+        corrupted,
+        _state(debate_turns=[invented, *turns[1:]]),
+        _ledger(),
         [invented, *turns[1:]],
     )
 
@@ -522,9 +556,9 @@ async def test_a_figure_the_analyst_report_states_is_neither_flag():
     coro, _ = _run([_research_payload(), _risk_payload()])
     memo = await coro
     # 34.1% is in the fundamentals summary -- see _state().
-    corrupted = memo.model_copy(update={
-        "reasoning": memo.reasoning + " Operating margin stands at 34.1%."
-    })
+    corrupted = memo.model_copy(
+        update={"reasoning": memo.reasoning + " Operating margin stands at 34.1%."}
+    )
 
     result = port.verify_decision_memo(corrupted, _state(), _ledger(), _debate_turns())
 
@@ -536,9 +570,9 @@ async def test_a_figure_the_analyst_report_states_is_neither_flag():
 async def test_an_unresolvable_reference_spliced_into_the_assembled_memo_fails_verification():
     coro, _ = _run([_research_payload(), _risk_payload()])
     memo = await coro
-    corrupted = memo.model_copy(update={
-        "reasoning": memo.reasoning + " A latent risk exists [RF99]."
-    })
+    corrupted = memo.model_copy(
+        update={"reasoning": memo.reasoning + " A latent risk exists [RF99]."}
+    )
 
     result = port.verify_decision_memo(corrupted, _state(), _ledger(), _debate_turns())
 
@@ -554,11 +588,22 @@ def test_verification_works_standalone_not_only_after_run_synthesis():
     from app.trading.domain.decision_memo import DecisionMemo
 
     memo = DecisionMemo(
-        ticker="ACN", bull_case="clean", bear_case="clean",
-        research_thesis="clean", risk_debate_summary="clean",
-        technical_signal="clean", reasoning="Fabricated growth of 63.2%.",
-        watch_items=[], verdict=Verdict.HOLD, evidence_quality=EvidenceQuality(score=0.5, analyst_coverage=1.0, panel_dispersion=0.0, guard_flags=0),
-        data_as_of_date=date(2026, 8, 19), data_gaps=[], assumptions=[], evidence=[],
+        ticker="ACN",
+        bull_case="clean",
+        bear_case="clean",
+        research_thesis="clean",
+        risk_debate_summary="clean",
+        technical_signal="clean",
+        reasoning="Fabricated growth of 63.2%.",
+        watch_items=[],
+        verdict=Verdict.HOLD,
+        evidence_quality=EvidenceQuality(
+            score=0.5, analyst_coverage=1.0, panel_dispersion=0.0, guard_flags=0
+        ),
+        data_as_of_date=date(2026, 8, 19),
+        data_gaps=[],
+        assumptions=[],
+        evidence=[],
     )
 
     result = port.verify_decision_memo(memo, _state(), _ledger(), _debate_turns())
@@ -597,14 +642,25 @@ def test_an_unbacked_number_confined_to_watch_items_passes_verification():
     from app.trading.domain.decision_memo import DecisionMemo
 
     memo = DecisionMemo(
-        ticker="ACN", bull_case="clean", bear_case="clean",
-        research_thesis="clean", risk_debate_summary="clean",
-        technical_signal="clean", reasoning="clean",
+        ticker="ACN",
+        bull_case="clean",
+        bear_case="clean",
+        research_thesis="clean",
+        risk_debate_summary="clean",
+        technical_signal="clean",
+        reasoning="clean",
         watch_items=["Volume surge above 0.80x of 20-day average would change this."],
-        verdict=Verdict.HOLD, evidence_quality=EvidenceQuality(score=0.5, analyst_coverage=1.0, panel_dispersion=0.0, guard_flags=0), data_as_of_date=date(2026, 8, 19),
-        data_gaps=["1 number(s) in the Risk Judge's watch items did not appear "
-                   "in any source and may be fabricated: 0.80"],
-        assumptions=[], evidence=[],
+        verdict=Verdict.HOLD,
+        evidence_quality=EvidenceQuality(
+            score=0.5, analyst_coverage=1.0, panel_dispersion=0.0, guard_flags=0
+        ),
+        data_as_of_date=date(2026, 8, 19),
+        data_gaps=[
+            "1 number(s) in the Risk Judge's watch items did not appear "
+            "in any source and may be fabricated: 0.80"
+        ],
+        assumptions=[],
+        evidence=[],
     )
 
     result = port.verify_decision_memo(memo, _state(), _ledger(), _debate_turns())
@@ -619,12 +675,22 @@ def test_an_unbacked_number_confined_to_bull_or_bear_case_passes_verification():
     from app.trading.domain.decision_memo import DecisionMemo
 
     memo = DecisionMemo(
-        ticker="ACN", bull_case="Upside could reach $7,777 million.",
-        bear_case="clean", research_thesis="clean", risk_debate_summary="clean",
-        technical_signal="clean", reasoning="clean", watch_items=[],
-        verdict=Verdict.HOLD, evidence_quality=EvidenceQuality(score=0.5, analyst_coverage=1.0, panel_dispersion=0.0, guard_flags=0), data_as_of_date=date(2026, 8, 19),
+        ticker="ACN",
+        bull_case="Upside could reach $7,777 million.",
+        bear_case="clean",
+        research_thesis="clean",
+        risk_debate_summary="clean",
+        technical_signal="clean",
+        reasoning="clean",
+        watch_items=[],
+        verdict=Verdict.HOLD,
+        evidence_quality=EvidenceQuality(
+            score=0.5, analyst_coverage=1.0, panel_dispersion=0.0, guard_flags=0
+        ),
+        data_as_of_date=date(2026, 8, 19),
         data_gaps=["number 7777 did not appear in any source and may be fabricated"],
-        assumptions=[], evidence=[],
+        assumptions=[],
+        evidence=[],
     )
 
     result = port.verify_decision_memo(memo, _state(), _ledger(), _debate_turns())
@@ -640,13 +706,22 @@ def test_verification_does_not_scan_data_gaps_or_evidence():
     from app.trading.domain.decision_memo import DecisionMemo
 
     memo = DecisionMemo(
-        ticker="ACN", bull_case="clean", bear_case="clean",
-        research_thesis="clean", risk_debate_summary="clean",
-        technical_signal="clean", reasoning="clean",
-        watch_items=[], verdict=Verdict.HOLD, evidence_quality=EvidenceQuality(score=0.5, analyst_coverage=1.0, panel_dispersion=0.0, guard_flags=0),
+        ticker="ACN",
+        bull_case="clean",
+        bear_case="clean",
+        research_thesis="clean",
+        risk_debate_summary="clean",
+        technical_signal="clean",
+        reasoning="clean",
+        watch_items=[],
+        verdict=Verdict.HOLD,
+        evidence_quality=EvidenceQuality(
+            score=0.5, analyst_coverage=1.0, panel_dispersion=0.0, guard_flags=0
+        ),
         data_as_of_date=date(2026, 8, 19),
         data_gaps=["number 77.7 did not appear in any source and may be fabricated"],
-        assumptions=[], evidence=["[C:margin-hold] cites 77.7 in the debate"],
+        assumptions=[],
+        evidence=["[C:margin-hold] cites 77.7 in the debate"],
     )
 
     result = port.verify_decision_memo(memo, _state(), _ledger(), _debate_turns())
@@ -658,19 +733,28 @@ def test_verification_does_not_scan_data_gaps_or_evidence():
 # Evidence quality — computed, not model-emitted
 # ---------------------------------------------------------------------------
 
+
 def test_evidence_quality_is_bounded_and_penalizes_contestation_and_flags():
     full_coverage_uncontested = port.compute_evidence_quality(
         _state(technical_report=object(), valuation_report=object(), news_digest=object()),
-        ledger=[], debate_turns=[],
+        ledger=[],
+        debate_turns=[],
     )
     heavily_contested = port.compute_evidence_quality(
         _state(),
         ledger=[
             RiskLedgerEntry(
-                factor_id="RF00", text="x", trigger="y", horizon="quarters",
-                evidence_ref="none", evidence_quote="", proposed_by="neutral",
+                factor_id="RF00",
+                text="x",
+                trigger="y",
+                horizon="quarters",
+                evidence_ref="none",
+                evidence_quote="",
+                proposed_by="neutral",
                 scores={"aggressive": (5, 5), "conservative": (1, 1)},
-                severity_spread=4, likelihood_spread=4, contested=True,
+                severity_spread=4,
+                likelihood_spread=4,
+                contested=True,
                 # Set explicitly: `normalized_spread` is a plain field that
                 # `build_risk_ledger` populates, so a hand-built entry leaves
                 # it at 0.0 and the dispersion term never moves.
@@ -696,6 +780,7 @@ def test_evidence_quality_never_exceeds_bounds_regardless_of_inputs():
 # Temperature / model plumbing — the actual gap this rewrite closes
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.anyio
 async def test_production_calls_omit_temperature_by_default():
     coro, client = _run([_research_payload(), _risk_payload()])
@@ -711,8 +796,14 @@ async def test_an_explicit_temperature_is_threaded_to_both_calls_and_disables_th
     state = _state()
 
     await port.run_synthesis(
-        state, ledger=_ledger(), base_gaps=[], base_evidence=[], as_of=state["as_of_date"],
-        client=client, research_temperature=0.0, risk_temperature=0.0,
+        state,
+        ledger=_ledger(),
+        base_gaps=[],
+        base_evidence=[],
+        as_of=state["as_of_date"],
+        client=client,
+        research_temperature=0.0,
+        risk_temperature=0.0,
     )
 
     for call in client.messages.calls:

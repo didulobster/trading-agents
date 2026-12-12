@@ -26,9 +26,14 @@ from app.edgar_research.application.verdict_consistency import check_verdict
 
 def _memo(summary: str, assessment: str | None, body: str = "") -> str:
     parts = [
-        "# ACN — Research Memo", "", "## Executive Summary",
-        f"- {summary}", "",
-        "## 1. Free Cash Flow Trend", "FCF rose.", "",
+        "# ACN — Research Memo",
+        "",
+        "## Executive Summary",
+        f"- {summary}",
+        "",
+        "## 1. Free Cash Flow Trend",
+        "FCF rose.",
+        "",
         body or "## Data Gaps\n- **Item 5:** segment detail missing.\n",
     ]
     if assessment is not None:
@@ -40,11 +45,11 @@ def _memo(summary: str, assessment: str | None, body: str = "") -> str:
 # Memos that agree with themselves
 # ---------------------------------------------------------------------------
 
+
 def test_a_consistent_memo_is_not_flagged():
     memo = _memo(
         "**Assessment: MIXED, 2 red flag(s)** — two thresholds tripped.",
-        "2 of 12 items fully gapped; item 10(a) is answered.\n\n"
-        "**Verdict: MIXED**",
+        "2 of 12 items fully gapped; item 10(a) is answered.\n\n**Verdict: MIXED**",
     )
     assert check_verdict(memo) == []
 
@@ -67,7 +72,8 @@ def test_naming_the_other_tiers_while_justifying_one_is_not_a_contradiction():
 def test_a_verdict_headed_section_is_accepted():
     """One memo headed it "## Verdict" rather than "## Assessment"."""
     memo = _memo(
-        "**Assessment: CLEAN** — nothing tripped.", None,
+        "**Assessment: CLEAN** — nothing tripped.",
+        None,
         "## Data Gaps\n- none\n\n## Verdict\n**Verdict: CLEAN**\n",
     )
     assert check_verdict(memo) == []
@@ -76,10 +82,14 @@ def test_a_verdict_headed_section_is_accepted():
 def test_a_memo_truncated_before_the_checklist_ends_is_left_alone():
     """Ending early is a different failure with its own INCOMPLETE marker.
     Reporting it as a verdict disagreement would bury the real problem."""
-    memo = "\n".join([
-        "# ACN — Research Memo", "", "## Executive Summary",
-        "- **Assessment: MIXED, 1 red flag(s)** — cut off here.",
-    ])
+    memo = "\n".join(
+        [
+            "# ACN — Research Memo",
+            "",
+            "## Executive Summary",
+            "- **Assessment: MIXED, 1 red flag(s)** — cut off here.",
+        ]
+    )
     assert check_verdict(memo) == []
 
 
@@ -87,11 +97,11 @@ def test_a_memo_truncated_before_the_checklist_ends_is_left_alone():
 # The seven real shapes
 # ---------------------------------------------------------------------------
 
+
 def test_the_two_sections_naming_different_tiers():
     memo = _memo(
         "**Assessment: MIXED, 1 red flag(s)** — one threshold tripped.",
-        "1 of 12 items fully gapped; item 10(a) is answered.\n\n"
-        "**Verdict: IMPAIRED**",
+        "1 of 12 items fully gapped; item 10(a) is answered.\n\n**Verdict: IMPAIRED**",
     )
     problems = check_verdict(memo)
     assert len(problems) == 1
@@ -110,7 +120,8 @@ def test_an_assessment_that_declares_no_tier():
 
 def test_no_assessment_section_at_all_after_a_completed_checklist():
     memo = _memo(
-        "**Assessment: IMPAIRED, 2 red flag(s)** — two triggers.", None,
+        "**Assessment: IMPAIRED, 2 red flag(s)** — two triggers.",
+        None,
         "## Data Gaps\n- **Item 5:** missing.\n\n## Red-flag rubric\nThresholds apply.\n",
     )
     problems = check_verdict(memo)
@@ -143,8 +154,7 @@ def test_a_clearing_gate_contradicted_by_an_insufficient_evidence_verdict():
 def test_too_many_gapped_items_contradicted_by_an_assigned_tier():
     memo = _memo(
         "**Assessment: MIXED, 1 red flag(s)** — one threshold tripped.",
-        "7 of 12 items fully gapped; item 10(a) is answered.\n\n"
-        "**Verdict: MIXED**",
+        "7 of 12 items fully gapped; item 10(a) is answered.\n\n**Verdict: MIXED**",
     )
     problems = check_verdict(memo)
     assert any("above the limit" in p for p in problems)
@@ -153,8 +163,7 @@ def test_too_many_gapped_items_contradicted_by_an_assigned_tier():
 def test_clean_with_red_flags():
     memo = _memo(
         "**Assessment: CLEAN, 2 red flag(s)** — contradictory on its face.",
-        "0 of 12 items fully gapped; item 10(a) is answered.\n\n"
-        "**Verdict: CLEAN**",
+        "0 of 12 items fully gapped; item 10(a) is answered.\n\n**Verdict: CLEAN**",
     )
     assert any("CLEAN means zero" in p for p in check_verdict(memo))
 

@@ -43,15 +43,11 @@ def unexpected_missing_scores(entry: RiskLedgerEntry) -> list[Persona]:
     so every memo reported its ledger as incomplete on exactly the factors
     where the panel did what it was told.
     """
-    return [
-        persona
-        for persona in entry.missing_scores
-        if persona != "neutral" or entry.contested
-    ]
+    return [persona for persona in entry.missing_scores if persona != "neutral" or entry.contested]
 
 
 CONTESTED_THRESHOLD = 2  # either spread >= this marks the factor contested (display only)
-MAX_SPREAD = 4           # severity/likelihood each range 1-5; widest possible spread
+MAX_SPREAD = 4  # severity/likelihood each range 1-5; widest possible spread
 
 
 def build_slate(turns: list[RiskTurn]) -> list[str]:

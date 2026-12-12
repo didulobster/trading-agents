@@ -29,6 +29,7 @@ def _stub_synthesis(monkeypatch):
     directly from the caveats synthesizer_node already computed in Python
     (base_gaps/base_evidence), so every assertion on memo.data_gaps /
     memo.evidence below still exercises the real caveat logic."""
+
     async def fake_run_synthesis(state, *, ledger, base_gaps, base_evidence, as_of, client=None):
         return DecisionMemo(
             ticker=state["ticker"],
@@ -40,7 +41,9 @@ def _stub_synthesis(monkeypatch):
             reasoning="stub reasoning",
             watch_items=[],
             verdict=Verdict.HOLD,
-            evidence_quality=EvidenceQuality(score=0.0, analyst_coverage=1.0, panel_dispersion=0.0, guard_flags=0),
+            evidence_quality=EvidenceQuality(
+                score=0.0, analyst_coverage=1.0, panel_dispersion=0.0, guard_flags=0
+            ),
             data_as_of_date=as_of,
             data_gaps=base_gaps,
             assumptions=[],
@@ -83,6 +86,7 @@ async def test_news_node_refuses_to_run_without_as_of_date():
 # Test 5 — empty result is a valid result
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.anyio
 async def test_quiet_ticker_yields_empty_digest_without_error(monkeypatch):
     _patch_ports(monkeypatch, raw=[], items=[], cost=None)
@@ -100,15 +104,34 @@ async def test_quiet_ticker_yields_empty_digest_without_error(monkeypatch):
 @pytest.mark.anyio
 async def test_news_node_builds_digest_with_provenance_counts(monkeypatch):
     raw = [
-        {"headline": "kept", "datetime": 1741780800, "source": "wire",
-         "url": "https://example.com/1", "summary": "b"},
-        {"headline": "late", "datetime": 1750000000, "source": "wire",
-         "url": "https://example.com/2", "summary": "b"},
-        {"headline": "no ts", "datetime": 0, "source": "wire",
-         "url": "https://example.com/3", "summary": "b"},
+        {
+            "headline": "kept",
+            "datetime": 1741780800,
+            "source": "wire",
+            "url": "https://example.com/1",
+            "summary": "b",
+        },
+        {
+            "headline": "late",
+            "datetime": 1750000000,
+            "source": "wire",
+            "url": "https://example.com/2",
+            "summary": "b",
+        },
+        {
+            "headline": "no ts",
+            "datetime": 0,
+            "source": "wire",
+            "url": "https://example.com/3",
+            "summary": "b",
+        },
     ]
-    _patch_ports(monkeypatch, raw=raw, items=[_item(date(2025, 3, 12), "positive")],
-                 issues=["missing index 9"])
+    _patch_ports(
+        monkeypatch,
+        raw=raw,
+        items=[_item(date(2025, 3, 12), "positive")],
+        issues=["missing index 9"],
+    )
 
     update = await nodes.news_node({"ticker": "ACN", "as_of_date": AS_OF})
 
@@ -126,6 +149,7 @@ async def test_news_node_builds_digest_with_provenance_counts(monkeypatch):
 # Lookahead post-assertion
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.anyio
 async def test_post_dated_item_in_digest_raises_lookahead_leak(monkeypatch):
     _patch_ports(
@@ -141,6 +165,7 @@ async def test_post_dated_item_in_digest_raises_lookahead_leak(monkeypatch):
 # ---------------------------------------------------------------------------
 # sentiment_node — deterministic aggregation, no LLM
 # ---------------------------------------------------------------------------
+
 
 def _digest(items: list[NewsItem]) -> NewsDigest:
     return NewsDigest(
@@ -266,6 +291,7 @@ async def test_sentiment_node_handles_empty_digest_as_valid():
 # What the news leg contributes to the DecisionMemo
 # ---------------------------------------------------------------------------
 
+
 def _synth_state(**over) -> dict:
     digest = _digest([_item(AS_OF, "positive")])
     state = {
@@ -274,8 +300,14 @@ def _synth_state(**over) -> dict:
         "news_digest": digest,
         "news_digest_issues": [],
         "sentiment_summary": SentimentSummary(
-            ticker="ACN", as_of_date=AS_OF, positive=8, negative=2, neutral=2,
-            net_score=0.5, article_count=12, excluded_by_relevance=40,
+            ticker="ACN",
+            as_of_date=AS_OF,
+            positive=8,
+            negative=2,
+            neutral=2,
+            net_score=0.5,
+            article_count=12,
+            excluded_by_relevance=40,
         ),
     }
     state.update(over)
@@ -291,9 +323,15 @@ async def test_memo_is_dated_by_the_run_not_the_wall_clock():
     probe = date(2025, 3, 1)
     state = _synth_state(as_of_date=probe)
     state["news_digest"] = NewsDigest(
-        ticker="ACN", as_of_date=probe, window_start=probe - timedelta(days=14),
-        items=[], raw_article_count=0, deduped_count=0, dropped_out_of_window=0,
-        dropped_missing_date=0, truncated_by_cap=False,
+        ticker="ACN",
+        as_of_date=probe,
+        window_start=probe - timedelta(days=14),
+        items=[],
+        raw_article_count=0,
+        deduped_count=0,
+        dropped_out_of_window=0,
+        dropped_missing_date=0,
+        truncated_by_cap=False,
     )
 
     memo = (await nodes.synthesizer_node(state))["decision_memo"]
@@ -318,9 +356,15 @@ async def test_truncated_digest_is_declared_a_sample_in_the_memo():
     and stopped there."""
     state = _synth_state()
     state["news_digest"] = NewsDigest(
-        ticker="ACN", as_of_date=AS_OF, window_start=AS_OF - timedelta(days=14),
-        items=[_item(AS_OF, "positive")], raw_article_count=500, deduped_count=300,
-        dropped_out_of_window=0, dropped_missing_date=0, truncated_by_cap=True,
+        ticker="ACN",
+        as_of_date=AS_OF,
+        window_start=AS_OF - timedelta(days=14),
+        items=[_item(AS_OF, "positive")],
+        raw_article_count=500,
+        deduped_count=300,
+        dropped_out_of_window=0,
+        dropped_missing_date=0,
+        truncated_by_cap=True,
     )
 
     memo = (await nodes.synthesizer_node(state))["decision_memo"]
@@ -350,7 +394,7 @@ async def test_sentiment_signal_becomes_memo_evidence():
     assert len(memo.evidence) == 1
     ev = memo.evidence[0]
     assert "+0.50" in ev and "12 article(s)" in ev
-    assert "40 further article(s)" in ev      # the excluded count travels too
+    assert "40 further article(s)" in ev  # the excluded count travels too
 
 
 @pytest.mark.anyio
@@ -360,8 +404,14 @@ async def test_zero_relevant_articles_is_declared_absence_not_neutrality():
     company."""
     state = _synth_state(
         sentiment_summary=SentimentSummary(
-            ticker="ACN", as_of_date=AS_OF, positive=0, negative=0, neutral=0,
-            net_score=0.0, article_count=0, excluded_by_relevance=60,
+            ticker="ACN",
+            as_of_date=AS_OF,
+            positive=0,
+            negative=0,
+            neutral=0,
+            net_score=0.0,
+            article_count=0,
+            excluded_by_relevance=60,
         )
     )
 
@@ -370,15 +420,21 @@ async def test_zero_relevant_articles_is_declared_absence_not_neutrality():
 
     assert "ABSENCE of evidence" in gaps
     assert "60 were excluded" in gaps
-    assert memo.evidence == []      # nothing was found, so nothing is claimed
+    assert memo.evidence == []  # nothing was found, so nothing is claimed
 
 
 @pytest.mark.anyio
 async def test_thin_sample_is_flagged_but_a_healthy_one_is_not():
     thin = _synth_state(
         sentiment_summary=SentimentSummary(
-            ticker="ACN", as_of_date=AS_OF, positive=2, negative=0, neutral=0,
-            net_score=1.0, article_count=2, excluded_by_relevance=5,
+            ticker="ACN",
+            as_of_date=AS_OF,
+            positive=2,
+            negative=0,
+            neutral=0,
+            net_score=1.0,
+            article_count=2,
+            excluded_by_relevance=5,
         )
     )
 

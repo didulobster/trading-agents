@@ -10,6 +10,7 @@ from app.shared.ticker import Ticker  # noqa: F401  (re-exported for the domain)
 
 # -------------------- Enums --------------------
 
+
 class FilingStatus(str, Enum):
     DISCOVERED = "discovered"
     DOWNLOADED = "downloaded"
@@ -21,6 +22,7 @@ class FilingStatus(str, Enum):
 
 # -------------------- Value objects --------------------
 
+
 def _validate_cik(v: str | int) -> str:
     """Normalize CIK to a 10-digit zero-padded string."""
     s = str(v).strip()
@@ -28,12 +30,14 @@ def _validate_cik(v: str | int) -> str:
         raise ValueError(f"CIK must be numeric: {v!r}")
     return s.zfill(10)
 
+
 def _validate_accession(v: str) -> str:
     s = v.strip()
     # SEC format: 10-2-6 digits, separated by dashes
     if not re.fullmatch(r"\d{10}-\d{2}-\d{6}", s):
         raise ValueError(f"Invalid accession number format: {v!r}")
     return s
+
 
 CIK = Annotated[str, BeforeValidator(_validate_cik)]
 AccessionNumber = Annotated[str, BeforeValidator(_validate_accession)]

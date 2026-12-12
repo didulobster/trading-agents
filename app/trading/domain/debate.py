@@ -53,6 +53,7 @@ def _normalize_blank(value: object) -> object:
         return ""
     return value
 
+
 class DebateClaim(BaseModel):
     """One atomic assertion, backed by a report or by other claims."""
 
@@ -64,9 +65,7 @@ class DebateClaim(BaseModel):
     )
     text: str = Field(description="One sentence.")
     evidence_ref: EvidenceRef = Field(
-        description=(
-            "'none' = reasoning over other claims, not a report-backed fact."
-        )
+        description=("'none' = reasoning over other claims, not a report-backed fact.")
     )
     evidence_quote: str = Field(
         default="",
@@ -113,22 +112,18 @@ class DebateTurnPayload(BaseModel):
     )
     rebuts: list[str] = Field(
         default_factory=list,
-        description=(
-            "Opponent claim_ids you are directly attacking. Empty on turn 0 only."
-        ),
+        description=("Opponent claim_ids you are directly attacking. Empty on turn 0 only."),
     )
 
-    _blank = field_validator("concession_trigger", mode="before")(
-        lambda v: _normalize_blank(v)
-    )
+    _blank = field_validator("concession_trigger", mode="before")(lambda v: _normalize_blank(v))
 
 
 class DebateTurn(BaseModel):
     """Payload plus Python-owned metadata. This is what enters TradingState."""
 
-    turn_index: int          # 0-based, assigned by Python
-    round_num: int           # (turn_index // 2) + 1, assigned by Python
-    side: Side               # assigned by Python from which node ran
+    turn_index: int  # 0-based, assigned by Python
+    round_num: int  # (turn_index // 2) + 1, assigned by Python
+    side: Side  # assigned by Python from which node ran
     payload: DebateTurnPayload
 
     # Did this turn introduce a claim_id nobody had used yet? OBSERVATIONAL

@@ -30,6 +30,7 @@ def _db_uri() -> str:
     fails several frames away with nothing naming the variable."""
     return require_env("TRADING_CHECKPOINT_DB_URI")
 
+
 connection_kwargs = {"autocommit": True, "prepare_threshold": 0}
 
 # Every custom domain type that lands in TradingState needs an entry here;

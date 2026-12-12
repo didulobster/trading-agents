@@ -13,6 +13,7 @@ Revises: 9f2a7c1d4e83
 Create Date: 2026-10-11 21:09:26.783786
 
 """
+
 from typing import Sequence, Union
 
 import sqlalchemy as sa
@@ -20,8 +21,8 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
-revision: str = '204c09436418'
-down_revision: Union[str, Sequence[str], None] = '9f2a7c1d4e83'
+revision: str = "204c09436418"
+down_revision: Union[str, Sequence[str], None] = "9f2a7c1d4e83"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

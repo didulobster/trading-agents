@@ -9,6 +9,7 @@ from .db import cursor, get_connection
 @dataclass(frozen=True)
 class ChunkSearchFilters:
     """Optional metadata filters applied before vector similarity ranking."""
+
     tickers: list[str] | None = None
     filing_types: list[str] | None = None
     filed_after: date | None = None
@@ -27,9 +28,11 @@ class RetrievedChunk:
     search found it — the one score comparable across queries, and the one
     a reader can interpret (an RRF score of 0.016 says nothing about fit).
     """
+
     chunk: Chunk
     similarity: float
     vector_similarity: float | None = None
+
 
 class ChunkRepository:
     async def bulk_insert(self, chunks: list[Chunk]) -> list[Chunk]:
@@ -41,9 +44,15 @@ class ChunkRepository:
             async with conn.cursor() as cur:
                 values = [
                     (
-                        c.section_id, c.content, c.chunk_index, c.token_count,
+                        c.section_id,
+                        c.content,
+                        c.chunk_index,
+                        c.token_count,
                         c.embedding,
-                        c.ticker, c.filed_date, c.filing_type, c.section_path,
+                        c.ticker,
+                        c.filed_date,
+                        c.filing_type,
+                        c.section_path,
                     )
                     for c in chunks
                 ]
@@ -65,10 +74,14 @@ class ChunkRepository:
                 while True:
                     row = await cur.fetchone()
                     if row is not None:
-                        results.append(chunks[idx].model_copy(update={
-                            "id": row["id"],
-                            "created_at": row["created_at"],
-                        }))
+                        results.append(
+                            chunks[idx].model_copy(
+                                update={
+                                    "id": row["id"],
+                                    "created_at": row["created_at"],
+                                }
+                            )
+                        )
                         idx += 1
                     if not cur.nextset():
                         break
@@ -88,9 +101,7 @@ class ChunkRepository:
             return 0
         async with get_connection() as conn:
             async with conn.cursor() as cur:
-                await cur.execute(
-                    "DELETE FROM chunks WHERE section_id = ANY(%s)", (section_ids,)
-                )
+                await cur.execute("DELETE FROM chunks WHERE section_id = ANY(%s)", (section_ids,))
                 deleted = cur.rowcount
                 await conn.commit()
         return deleted
@@ -108,14 +119,11 @@ class ChunkRepository:
         if not sections:
             return set()
         # Named, because the pool's row factory is dict_row.
-        sql = (
-            "SELECT DISTINCT unnest(section_path) AS part "
-            "FROM chunks WHERE section_path && %s"
-        )
+        sql = "SELECT DISTINCT unnest(section_path) AS part FROM chunks WHERE section_path && %s"
         params: list = [sections]
         if tickers:
             sql += " AND ticker = ANY(%s)"
-            params.append([t.upper() for t in tickers])   # as search_by_embedding does
+            params.append([t.upper() for t in tickers])  # as search_by_embedding does
         async with cursor() as cur:
             await cur.execute(sql, params)
             found = {row["part"] for row in await cur.fetchall()}
@@ -148,7 +156,9 @@ class ChunkRepository:
     async def list_for_ticker(self, ticker: str) -> list[Chunk]:
         """Every chunk of one ticker, embedded or not."""
         async with cursor() as cur:
-            await cur.execute("SELECT * FROM chunks WHERE ticker = %s ORDER BY id", (ticker.upper(),))
+            await cur.execute(
+                "SELECT * FROM chunks WHERE ticker = %s ORDER BY id", (ticker.upper(),)
+            )
             rows = await cur.fetchall()
         for row in rows:
             if row["embedding"] is not None:
@@ -200,7 +210,7 @@ class ChunkRepository:
             filter_params.append(filters.filed_before)
         if filters.section_path_contains:
             # ANY of the provided strings appears anywhere in section_path
-            where_clauses.append("section_path && %s")   # array overlap operator
+            where_clauses.append("section_path && %s")  # array overlap operator
             filter_params.append(filters.section_path_contains)
 
         where_sql = " AND ".join(where_clauses)
@@ -232,9 +242,13 @@ class ChunkRepository:
             if row["embedding"] is not None:
                 row["embedding"] = row["embedding"].to_list()
             chunk = Chunk.model_validate(row)
-            results.append(RetrievedChunk(
-                chunk=chunk, similarity=similarity, vector_similarity=similarity,
-            ))
+            results.append(
+                RetrievedChunk(
+                    chunk=chunk,
+                    similarity=similarity,
+                    vector_similarity=similarity,
+                )
+            )
         return results
 
     async def search_by_text(
@@ -306,7 +320,7 @@ class ChunkRepository:
         async with cursor() as cur:
             await cur.execute(sql, params)
             rows = await cur.fetchall()
-    
+
         results: list[RetrievedChunk] = []
         for row in rows:
             similarity = row.pop("similarity")

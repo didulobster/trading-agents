@@ -46,18 +46,24 @@ async def run(
     async with build_checkpointer() as checkpointer:
         graph = build_trading_graph(checkpointer, analysts=analysts)
         outcome = await start_or_resume(
-            graph, ticker, thread_id, as_of,
-            max_usd=max_usd, wall_clock_timeout_s=wall_clock_timeout_s,
+            graph,
+            ticker,
+            thread_id,
+            as_of,
+            max_usd=max_usd,
+            wall_clock_timeout_s=wall_clock_timeout_s,
         )
 
     if outcome.status == "refused":
         print(outcome.refusal, file=sys.stderr)
         return None
-    print({
-        "completed": f"Run already completed for {ticker} (thread {thread_id})",
-        "resumed": f"Resumed unfinished run for {ticker} (thread {thread_id})",
-        "started": f"Started new run for {ticker} (thread {thread_id})",
-    }[outcome.status])
+    print(
+        {
+            "completed": f"Run already completed for {ticker} (thread {thread_id})",
+            "resumed": f"Resumed unfinished run for {ticker} (thread {thread_id})",
+            "started": f"Started new run for {ticker} (thread {thread_id})",
+        }[outcome.status]
+    )
     result = outcome.result
 
     fundamentals = result.get("fundamentals_report")
@@ -70,7 +76,9 @@ async def run(
     technical = result.get("technical_report")
     if technical is not None:
         print("\n--- Technical Report ---")
-        print(f"source={technical.data_source} bars={technical.bars_used} as_of={technical.as_of_date}")
+        print(
+            f"source={technical.data_source} bars={technical.bars_used} as_of={technical.as_of_date}"
+        )
         print(technical.indicators.model_dump_json(indent=2))
         print(f"\n{technical.interpretation}")
         if technical.interpretation_flagged_numbers:
@@ -86,10 +94,7 @@ async def run(
             f"truncated_by_cap={digest.truncated_by_cap}"
         )
         for item in digest.items:
-            print(
-                f"[{item.published_date}] {item.relevance:9} ({item.sentiment}) "
-                f"{item.headline}"
-            )
+            print(f"[{item.published_date}] {item.relevance:9} ({item.sentiment}) {item.headline}")
             print(f"    {item.summary}")
         issues = result.get("news_digest_issues") or []
         if issues:
@@ -112,8 +117,10 @@ async def run(
                 f"{sentiment.ticker})"
             )
         if sentiment.article_count == 0:
-            print("(no articles primarily about this company — net_score is "
-                  "an absence of evidence, not neutral evidence)")
+            print(
+                "(no articles primarily about this company — net_score is "
+                "an absence of evidence, not neutral evidence)"
+            )
         print("--- end Sentiment Summary ---\n")
 
     turns = result.get("debate_turns") or []
@@ -167,7 +174,9 @@ async def run(
             for factor in turn.payload.proposes:
                 print(f"    + {factor.factor_id} {factor.text} (trigger: {factor.trigger})")
             for score in turn.payload.scores:
-                print(f"    · {score.factor_id} severity={score.severity} likelihood={score.likelihood}")
+                print(
+                    f"    · {score.factor_id} severity={score.severity} likelihood={score.likelihood}"
+                )
             if turn.guard_flags:
                 print(f"    [flags] {turn.guard_flags}")
         total = sum(t.estimated_cost_usd or 0.0 for t in risk_turns)
@@ -248,7 +257,10 @@ def main() -> None:
     with capture_terminal_log() as run_log, vault_run() as folder:
         result = asyncio.run(
             run(
-                args.ticker, args.thread_id, args.as_of, args.only,
+                args.ticker,
+                args.thread_id,
+                args.as_of,
+                args.only,
                 max_usd=args.max_usd,
                 wall_clock_timeout_s=args.wall_clock_timeout_s,
             )

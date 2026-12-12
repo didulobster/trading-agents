@@ -38,13 +38,15 @@ from app.trading.infrastructure.risk_port import save_risk_transcript
 # actually is: an under-sized global counter. Every term here is derived,
 # never a literal, for the same reason Phase 5's version was: a hardcoded
 # number silently becomes wrong the day MAX_ROUNDS or RISK_MAX_ROUNDS moves.
-_FIXED_NODES = sum(len(chain) for chain in ANALYST_CHAINS.values())  # worst case: all analysts selected
-_FIXED_NODES += 4   # debate_close, risk_close, synthesizer, graceful_abort (Phase 8)
+_FIXED_NODES = sum(
+    len(chain) for chain in ANALYST_CHAINS.values()
+)  # worst case: all analysts selected
+_FIXED_NODES += 4  # debate_close, risk_close, synthesizer, graceful_abort (Phase 8)
 RECURSION_LIMIT = (
-    2 * MAX_ROUNDS            # debate turns (bull/bear alternation)
-    + 3 * RISK_MAX_ROUNDS     # risk turns (three-persona rotation)
+    2 * MAX_ROUNDS  # debate turns (bull/bear alternation)
+    + 3 * RISK_MAX_ROUNDS  # risk turns (three-persona rotation)
     + _FIXED_NODES
-    + 5                       # headroom, matching Phase 5's margin
+    + 5  # headroom, matching Phase 5's margin
 )
 
 # Phase 7 battery measured $2.24 over 5 tickers (~$0.448/run) BEFORE prompt
@@ -210,8 +212,13 @@ async def start_or_resume(
 
 
 def _log_summary(
-    result: dict, thread_id: str, ticker: str, as_of: date,
-    wall_clock_start: float, *, resumed: bool,
+    result: dict,
+    thread_id: str,
+    ticker: str,
+    as_of: date,
+    wall_clock_start: float,
+    *,
+    resumed: bool,
 ) -> None:
     budget = result.get("budget")
     if budget is None:
@@ -280,7 +287,5 @@ def save_vault_artifacts(result: dict, run_log: str) -> list:
         # sentiment report when there is one, and falls back to the memo
         # otherwise (e.g. `--only technical`) so a run never loses its trace.
         # Both land in the same dated folder, so the log is beside either.
-        saved.append(
-            save_decision_memo(memo, provenance=None if has_sentiment else run_log)
-        )
+        saved.append(save_decision_memo(memo, provenance=None if has_sentiment else run_log))
     return saved

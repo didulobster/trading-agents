@@ -12,7 +12,7 @@ import yfinance as yf
 from app.trading.domain.errors import VendorError
 from app.trading.domain.price_point import PricePoint
 
-MIN_BARS_REQUIRED = 210   # 200-day SMA + small buffer for weekends/holidays
+MIN_BARS_REQUIRED = 210  # 200-day SMA + small buffer for weekends/holidays
 
 # Trailing window fetched, ending at `as_of` rather than at "now". 400
 # calendar days covers the 200-bar SMA plus weekends/holidays with margin —
@@ -119,9 +119,7 @@ def _try_yfinance(ticker: str, as_of: date) -> tuple[pd.DataFrame | None, str]:
         # yfinance's `end` is exclusive, and takes a date with no time
         # component ambiguity the way "now" would; +1 day so `as_of` itself
         # is included.
-        df = yf.Ticker(ticker).history(
-            start=start, end=as_of + timedelta(days=1), interval="1d"
-        )
+        df = yf.Ticker(ticker).history(start=start, end=as_of + timedelta(days=1), interval="1d")
         if df is None or df.empty:
             # WARNING, not INFO. Returning None here is never routine: it
             # either falls through to the other vendor or ends the run with
@@ -129,9 +127,7 @@ def _try_yfinance(ticker: str, as_of: date) -> tuple[pd.DataFrame | None, str]:
             # CLI's default level, which is how a FIG run died at 2026-03-01
             # with "No price data for FIG from yfinance or Finnhub" and no
             # record of what either vendor had actually said.
-            logger.warning(
-                "yfinance returned no bars for %s as of %s", ticker, as_of
-            )
+            logger.warning("yfinance returned no bars for %s as of %s", ticker, as_of)
             return None, "yfinance"
         return _bound_to_as_of(df, as_of), "yfinance"
     except Exception:
@@ -140,8 +136,10 @@ def _try_yfinance(ticker: str, as_of: date) -> tuple[pd.DataFrame | None, str]:
         # data" were indistinguishable — and with a fallback chain behind
         # them, a broken primary vendor looked like a normal secondary hit.
         logger.warning(
-            "yfinance failed for %s as of %s — falling through to the next "
-            "vendor", ticker, as_of, exc_info=True,
+            "yfinance failed for %s as of %s — falling through to the next vendor",
+            ticker,
+            as_of,
+            exc_info=True,
         )
         return None, "yfinance"
 
@@ -156,8 +154,9 @@ def _try_finnhub(ticker: str, as_of: date) -> tuple[pd.DataFrame | None, str]:
         # threading as_of through is that a historical probe must never ask
         # a vendor for anything past its stated bound.
         to_ts = int(
-            datetime(as_of.year, as_of.month, as_of.day, 23, 59, 59, tzinfo=timezone.utc)
-            .timestamp()
+            datetime(
+                as_of.year, as_of.month, as_of.day, 23, 59, 59, tzinfo=timezone.utc
+            ).timestamp()
         )
         from_ts = to_ts - _LOOKBACK_DAYS * 24 * 60 * 60
         candles = client.stock_candles(ticker, "D", from_ts, to_ts)
@@ -165,7 +164,9 @@ def _try_finnhub(ticker: str, as_of: date) -> tuple[pd.DataFrame | None, str]:
             logger.warning(
                 "finnhub returned status %r for %s as of %s — same reasoning "
                 "as the yfinance branch above",
-                candles.get("s"), ticker, as_of,
+                candles.get("s"),
+                ticker,
+                as_of,
             )
             return None, "finnhub"
         df = pd.DataFrame(
@@ -181,7 +182,10 @@ def _try_finnhub(ticker: str, as_of: date) -> tuple[pd.DataFrame | None, str]:
         return _bound_to_as_of(df, as_of), "finnhub"
     except Exception:
         logger.warning(
-            "finnhub failed for %s as of %s", ticker, as_of, exc_info=True,
+            "finnhub failed for %s as of %s",
+            ticker,
+            as_of,
+            exc_info=True,
         )
         return None, "finnhub"
 
@@ -191,7 +195,9 @@ def _try_finnhub(ticker: str, as_of: date) -> tuple[pd.DataFrame | None, str]:
 MAX_STALE_DAYS = 5
 
 
-async def get_closes_on(ticker: str, dates: list[date], as_of: date) -> dict[date, PricePoint | None]:
+async def get_closes_on(
+    ticker: str, dates: list[date], as_of: date
+) -> dict[date, PricePoint | None]:
     """The as-printed close on or just before each of `dates`, None where
     there is none (before listing, or a hole in the data). One yfinance call.
 
@@ -207,7 +213,9 @@ async def get_closes_on(ticker: str, dates: list[date], as_of: date) -> dict[dat
     return {d: _close_on(df, splits, d) for d in dates}
 
 
-def _yfinance_closes_and_splits(ticker: str, start: date, as_of: date) -> tuple[pd.DataFrame, pd.Series]:
+def _yfinance_closes_and_splits(
+    ticker: str, start: date, as_of: date
+) -> tuple[pd.DataFrame, pd.Series]:
     """Daily bars with `Close` adjusted for splits only (auto_adjust=False
     still applies splits; it leaves out dividends), and the split history."""
     t = yf.Ticker(ticker)

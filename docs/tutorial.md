@@ -213,11 +213,9 @@ the invalid combination unrepresentable.
 Selection order is deliberately ignored:
 
 ```python
-    selected = (
-        ALL_ANALYSTS
-        if analysts is None
-        else tuple(a for a in ALL_ANALYSTS if a in set(analysts))
-    )
+selected = (
+    ALL_ANALYSTS if analysts is None else tuple(a for a in ALL_ANALYSTS if a in set(analysts))
+)
 ```
 
 `--only news --only technical` and `--only technical --only news` build the identical graph. A
@@ -307,12 +305,12 @@ Layer 2 is a derived global budget — every term computed, no literals:
 ```python
 # app/trading/interface/cli.py
 _FIXED_NODES = sum(len(chain) for chain in ANALYST_CHAINS.values())
-_FIXED_NODES += 4   # debate_close, risk_close, synthesizer, graceful_abort
+_FIXED_NODES += 4  # debate_close, risk_close, synthesizer, graceful_abort
 RECURSION_LIMIT = (
-    2 * MAX_ROUNDS            # debate turns (bull/bear alternation)
-    + 3 * RISK_MAX_ROUNDS     # risk turns (three-persona rotation)
+    2 * MAX_ROUNDS  # debate turns (bull/bear alternation)
+    + 3 * RISK_MAX_ROUNDS  # risk turns (three-persona rotation)
     + _FIXED_NODES
-    + 5                       # headroom
+    + 5  # headroom
 )
 ```
 
@@ -434,10 +432,7 @@ _KEEP_CONTROL = {"\n", "\t", "\r"}
 
 def _strip_invisible(text: str) -> str:
     return "".join(
-        ch
-        for ch in text
-        if ch in _KEEP_CONTROL
-        or unicodedata.category(ch) not in ("Cf", "Cc")
+        ch for ch in text if ch in _KEEP_CONTROL or unicodedata.category(ch) not in ("Cf", "Cc")
     )
 ```
 
@@ -497,9 +492,7 @@ and the port reads the wall clock itself:
 
 ```python
 # app/trading/infrastructure/fundamentals_port.py
-async def get_fundamentals_report(
-    ticker: str, run_id: str | None = None
-) -> FundamentalsReport:
+async def get_fundamentals_report(ticker: str, run_id: str | None = None) -> FundamentalsReport:
     ...
     today = date.today()
     task = f"Today's date is {today.isoformat()}. Run the full research checklist for {ticker}."
@@ -566,7 +559,8 @@ def total_spend(events: list[CostEvent]) -> float:
         if event.event_id in seen:
             logger.warning(
                 "duplicate cost event %s for node %s — resume likely "
-                "re-appended a pending write; counted once", ...
+                "re-appended a pending write; counted once",
+                ...,
             )
             continue
         seen.add(event.event_id)
@@ -578,11 +572,11 @@ There is also a nicely-earned CLI refusal, added after a real incident:
 
 ```python
 # app/trading/interface/cli.py
-            # Live cost of that hole (MSFT, 2026-08-28): a thread whose first
-            # attempt died ~17 hours earlier was resumed with --max-usd 1.40.
-            # The run silently used the checkpointed 1.10, executed the whole
-            # fundamentals stage, then aborted `deadline_exceeded` on the
-            # first guard check after it — $0.4069 spent, no memo.
+# Live cost of that hole (MSFT, 2026-08-28): a thread whose first
+# attempt died ~17 hours earlier was resumed with --max-usd 1.40.
+# The run silently used the checkpointed 1.10, executed the whole
+# fundamentals stage, then aborted `deadline_exceeded` on the
+# first guard check after it — $0.4069 spent, no memo.
 ```
 
 **Review.** Well-built, with one real gap and one documentation mismatch — both in §5.

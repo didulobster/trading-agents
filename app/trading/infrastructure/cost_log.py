@@ -108,9 +108,7 @@ def _cache_read_ratio(events: list[CostEvent]) -> float | None:
     if not debate_stage:
         return None
     read = sum(e.cache_read_input_tokens for e in debate_stage)
-    denom = read + sum(
-        e.input_tokens + e.cache_creation_input_tokens for e in debate_stage
-    )
+    denom = read + sum(e.input_tokens + e.cache_creation_input_tokens for e in debate_stage)
     return round(read / denom, 4) if denom else None
 
 
@@ -154,7 +152,10 @@ def log_run_summary(
             "$%.6f by $%.6f — a node was retried or crashed after an LLM "
             "call committed cost to disk but before TradingState.cost_events "
             "saw it. Reporting the disk total.",
-            run_id, disk_total, state_total, gap,
+            run_id,
+            disk_total,
+            state_total,
+            gap,
         )
     total_usd = max(state_total, disk_total)
     n_events = len(disk_events) if gap > 0 else len(events)

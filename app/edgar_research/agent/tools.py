@@ -222,7 +222,7 @@ TOOLS = [
             "checklist is built from. Event filings (8-K/6-K) are excluded "
             "because they outnumber the periodic ones several times over and "
             "would fill your context without informing the analysis. Pass "
-            "form_types explicitly, e.g. [\"8-K\"], on the rare occasion you "
+            'form_types explicitly, e.g. ["8-K"], on the rare occasion you '
             "need a specific event filing."
         ),
         "input_schema": {
@@ -268,10 +268,20 @@ TOOLS = [
                             "value": {"type": "number"},
                             "label": {"type": "string", "description": "e.g. 'total net sales'"},
                             "fiscal_period": {"type": "string", "description": "e.g. 'FY2024'"},
-                            "source": {"type": "string", "description": "e.g. 'ASML 20-F 2026 §Item 6'"},
+                            "source": {
+                                "type": "string",
+                                "description": "e.g. 'ASML 20-F 2026 §Item 6'",
+                            },
                             "unit": {
                                 "type": "string",
-                                "enum": ["ones", "thousands", "millions", "billions", "percent", "ratio"],
+                                "enum": [
+                                    "ones",
+                                    "thousands",
+                                    "millions",
+                                    "billions",
+                                    "percent",
+                                    "ratio",
+                                ],
                                 "description": (
                                     "The scale this figure is actually reported at in the "
                                     "filing — e.g. a balance-sheet line in thousands and a "
@@ -288,7 +298,7 @@ TOOLS = [
             },
             "required": ["expression", "inputs"],
         },
-    }
+    },
 ]
 
 
@@ -454,9 +464,7 @@ def _strictify(schema: dict) -> dict:
 # format, not the tool's real contract: `form_types` is still optional, and
 # a call that simply omits it must not be rejected as incomplete by our own
 # validator. So validation keeps asking the original question.
-_REQUIRED_BY_NAME = {
-    tool["name"]: list(tool["input_schema"].get("required", [])) for tool in TOOLS
-}
+_REQUIRED_BY_NAME = {tool["name"]: list(tool["input_schema"].get("required", [])) for tool in TOOLS}
 
 for _tool in TOOLS:
     _tool["input_schema"] = _strictify(_tool["input_schema"])
@@ -519,6 +527,7 @@ def _validate_tool_inputs(name: str, inputs: dict) -> str | None:
         f"This tool accepts exactly: {accepted}. "
         f"Re-issue the call with the correct argument names."
     )
+
 
 # ---------------------------------------------------------------------------
 # Dispatch. Each branch prints its call/result so you can watch the agent
@@ -632,7 +641,8 @@ async def _warn_if_server_is_stale(http) -> None:
             "the API server is running %s but this process is %s. Its half of "
             "the pipeline (ask_edgar, extract_metrics, check_corpus) is on "
             "different code. Restart it before trusting this run.",
-            served, COMMIT,
+            served,
+            COMMIT,
         )
 
 
@@ -723,7 +733,9 @@ async def _dispatch(name: str, inputs: dict) -> str:
 
         if name == "check_corpus":
             resp = await _call(
-                "get", "/corpus-status", "/check_corpus",
+                "get",
+                "/corpus-status",
+                "/check_corpus",
                 params={"ticker": inputs["ticker"], **_as_of_bound()},
             )
             if isinstance(resp, str):
@@ -875,13 +887,9 @@ def validate_calculate_inputs(expression: str, inputs: list[dict]) -> str | None
     normalized. A rejected call's value is never recorded as a result, so
     it cannot be reused.
     """
-    literals = {
-        float(m) for m in re.findall(r"\d+\.?\d*(?:[eE][+-]?\d+)?", expression)
-    }
-    declared = {
-        float(i["value"]) for i in inputs if i.get("value") is not None
-    }
- 
+    literals = {float(m) for m in re.findall(r"\d+\.?\d*(?:[eE][+-]?\d+)?", expression)}
+    declared = {float(i["value"]) for i in inputs if i.get("value") is not None}
+
     # 1 — reconstruction fingerprint
     reconstructed = literals & _UNIT_MULTIPLIERS
     if reconstructed:
@@ -891,7 +899,7 @@ def validate_calculate_inputs(expression: str, inputs: list[dict]) -> str | None
             f"single literal in the filing's own units. Retrieve the exact "
             f"value and call calculate again."
         )
- 
+
     # 2 — undeclared literals
     unaccounted = literals - declared - _OPERATION_SCALARS
     if unaccounted:
@@ -903,10 +911,11 @@ def validate_calculate_inputs(expression: str, inputs: list[dict]) -> str | None
             f"a figure declared with unit 'billions' goes in as that number "
             f"of billions, and calculate converts the units itself."
         )
- 
+
     # 3 — every declared input states a valid unit
     bad_units = [
-        i for i in inputs
+        i
+        for i in inputs
         if i.get("value") is not None
         and float(i["value"]) not in _OPERATION_SCALARS
         and i.get("unit") not in _UNIT_SCALES
@@ -927,7 +936,8 @@ def validate_calculate_inputs(expression: str, inputs: list[dict]) -> str | None
     prior = set(_state().calc_results)
     chained = [i for i in inputs if i.get("value") is not None and _is_prior_result(i, prior)]
     rescaled = [
-        i for i in chained
+        i
+        for i in chained
         if float(i["value"]) in prior and _UNIT_SCALES.get(i.get("unit"), 1.0) != 1.0
     ]
     if rescaled:
@@ -944,17 +954,15 @@ def validate_calculate_inputs(expression: str, inputs: list[dict]) -> str | None
     # retrieval, and its result could then be reused as a passing one.
     corpus = _provenance_corpus()
     unsourced = [
-        i for i in inputs
+        i
+        for i in inputs
         if i.get("value") is not None
         and float(i["value"]) not in _OPERATION_SCALARS
         and float(i["value"]) not in chained_values
         and not _appears_in_output(float(i["value"]), corpus)
     ]
     if unsourced:
-        detail = "; ".join(
-            f"{i['value']} ({i.get('label', 'unlabelled')})"
-            for i in unsourced
-        )
+        detail = "; ".join(f"{i['value']} ({i.get('label', 'unlabelled')})" for i in unsourced)
         return (
             f"Rejected: no tool returned these figures during this run: "
             f"{detail}. You cited a source for them, but the value never "
@@ -999,6 +1007,7 @@ def validate_calculate_inputs(expression: str, inputs: list[dict]) -> str | None
 
     return None
 
+
 # ---------------------------------------------------------------------------
 # Run-scoped store of everything the tools have returned.
 #
@@ -1012,6 +1021,7 @@ def validate_calculate_inputs(expression: str, inputs: list[dict]) -> str | None
 # (called by `run_agent` at the start of every run) gives the current task a
 # fresh one.
 # ---------------------------------------------------------------------------
+
 
 @dataclass
 class _RunState:
@@ -1127,14 +1137,17 @@ def tool_usage_by_model(
         entries.append((model, usage))
     return entries
 
+
 def record_log_line(text: str) -> None:
     """Append a line to the run's session log — the full terminal trace
     (tool calls, tool results, agent commentary, turn markers) saved
     beside the report for post-run auditing."""
     _state().session_log.append(text)
 
+
 def get_session_log() -> str:
     return "\n".join(_state().session_log)
+
 
 def record_calc_result(value: str | float) -> None:
     try:
@@ -1142,11 +1155,14 @@ def record_calc_result(value: str | float) -> None:
     except (TypeError, ValueError):
         pass
 
+
 def get_calc_results() -> list[float]:
     return list(_state().calc_results)
 
+
 def get_calc_steps() -> list[float]:
     return list(_state().calc_steps)
+
 
 def record_rejected_calc(expression: str, inputs: list[dict], reason: str) -> None:
     """Record a calculate() call the guard rejected. Also evaluates the raw
@@ -1160,11 +1176,14 @@ def record_rejected_calc(expression: str, inputs: list[dict], reason: str) -> No
         value = float(attempted)
     except (TypeError, ValueError):
         value = None
-    _state().rejected_calc_attempts.append({
-        "expression": expression,
-        "reason": reason,
-        "attempted_result": value,
-    })
+    _state().rejected_calc_attempts.append(
+        {
+            "expression": expression,
+            "reason": reason,
+            "attempted_result": value,
+        }
+    )
+
 
 def get_unretried_rejected_calcs() -> list[dict]:
     """Rejected calculate() attempts whose would-be result was never
@@ -1176,29 +1195,35 @@ def get_unretried_rejected_calcs() -> list[dict]:
         v = att["attempted_result"]
         if v is None or round(v, 2) in retried:
             continue
-        out.append({
-            "value": v,
-            "reason": att["reason"],
-            "expression": att["expression"],
-        })
+        out.append(
+            {
+                "value": v,
+                "reason": att["reason"],
+                "expression": att["expression"],
+            }
+        )
     return out
+
 
 def get_provenance_corpus() -> str:
     return "\n".join(_state().retrieved_text)
+
 
 def record_tool_output(text: str) -> None:
     """Record a tool result so its figures count as retrieved."""
     if text:
         _state().retrieved_text.append(text)
- 
- 
+
+
 def _provenance_corpus() -> str:
     return "\n".join(_state().retrieved_text)
+
 
 # ---------------------------------------------------------------------------
 # Number matching — a tool returns "€11,384.0 million"; calculate gets 11384.0
 # ---------------------------------------------------------------------------
- 
+
+
 def _appears_in_output(value: float, corpus: str) -> bool:
     """Token-anchored (app/edgar_research/application/number_matching.py). This was a
     substring search, so a declared input counted as "retrieved" whenever its
@@ -1248,8 +1273,7 @@ def _year_near_any_occurrence(value: float, year: str, outputs: list[str]) -> bo
     """
     for text in outputs:
         for start, end in _occurrence_spans(value, text):
-            window = text[max(0, start - _PROXIMITY_WINDOW): end + _PROXIMITY_WINDOW]
+            window = text[max(0, start - _PROXIMITY_WINDOW) : end + _PROXIMITY_WINDOW]
             if year in window:
                 return True
     return False
-

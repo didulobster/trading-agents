@@ -41,26 +41,18 @@ class ModelRole:
 # Order is the order a run uses them, which is also the order the table
 # prints in.
 ROLES: tuple[ModelRole, ...] = (
-    ModelRole("agent", DEFAULT_MODEL_ENV,
-              "research agent loop, and the fundamentals node that runs it"),
-    ModelRole("answer", "LLM_ANSWER_MODEL",
-              "answer generation behind POST /ask"),
-    ModelRole("decomposer", "LLM_DECOMPOSER_MODEL",
-              "query decomposition"),
-    ModelRole("extraction", "LLM_EXTRACTION_MODEL",
-              "financial-metric extraction"),
-    ModelRole("news_digest", "TRADING_NEWS_DIGEST_MODEL",
-              "news digest"),
-    ModelRole("technical", "TRADING_TECHNICAL_MODEL",
-              "technical-indicator interpretation"),
-    ModelRole("debate", "TRADING_DEBATE_MODEL",
-              "bull/bear debate turns"),
-    ModelRole("risk_panel", "TRADING_RISK_MODEL",
-              "risk panel personas"),
-    ModelRole("research_manager", "TRADING_RESEARCH_MANAGER_MODEL",
-              "research manager synthesis"),
-    ModelRole("risk_judge", "TRADING_RISK_JUDGE_MODEL",
-              "risk judge, final verdict"),
+    ModelRole(
+        "agent", DEFAULT_MODEL_ENV, "research agent loop, and the fundamentals node that runs it"
+    ),
+    ModelRole("answer", "LLM_ANSWER_MODEL", "answer generation behind POST /ask"),
+    ModelRole("decomposer", "LLM_DECOMPOSER_MODEL", "query decomposition"),
+    ModelRole("extraction", "LLM_EXTRACTION_MODEL", "financial-metric extraction"),
+    ModelRole("news_digest", "TRADING_NEWS_DIGEST_MODEL", "news digest"),
+    ModelRole("technical", "TRADING_TECHNICAL_MODEL", "technical-indicator interpretation"),
+    ModelRole("debate", "TRADING_DEBATE_MODEL", "bull/bear debate turns"),
+    ModelRole("risk_panel", "TRADING_RISK_MODEL", "risk panel personas"),
+    ModelRole("research_manager", "TRADING_RESEARCH_MANAGER_MODEL", "research manager synthesis"),
+    ModelRole("risk_judge", "TRADING_RISK_JUDGE_MODEL", "risk judge, final verdict"),
 )
 
 _BY_KEY = {role.key: role for role in ROLES}
@@ -127,14 +119,16 @@ def describe() -> str:
     rows = []
     for role in ROLES:
         model = model_for(role.key)
-        rows.append((
-            role.key,
-            role.env,
-            model,
-            resolve_provider(model).name,
-            "yes" if model in MODEL_PRICING else "NO",
-            "" if os.getenv(role.env) else f"(default: {DEFAULT_MODEL_ENV})",
-        ))
+        rows.append(
+            (
+                role.key,
+                role.env,
+                model,
+                resolve_provider(model).name,
+                "yes" if model in MODEL_PRICING else "NO",
+                "" if os.getenv(role.env) else f"(default: {DEFAULT_MODEL_ENV})",
+            )
+        )
 
     widths = [max(len(r[i]) for r in rows) for i in range(5)]
     header = ("role", "env var", "model", "provider", "priced")

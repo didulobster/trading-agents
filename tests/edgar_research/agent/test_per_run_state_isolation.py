@@ -42,7 +42,7 @@ async def _one_run(n: int, step: asyncio.Event, go_on: asyncio.Event) -> dict:
     tools._state().ask_edgar_calls += n
     tools._record_delegated_usage(_Resp(TokenUsage(input_tokens=100 * n)))
     step.set()
-    await asyncio.wait_for(go_on.wait(), _TIMEOUT)   # the other run resets and records in between
+    await asyncio.wait_for(go_on.wait(), _TIMEOUT)  # the other run resets and records in between
     return {
         "corpus": tools.get_provenance_corpus(),
         "calcs": tools.get_calc_results(),
@@ -58,8 +58,8 @@ async def test_two_overlapping_runs_keep_separate_tool_state():
     try:
         await asyncio.wait_for(first_ready.wait(), _TIMEOUT)
         second = asyncio.create_task(_one_run(2, second_ready, asyncio.Event()))
-        await asyncio.wait_for(second_ready.wait(), _TIMEOUT)   # run 2 has reset and recorded
-        a = await asyncio.wait_for(first, _TIMEOUT)             # run 1 now reads
+        await asyncio.wait_for(second_ready.wait(), _TIMEOUT)  # run 2 has reset and recorded
+        a = await asyncio.wait_for(first, _TIMEOUT)  # run 1 now reads
         second.cancel()
     finally:
         first.cancel()

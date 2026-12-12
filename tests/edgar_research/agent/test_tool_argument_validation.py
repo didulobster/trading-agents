@@ -23,6 +23,7 @@ from app.edgar_research.agent.tools import (
 # The validator — recovery
 # ---------------------------------------------------------------------------
 
+
 def test_the_call_that_killed_the_run_is_now_a_message():
     problem = _validate_tool_inputs(
         "check_latest_filings", {"tickers": ["MSFT"], "form_types": ["8-K"]}
@@ -52,9 +53,10 @@ def test_an_omitted_optional_argument_is_not_an_error():
     `form_types` is still genuinely optional and our own validator must not
     start rejecting calls that leave it out."""
     assert _validate_tool_inputs("check_latest_filings", {"ticker": "MSFT"}) is None
-    assert _validate_tool_inputs(
-        "check_latest_filings", {"ticker": "MSFT", "form_types": None}
-    ) is None
+    assert (
+        _validate_tool_inputs("check_latest_filings", {"ticker": "MSFT", "form_types": None})
+        is None
+    )
 
 
 def test_a_genuinely_missing_required_argument_is_still_caught():
@@ -96,6 +98,7 @@ async def test_a_rejected_call_records_nothing_into_the_provenance_corpus(monkey
 # ---------------------------------------------------------------------------
 # strict — prevention
 # ---------------------------------------------------------------------------
+
 
 def test_every_tool_is_strict_and_strict_compatible():
     """`strict: true` on a schema that is not strict-compatible is a 400 on

@@ -29,11 +29,13 @@ class ListedSecurityRepository:
                 row = await cur.fetchone()
                 await conn.commit()
 
-        return security.model_copy(update={
-            "id": row["id"],
-            "created_at": row["created_at"],
-            "updated_at": row["updated_at"],
-        })
+        return security.model_copy(
+            update={
+                "id": row["id"],
+                "created_at": row["created_at"],
+                "updated_at": row["updated_at"],
+            }
+        )
 
     async def get_by_cik(self, cik: str) -> ListedSecurity | None:
         async with cursor() as cur:
@@ -43,6 +45,7 @@ class ListedSecurityRepository:
             )
             row = await cur.fetchone()
         return ListedSecurity.model_validate(row) if row else None
+
     async def get_by_id(self, security_id: int) -> ListedSecurity | None:
         async with cursor() as cur:
             await cur.execute(

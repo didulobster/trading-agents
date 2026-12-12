@@ -98,6 +98,7 @@ def test_raises_vendor_error_when_both_vendors_return_insufficient_bars(monkeypa
 # Incomplete bars — regression from a live MSFT run (2026-08-23)
 # ---------------------------------------------------------------------------
 
+
 def _df_with_nan_close_at(rows: int, pos: int) -> pd.DataFrame:
     df = _fake_df(rows)
     df.iloc[pos, df.columns.get_loc("Close")] = float("nan")
@@ -183,6 +184,7 @@ def test_macd_survives_once_the_bad_bar_is_gone():
 # as_of bounding — Gate C, trading-agent-known-gaps.md item 16
 # ---------------------------------------------------------------------------
 
+
 def test_bars_after_as_of_are_dropped_even_if_a_vendor_returns_them():
     """_bound_to_as_of runs inside the (unmocked, real) vendor helpers — this
     exercises that filter directly rather than through the network."""
@@ -214,6 +216,7 @@ def test_get_price_history_raises_if_a_vendor_leaks_a_future_bar(monkeypatch):
 # ---------------------------------------------------------------------------
 # A failed fetch and an empty one are different things
 # ---------------------------------------------------------------------------
+
 
 def test_a_vendor_exception_is_logged_not_swallowed(monkeypatch, caplog):
     """Both helpers caught bare Exception and returned None with no log, so a

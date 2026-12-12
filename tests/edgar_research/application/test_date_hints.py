@@ -46,7 +46,9 @@ def test_a_hint_cannot_push_filed_before_past_the_runs_as_of_bound():
 
 
 def test_a_hint_cannot_loosen_an_earlier_filed_after():
-    got = narrow_by_date_hints("anything after January 5, 2026", ChunkSearchFilters(filed_after=date(2026, 3, 1)))
+    got = narrow_by_date_hints(
+        "anything after January 5, 2026", ChunkSearchFilters(filed_after=date(2026, 3, 1))
+    )
     assert got.filed_after == date(2026, 3, 1)
 
 

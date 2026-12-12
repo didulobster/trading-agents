@@ -23,11 +23,11 @@ def _page(*rows):
 
 
 RECENT = _page(
-    ("after", "4", "2026-12-13"),       # filed the day after as_of
+    ("after", "4", "2026-12-13"),  # filed the day after as_of
     ("on-as-of", "4", "2026-12-12"),
     ("quarterly", "10-Q", "2026-10-28"),
     ("amended", "4/A", "2026-06-01"),
-    ("first-day", "4", "2025-12-12"),   # traded months earlier, filed late
+    ("first-day", "4", "2025-12-12"),  # traded months earlier, filed late
     ("too-old", "4", "2025-12-11"),
 )
 OLDER = _page(

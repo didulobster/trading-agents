@@ -18,15 +18,27 @@ from app.trading.domain.validation import BatteryManifest, RunRecord
 
 def _manifest(*tickers: str) -> BatteryManifest:
     m = BatteryManifest(
-        battery_id="p9-20260826", as_of_date=date(2026, 8, 26), git_sha="abc",
-        git_dirty=False, model_ids={}, package_versions={},
-        max_usd=1.40, wall_clock_timeout_s=1800.0,
+        battery_id="p9-20260826",
+        as_of_date=date(2026, 8, 26),
+        git_sha="abc",
+        git_dirty=False,
+        model_ids={},
+        package_versions={},
+        max_usd=1.40,
+        wall_clock_timeout_s=1800.0,
     )
     for t in tickers:
-        m.runs.append(RunRecord(
-            ticker=t, thread_id=f"trading-{t}-p9", as_of_date=date(2026, 8, 26),
-            started_at="x", exit_status="ok", verdict="hold", total_usd=0.8,
-        ))
+        m.runs.append(
+            RunRecord(
+                ticker=t,
+                thread_id=f"trading-{t}-p9",
+                as_of_date=date(2026, 8, 26),
+                started_at="x",
+                exit_status="ok",
+                verdict="hold",
+                total_usd=0.8,
+            )
+        )
     return m
 
 
@@ -76,6 +88,7 @@ def test_the_real_manifest_on_disk_is_intact(tmp_path):
     """Guards the reconstruction itself: the battery's manifest should hold
     every ticker that was run, not just the last one."""
     from pathlib import Path
+
     p = Path("docs/validation/p9-20260826/manifest-a2.json")
     if not p.exists():
         pytest.skip("battery manifest not present in this checkout")
@@ -91,6 +104,7 @@ def test_the_real_manifest_on_disk_is_intact(tmp_path):
 # `trading-<T>-p9-20260828-ds` plus an existing MSFT run still called
 # `deepseek-v4-verify-3`.
 # ---------------------------------------------------------------------------
+
 
 def test_overrides_parse_into_a_ticker_to_thread_mapping():
     pairs = ["MSFT=deepseek-v4-verify-3", "ACN=some-other-thread"]

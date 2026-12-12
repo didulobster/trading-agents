@@ -99,7 +99,7 @@ SYNTHESIS_BUDGET_USD = 0.30
 for _model in (RESEARCH_MANAGER_MODEL, RISK_JUDGE_MODEL):
     warn_if_unpriced(_model, "synthesis", SYNTHESIS_BUDGET_USD)
 
-_CRASH_AT = os.getenv("SYNTHESIS_CRASH_AT")   # "research" | "risk_judge" | None
+_CRASH_AT = os.getenv("SYNTHESIS_CRASH_AT")  # "research" | "risk_judge" | None
 
 
 def _maybe_crash(when: str) -> None:
@@ -249,6 +249,7 @@ Call `submit_risk_judgment` exactly once. Say nothing else."""
 # Evidence packs
 # ---------------------------------------------------------------------------
 
+
 def build_research_pack(state) -> str:
     """Reports + debate transcript ONLY — the Research Manager never sees
     the risk ledger, by design (it synthesizes the debate; risk review is a
@@ -266,9 +267,10 @@ def _render_ledger(ledger: list[RiskLedgerEntry]) -> str:
         return "RISK LEDGER: none — no risk panel ran."
     lines = ["RISK LEDGER (cite factor ids exactly as shown, e.g. [RF1A2B]):"]
     for e in ledger:
-        scores = ", ".join(
-            f"{p}=severity{sev}/likelihood{lik}" for p, (sev, lik) in e.scores.items()
-        ) or "no scores yet"
+        scores = (
+            ", ".join(f"{p}=severity{sev}/likelihood{lik}" for p, (sev, lik) in e.scores.items())
+            or "no scores yet"
+        )
         quote = f' "{e.evidence_quote}"' if e.evidence_quote else ""
         lines.append(
             f"[{e.factor_id}] {e.text} (trigger: {e.trigger}; horizon: {e.horizon}; "
@@ -372,6 +374,7 @@ def _render_evidence(
 # promised a probability the number never was. See `EvidenceQuality`.
 # ---------------------------------------------------------------------------
 
+
 def compute_evidence_quality(
     state, ledger: list[RiskLedgerEntry], debate_turns: list[DebateTurn]
 ) -> EvidenceQuality:
@@ -401,8 +404,7 @@ def compute_evidence_quality(
     # flags by kind (so a dropped rebut stops being described as a fabricated
     # figure) must not quietly RAISE this score by losing the ones that moved.
     flags = sum(
-        len(t.guard_flags) + len(t.unresolved_flags) + len(t.direction_flags)
-        for t in debate_turns
+        len(t.guard_flags) + len(t.unresolved_flags) + len(t.direction_flags) for t in debate_turns
     ) + sum(len(t.guard_flags) for t in risk_turns)
     score = 0.6 * coverage + 0.3 * (1 - mean_spread) + 0.1 * max(0.0, 1 - flags / 10)
     return EvidenceQuality(
@@ -445,6 +447,7 @@ def verdict_agreement(verdicts: list[str]) -> float | None:
 # ---------------------------------------------------------------------------
 # Numeric guard
 # ---------------------------------------------------------------------------
+
 
 def _grounded_corpus(state) -> str:
     """The analyst reports, and NOTHING the debate or the risk panel wrote.
@@ -507,6 +510,7 @@ def _numeric_guard(block_text: str, other_text: str, corpus: str) -> tuple[list[
 # figure lands inside somebody's band).
 # ---------------------------------------------------------------------------
 
+
 @dataclass
 class MemoVerification:
     passed: bool
@@ -558,10 +562,16 @@ def verify_decision_memo(
     grounded = _grounded_corpus(state)
     derived = _derived_corpus(state, ledger, debate_turns)
     load_bearing = "\n".join([memo.research_thesis, memo.risk_debate_summary, memo.reasoning])
-    all_narrative = "\n".join([
-        memo.bull_case, memo.bear_case, memo.research_thesis,
-        memo.risk_debate_summary, memo.reasoning, *memo.watch_items,
-    ])
+    all_narrative = "\n".join(
+        [
+            memo.bull_case,
+            memo.bear_case,
+            memo.research_thesis,
+            memo.risk_debate_summary,
+            memo.reasoning,
+            *memo.watch_items,
+        ]
+    )
 
     # Two passes over the SAME text against DIFFERENT corpora, and the
     # difference between them is the finding.
@@ -595,6 +605,7 @@ def verify_decision_memo(
 # The call — shared machinery for both roles
 # ---------------------------------------------------------------------------
 
+
 def _submit_tool(name: str, description: str, payload_cls) -> dict:
     return {
         "name": name,
@@ -606,21 +617,27 @@ def _submit_tool(name: str, description: str, payload_cls) -> dict:
 
 def _research_manager_tool() -> dict:
     return _submit_tool(
-        "submit_research_synthesis", "Submit the debate synthesis. Call exactly once.",
+        "submit_research_synthesis",
+        "Submit the debate synthesis. Call exactly once.",
         ResearchManagerPayload,
     )
 
 
 def _risk_judge_tool() -> dict:
     return _submit_tool(
-        "submit_risk_judgment", "Submit the final risk judgment. Call exactly once.",
+        "submit_risk_judgment",
+        "Submit the final risk judgment. Call exactly once.",
         RiskJudgePayload,
     )
 
 
 async def _call_model(
-    client: LLMClient, model: str, tool: dict, system_blocks: list[dict],
-    messages: list[dict], temperature: float | None,
+    client: LLMClient,
+    model: str,
+    tool: dict,
+    system_blocks: list[dict],
+    messages: list[dict],
+    temperature: float | None,
 ):
     return await create_with_temperature_fallback(
         client,
@@ -635,8 +652,13 @@ async def _call_model(
 
 
 async def _call_with_schema_retry(
-    client: LLMClient, model: str, tool: dict, payload_cls,
-    system_blocks: list[dict], messages: list[dict], usage: UsageSummary,
+    client: LLMClient,
+    model: str,
+    tool: dict,
+    payload_cls,
+    system_blocks: list[dict],
+    messages: list[dict],
+    usage: UsageSummary,
     temperature: float | None,
 ):
     return await call_with_schema_retry(
@@ -650,8 +672,18 @@ async def _call_with_schema_retry(
 
 
 async def _resolve_with_retry(
-    client, model, tool, payload_cls, system_blocks, messages, usage, temperature,
-    texts_fn, claims, ledger_by_id, label: str,
+    client,
+    model,
+    tool,
+    payload_cls,
+    system_blocks,
+    messages,
+    usage,
+    temperature,
+    texts_fn,
+    claims,
+    ledger_by_id,
+    label: str,
 ):
     """Runs the schema-retry call, then checks references; on an
     unresolved id, retries ONCE more with the bad id named back to the
@@ -685,8 +717,10 @@ async def _resolve_with_retry(
 
 def _assert_within_budget(ticker: str, total_cost: float) -> None:
     assert_within_budget(
-        total_cost, SYNTHESIS_BUDGET_USD,
-        what="synthesis", context=f" for {ticker}",
+        total_cost,
+        SYNTHESIS_BUDGET_USD,
+        what="synthesis",
+        context=f" for {ticker}",
         budget="combined Research Manager + Risk Judge budget",
         check="the model routing and evidence pack size",
     )
@@ -695,6 +729,7 @@ def _assert_within_budget(ticker: str, total_cost: float) -> None:
 # ---------------------------------------------------------------------------
 # Research Manager
 # ---------------------------------------------------------------------------
+
 
 async def run_research_manager(
     state,
@@ -726,10 +761,18 @@ async def run_research_manager(
     usage = UsageSummary()
 
     payload = await _resolve_with_retry(
-        client, RESEARCH_MANAGER_MODEL, _research_manager_tool(), ResearchManagerPayload,
-        system_blocks, messages, usage, temperature,
+        client,
+        RESEARCH_MANAGER_MODEL,
+        _research_manager_tool(),
+        ResearchManagerPayload,
+        system_blocks,
+        messages,
+        usage,
+        temperature,
         texts_fn=lambda p: [p.bull_case, p.bear_case, p.thesis],
-        claims=claims, ledger_by_id={}, label="research_manager",
+        claims=claims,
+        ledger_by_id={},
+        label="research_manager",
     )
 
     # log_cost runs BEFORE the fabrication guard below, not after: usage is
@@ -739,10 +782,16 @@ async def run_research_manager(
     # cost-log.jsonl — see trading-agent-known-gaps.md (FIG, 2026-08-26).
     event_id = new_event_id("research_manager")
     cost = log_cost(
-        ticker, "trading-research-manager", usage,
-        model=RESEARCH_MANAGER_MODEL, run_id=state.get("run_id"), event_id=event_id,
+        ticker,
+        "trading-research-manager",
+        usage,
+        model=RESEARCH_MANAGER_MODEL,
+        run_id=state.get("run_id"),
+        event_id=event_id,
     )
-    cost_event = record_cost_event(event_id, "research_manager", usage, RESEARCH_MANAGER_MODEL, cost)
+    cost_event = record_cost_event(
+        event_id, "research_manager", usage, RESEARCH_MANAGER_MODEL, cost
+    )
 
     debate_turns: list[DebateTurn] = state.get("debate_turns") or []
     corpus = _numeric_corpus(state, [], debate_turns)
@@ -767,6 +816,7 @@ async def run_research_manager(
 # ---------------------------------------------------------------------------
 # Risk Judge
 # ---------------------------------------------------------------------------
+
 
 async def run_risk_judge(
     state,
@@ -797,10 +847,18 @@ async def run_risk_judge(
     usage = UsageSummary()
 
     payload = await _resolve_with_retry(
-        client, RISK_JUDGE_MODEL, _risk_judge_tool(), RiskJudgePayload,
-        system_blocks, messages, usage, temperature,
+        client,
+        RISK_JUDGE_MODEL,
+        _risk_judge_tool(),
+        RiskJudgePayload,
+        system_blocks,
+        messages,
+        usage,
+        temperature,
         texts_fn=lambda p: [p.risk_narrative, p.reasoning, *p.watch_items],
-        claims=claims, ledger_by_id=ledger_by_id, label="risk_judge",
+        claims=claims,
+        ledger_by_id=ledger_by_id,
+        label="risk_judge",
     )
 
     # See the identical comment in run_research_manager: log the cost before
@@ -808,8 +866,12 @@ async def run_risk_judge(
     # blocked call still spent real tokens.
     event_id = new_event_id("risk_judge")
     cost = log_cost(
-        ticker, "trading-risk-judge", usage,
-        model=RISK_JUDGE_MODEL, run_id=state.get("run_id"), event_id=event_id,
+        ticker,
+        "trading-risk-judge",
+        usage,
+        model=RISK_JUDGE_MODEL,
+        run_id=state.get("run_id"),
+        event_id=event_id,
     )
     cost_event = record_cost_event(event_id, "risk_judge", usage, RISK_JUDGE_MODEL, cost)
 
@@ -834,6 +896,7 @@ async def run_risk_judge(
 # ---------------------------------------------------------------------------
 # Orchestration — both calls, in sequence, assembled into one DecisionMemo
 # ---------------------------------------------------------------------------
+
 
 async def run_synthesis(
     state,
@@ -864,8 +927,12 @@ async def run_synthesis(
     )
     try:
         risk_judgment, risk_cost, risk_gaps, risk_cost_event = await run_risk_judge(
-            state, ledger=ledger, claims=claims, research=research,
-            client=client, temperature=risk_temperature,
+            state,
+            ledger=ledger,
+            claims=claims,
+            research=research,
+            client=client,
+            temperature=risk_temperature,
         )
     except (SynthesisFabricationError, SynthesisReferenceError) as exc:
         # The Research Manager's call already succeeded and its cost is
@@ -900,7 +967,8 @@ async def run_synthesis(
         + _render_evidence([research.bull_case, research.bear_case, research.thesis], claims, {})
         + _render_evidence(
             [risk_judgment.risk_narrative, risk_judgment.reasoning, *risk_judgment.watch_items],
-            claims, ledger_by_id,
+            claims,
+            ledger_by_id,
         )
     )
 

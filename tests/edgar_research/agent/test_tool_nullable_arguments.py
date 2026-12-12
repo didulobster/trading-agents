@@ -70,6 +70,7 @@ async def test_ingest_ticker_passes_explicit_arguments_through(posted):
 # /extract honours the window the tool offers
 # ---------------------------------------------------------------------------
 
+
 @pytest.fixture
 def extract_client(monkeypatch):
     """Everything behind /extract that would touch OpenAI or Postgres is
@@ -86,8 +87,12 @@ def extract_client(monkeypatch):
 
         async def extract(self, chunks, ticker, period, filing_type, filed_date):
             return FinancialMetrics(
-                revenue=None, gross_margin_pct=None, gaap_net_income=None,
-                free_cash_flow=None, sbc_pct_of_revenue=None, net_dollar_retention=None,
+                revenue=None,
+                gross_margin_pct=None,
+                gaap_net_income=None,
+                free_cash_flow=None,
+                sbc_pct_of_revenue=None,
+                net_dollar_retention=None,
                 extraction_confidence="not_disclosed",
             )
 
@@ -110,10 +115,16 @@ def extract_client(monkeypatch):
 
 
 def _extract(client, **extra):
-    return client.post("/extract", json={
-        "ticker": "ACN", "fiscal_period": "FY2025", "filing_type": "10-K",
-        "filed_date": "2025-10-10", **extra,
-    })
+    return client.post(
+        "/extract",
+        json={
+            "ticker": "ACN",
+            "fiscal_period": "FY2025",
+            "filing_type": "10-K",
+            "filed_date": "2025-10-10",
+            **extra,
+        },
+    )
 
 
 def test_extract_defaults_to_thirty_days_either_side(extract_client):

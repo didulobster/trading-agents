@@ -30,7 +30,10 @@ async def test_fundamentals_logs_one_tool_event_per_model_at_its_own_rate(monkey
 
     async def fake_memo(ticker, as_of, **_):
         return FundamentalsMemo(
-            text="# memo", model="gpt-5.6-luna", usage=UsageSummary(), provenance="",
+            text="# memo",
+            model="gpt-5.6-luna",
+            usage=UsageSummary(),
+            provenance="",
             tool_usage=[
                 ("deepseek-v4-flash", TokenUsage(input_tokens=115_681, output_tokens=11_750)),
                 ("gpt-5.6-luna", TokenUsage(input_tokens=2_000, output_tokens=300)),
@@ -62,15 +65,27 @@ def test_a_report_with_the_old_single_tool_event_keeps_its_spend():
     `tool_cost_event`. Ignored as an unknown field, a resumed run would lose
     that spend from its ledger."""
     event = CostEvent(
-        event_id="fundamentals-tools:x", node="fundamentals-tools", model="m",
-        input_tokens=1, output_tokens=1, cache_creation_input_tokens=0,
-        cache_read_input_tokens=0, usd=0.25,
+        event_id="fundamentals-tools:x",
+        node="fundamentals-tools",
+        model="m",
+        input_tokens=1,
+        output_tokens=1,
+        cache_creation_input_tokens=0,
+        cache_read_input_tokens=0,
+        usd=0.25,
     )
-    report = FundamentalsReport.model_validate({
-        "ticker": "ACN", "summary": "s", "input_tokens": 0, "cache_write_tokens": 0,
-        "cache_read_tokens": 0, "output_tokens": 0, "generated_at": "2026-09-11",
-        "tool_cost_event": event.model_dump(),
-    })
+    report = FundamentalsReport.model_validate(
+        {
+            "ticker": "ACN",
+            "summary": "s",
+            "input_tokens": 0,
+            "cache_write_tokens": 0,
+            "cache_read_tokens": 0,
+            "output_tokens": 0,
+            "generated_at": "2026-09-11",
+            "tool_cost_event": event.model_dump(),
+        }
+    )
     assert report.tool_cost_events == [event]
 
 
@@ -83,26 +98,37 @@ def anyio_backend():
 # The property that actually broke: the run-level guard has to SEE it.
 # ---------------------------------------------------------------------------
 
+
 def test_delegated_spend_counts_against_the_run_budget():
     """AVGO's real cost was ~$1.41 against a $1.10 cap and the guard never
     fired, because the delegated share never entered `cost_events`. With
     both events in the ledger, `total_spend` reflects the real number."""
     own = CostEvent(
-        event_id="fundamentals:aaa", node="fundamentals", model="m",
-        input_tokens=918, output_tokens=22063, cache_creation_input_tokens=94795,
-        cache_read_input_tokens=1408914, usd=0.3706,
+        event_id="fundamentals:aaa",
+        node="fundamentals",
+        model="m",
+        input_tokens=918,
+        output_tokens=22063,
+        cache_creation_input_tokens=94795,
+        cache_read_input_tokens=1408914,
+        usd=0.3706,
     )
     delegated = CostEvent(
-        event_id="fundamentals-tools:bbb", node="fundamentals-tools", model="m",
-        input_tokens=206320, output_tokens=20000, cache_creation_input_tokens=0,
-        cache_read_input_tokens=0, usd=0.3759,
+        event_id="fundamentals-tools:bbb",
+        node="fundamentals-tools",
+        model="m",
+        input_tokens=206320,
+        output_tokens=20000,
+        cache_creation_input_tokens=0,
+        cache_read_input_tokens=0,
+        usd=0.3759,
     )
 
     assert total_spend([own]) == pytest.approx(0.3706)
     assert total_spend([own, delegated]) == pytest.approx(0.7465)
 
     budget = RunBudget(max_usd=0.60, deadline_utc="2030-01-01T00:00:00Z")
-    assert total_spend([own]) < budget.max_usd          # the old blind spot
+    assert total_spend([own]) < budget.max_usd  # the old blind spot
     assert total_spend([own, delegated]) > budget.max_usd  # now visible
 
 
@@ -115,6 +141,7 @@ def test_delegated_spend_counts_against_the_run_budget():
 # reports zeros. These pin the non-zero case.
 # ---------------------------------------------------------------------------
 
+
 class _Usage:
     def __init__(self, **kw):
         for k, v in kw.items():
@@ -123,8 +150,12 @@ class _Usage:
 
 def test_reads_a_real_anthropic_usage_object():
     usage = TokenUsage.from_response(
-        _Usage(input_tokens=5158, output_tokens=487,
-               cache_creation_input_tokens=0, cache_read_input_tokens=0)
+        _Usage(
+            input_tokens=5158,
+            output_tokens=487,
+            cache_creation_input_tokens=0,
+            cache_read_input_tokens=0,
+        )
     )
     assert usage.input_tokens == 5158
     assert usage.output_tokens == 487
@@ -143,7 +174,11 @@ def test_a_none_valued_token_field_reads_as_zero():
     """The SDK reports None rather than 0 for cache fields on some
     responses; `or 0` in from_response covers it, and this pins that."""
     usage = TokenUsage.from_response(
-        _Usage(input_tokens=10, output_tokens=2,
-               cache_creation_input_tokens=None, cache_read_input_tokens=None)
+        _Usage(
+            input_tokens=10,
+            output_tokens=2,
+            cache_creation_input_tokens=None,
+            cache_read_input_tokens=None,
+        )
     )
     assert usage.cache_write_tokens == 0

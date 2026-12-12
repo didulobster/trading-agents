@@ -97,9 +97,14 @@ async def build_fixed_debate_state(ticker: str, as_of: date, client: AsyncAnthro
     indicators = compute_indicators(df)
     interpretation, flagged, flagged_claims, _ = await interpret_indicators(ticker, indicators)
     technical_report = TechnicalReport(
-        ticker=ticker, as_of_date=df.index[-1].date(), data_source=source,
-        bars_used=len(df), bars_dropped_invalid=dropped, indicators=indicators,
-        interpretation=interpretation, interpretation_flagged_numbers=flagged,
+        ticker=ticker,
+        as_of_date=df.index[-1].date(),
+        data_source=source,
+        bars_used=len(df),
+        bars_dropped_invalid=dropped,
+        indicators=indicators,
+        interpretation=interpretation,
+        interpretation_flagged_numbers=flagged,
         interpretation_flagged_claims=flagged_claims,
     )
     state: dict = {"ticker": ticker, "as_of_date": as_of, "technical_report": technical_report}
@@ -107,12 +112,15 @@ async def build_fixed_debate_state(ticker: str, as_of: date, client: AsyncAnthro
     turns = []
     for i in range(DEBATE_MAX_TURNS):
         side = "bull" if i % 2 == 0 else "bear"
-        turn = await run_debate_turn(state={**state, "debate_turns": turns}, side=side,
-                                      turn_index=i, client=client)
+        turn = await run_debate_turn(
+            state={**state, "debate_turns": turns}, side=side, turn_index=i, client=client
+        )
         turns.append(turn)
     state["debate_turns"] = turns
-    print(f"[fixed input] debate: {len(turns)} turns, "
-          f"terminated by round_cap (fixed for every trial below)")
+    print(
+        f"[fixed input] debate: {len(turns)} turns, "
+        f"terminated by round_cap (fixed for every trial below)"
+    )
     return state
 
 
@@ -125,7 +133,11 @@ def _ledger_scores(ledger) -> dict:
 
 
 async def run_pipeline_once(
-    fixed_state: dict, *, temperature: float | None, client: AsyncAnthropic, label: str,
+    fixed_state: dict,
+    *,
+    temperature: float | None,
+    client: AsyncAnthropic,
+    label: str,
 ) -> dict:
     """Fresh risk panel (from an empty risk_turns) + Research Manager + Risk
     Judge, over the SAME fixed debate. Returns a detail dict carrying every
@@ -136,8 +148,11 @@ async def run_pipeline_once(
     for i in range(RISK_MAX_TURNS):
         persona = PERSONAS[i % len(PERSONAS)]
         turn = await run_risk_turn(
-            {**trial_state, "risk_turns": turns}, persona, i,
-            client=client, temperature=temperature,
+            {**trial_state, "risk_turns": turns},
+            persona,
+            i,
+            client=client,
+            temperature=temperature,
         )
         turns.append(turn)
     trial_state["risk_turns"] = turns
@@ -163,17 +178,29 @@ async def run_pipeline_once(
     risk_gaps, risk_evidence, _ = nodes._risk_caveats(trial_state)
 
     memo = await run_synthesis(
-        trial_state, ledger=ledger,
-        base_gaps=debate_gaps + risk_gaps, base_evidence=debate_evidence + risk_evidence,
-        as_of=trial_state["as_of_date"], client=client,
-        research_temperature=temperature, risk_temperature=temperature,
+        trial_state,
+        ledger=ledger,
+        base_gaps=debate_gaps + risk_gaps,
+        base_evidence=debate_evidence + risk_evidence,
+        as_of=trial_state["as_of_date"],
+        client=client,
+        research_temperature=temperature,
+        risk_temperature=temperature,
     )
 
     contested = sorted(e.factor_id for e in ledger if e.contested)
-    resolved_refs = sorted(set(extract_refs(
-        memo.bull_case, memo.bear_case, memo.research_thesis,
-        memo.risk_debate_summary, memo.reasoning, *memo.watch_items,
-    )))
+    resolved_refs = sorted(
+        set(
+            extract_refs(
+                memo.bull_case,
+                memo.bear_case,
+                memo.research_thesis,
+                memo.risk_debate_summary,
+                memo.reasoning,
+                *memo.watch_items,
+            )
+        )
+    )
     detail = {
         "label": label,
         "temperature": temperature,
@@ -194,14 +221,14 @@ async def run_pipeline_once(
         # trial, not a separately-sampled probe, so it's the real
         # diagnostic for whatever ledger_scores/contested this detail dict
         # reports, not a proxy for it.
-        "turn0_proposes": [
-            (f.factor_id, f.text) for f in turns[0].payload.proposes
-        ],
+        "turn0_proposes": [(f.factor_id, f.text) for f in turns[0].payload.proposes],
         "ledger_factor_text": {e.factor_id: e.text for e in ledger},
     }
-    print(f"[{label}] temperature={temperature} verdict={memo.verdict.value} "
-          f"ledger={len(ledger)} contested={len(contested)} "
-          f"evidence_quality={memo.evidence_quality.score}")
+    print(
+        f"[{label}] temperature={temperature} verdict={memo.verdict.value} "
+        f"ledger={len(ledger)} contested={len(contested)} "
+        f"evidence_quality={memo.evidence_quality.score}"
+    )
     return detail
 
 
@@ -226,8 +253,12 @@ def _aggregate_stats(detail: dict) -> dict:
     scores = detail["ledger_scores"]
     return {
         "contested_count": len(detail["contested"]),
-        "severity_mass": sum(v[0] for persona_scores in scores.values() for v in persona_scores.values()),
-        "likelihood_mass": sum(v[1] for persona_scores in scores.values() for v in persona_scores.values()),
+        "severity_mass": sum(
+            v[0] for persona_scores in scores.values() for v in persona_scores.values()
+        ),
+        "likelihood_mass": sum(
+            v[1] for persona_scores in scores.values() for v in persona_scores.values()
+        ),
     }
 
 
@@ -239,10 +270,12 @@ def _report_aggregate_determinism(results: list[dict]) -> None:
         match = agg_a[key] == agg_b[key]
         print(f"  {key}: {'MATCH' if match else 'MISMATCH'} ({agg_a[key]} vs {agg_b[key]})")
     overall = agg_a == agg_b
-    print(f"  AGGREGATE DETERMINISM: {'PASS' if overall else 'FAIL'} "
-          f"— this is NOT the criterion as specified (that's _report_determinism "
-          f"above); it's the measurement that decides whether a computed-from-"
-          f"aggregates verdict design is viable.")
+    print(
+        f"  AGGREGATE DETERMINISM: {'PASS' if overall else 'FAIL'} "
+        f"— this is NOT the criterion as specified (that's _report_determinism "
+        f"above); it's the measurement that decides whether a computed-from-"
+        f"aggregates verdict design is viable."
+    )
 
 
 def _report_identity_diagnostic(results: list[dict]) -> str:
@@ -291,7 +324,9 @@ def _report_identity_diagnostic(results: list[dict]) -> str:
     print(f"  for ids present in both ledgers, same text under that id: {same_text_per_id}")
 
     if not same_id_set or not same_text_per_id:
-        mechanism = "A (slate identity) — SEVERE: different factor membership, or same id / different text"
+        mechanism = (
+            "A (slate identity) — SEVERE: different factor membership, or same id / different text"
+        )
     elif not same_ids_same_order:
         mechanism = "A (slate identity) — same content, different order: same id bound to different text positionally"
     else:
@@ -355,8 +390,10 @@ def _report_determinism(results: list[dict]) -> bool:
             print(f"    trial 2: {b[detail_key]}")
     overall = all(ok for _, _, ok in checks)
     matched = sum(ok for _, _, ok in checks)
-    print(f"DETERMINISM: {'PASS' if overall else 'FAIL'} "
-          f"({matched}/{len(checks)} observables matched)")
+    print(
+        f"DETERMINISM: {'PASS' if overall else 'FAIL'} "
+        f"({matched}/{len(checks)} observables matched)"
+    )
     return overall
 
 
@@ -375,16 +412,21 @@ def _report_stability(results: list[dict]) -> bool:
     ]
     min_jaccard = min(pairwise_jaccard) if pairwise_jaccard else 1.0
 
-    print(f"\nSTABILITY — verdict direction: {'PASS' if direction_holds else 'FAIL'} "
-          f"({[r['verdict'] for r in results]})")
-    print(f"  evidence-quality spread across samples: {confidence_spread:.2f} "
-          f"({confidences})")
-    print(f"  contested-set Jaccard similarity (min pairwise): {min_jaccard:.2f} "
-          f"— 1.0 means identical contested sets every sample, 0.0 means no overlap")
-    print("  (evidence-quality spread and contested-set Jaccard are reported, not gated — "
-          "the exit criterion is verdict direction only; a wide spread here with a "
-          "held direction means the VERDICT is stable while the RISK READ under it "
-          "is not, which the criterion as specified does not catch)")
+    print(
+        f"\nSTABILITY — verdict direction: {'PASS' if direction_holds else 'FAIL'} "
+        f"({[r['verdict'] for r in results]})"
+    )
+    print(f"  evidence-quality spread across samples: {confidence_spread:.2f} ({confidences})")
+    print(
+        f"  contested-set Jaccard similarity (min pairwise): {min_jaccard:.2f} "
+        f"— 1.0 means identical contested sets every sample, 0.0 means no overlap"
+    )
+    print(
+        "  (evidence-quality spread and contested-set Jaccard are reported, not gated — "
+        "the exit criterion is verdict direction only; a wide spread here with a "
+        "held direction means the VERDICT is stable while the RISK READ under it "
+        "is not, which the criterion as specified does not catch)"
+    )
     return direction_holds
 
 
@@ -414,10 +456,14 @@ async def main(ticker: str, as_of: date) -> None:
 
     print("\n=== Summary ===")
     print(json.dumps({"determinism": det_results, "stability": stab_results}, indent=2))
-    print(f"\nDeterminism (temp=0, replayed twice, 4 observables): "
-          f"{'PASS' if determinism_holds else 'FAIL'}")
-    print(f"Stability (production temp, 3 samples, verdict direction): "
-          f"{'PASS' if stability_holds else 'FAIL'}")
+    print(
+        f"\nDeterminism (temp=0, replayed twice, 4 observables): "
+        f"{'PASS' if determinism_holds else 'FAIL'}"
+    )
+    print(
+        f"Stability (production temp, 3 samples, verdict direction): "
+        f"{'PASS' if stability_holds else 'FAIL'}"
+    )
     print(f"Identity diagnosis: {mechanism}")
 
 

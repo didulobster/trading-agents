@@ -7,11 +7,12 @@ from .values import AccessionNumber, FilingStatus
 
 class Filing(BaseModel):
     """A single SEC filing (10-K, 10-Q, 8-K, ...)."""
+
     model_config = ConfigDict(use_enum_values=False)
 
     id: int | None = None
     security_id: int
-    filing_type: str          # "10-K", "10-Q", "8-K"
+    filing_type: str  # "10-K", "10-Q", "8-K"
     filed_date: date
     period_of_report: date | None = None
     accession_number: AccessionNumber
@@ -34,4 +35,3 @@ class Filing(BaseModel):
     def fail(self, message: str) -> None:
         self.status = FilingStatus.FAILED
         self.error_message = message
-

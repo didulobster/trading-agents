@@ -40,24 +40,29 @@ COMPANYFACTS = {
     "entityName": "Tick Corp",
     "facts": {
         "dei": {
-            "EntityCommonStockSharesOutstanding": {"units": {"shares": [
-                _instant("2024-07-20", A24, 7_400),
-                _instant("2025-07-20", A25, 7_430),
-                _instant("2025-10-20", Q26, 7_440),
-            ]}},
+            "EntityCommonStockSharesOutstanding": {
+                "units": {
+                    "shares": [
+                        _instant("2024-07-20", A24, 7_400),
+                        _instant("2025-07-20", A25, 7_430),
+                        _instant("2025-10-20", Q26, 7_440),
+                    ]
+                }
+            },
         },
         "us-gaap": {
             "NetIncomeLoss": _usd(
                 _fact(FY23, A24, 70),
                 _fact(FY24, A24, 88),
-                _fact(FY24, A25, 86),    # restated in the next year's 10-K
-                _fact(Q4_25, A25, 27),   # Q4's three months, listed before the year
+                _fact(FY24, A25, 86),  # restated in the next year's 10-K
+                _fact(Q4_25, A25, 27),  # Q4's three months, listed before the year
                 _fact(FY25, A25, 101),
-                _fact(FY25, AMD, 99),    # an amendment, filed after the 10-K
+                _fact(FY25, AMD, 99),  # an amendment, filed after the 10-K
             ),
             "OperatingIncomeLoss": _usd(_fact(FY24, A24, 109), _fact(FY25, A25, 128)),
             "NetCashProvidedByUsedInOperatingActivities": _usd(
-                _fact(FY24, A24, 118), _fact(FY25, A25, 136),
+                _fact(FY24, A24, 118),
+                _fact(FY25, A25, 136),
             ),
             "PaymentsToAcquirePropertyPlantAndEquipment": _usd(_fact(FY24, A24, 44)),
             "PaymentsToAcquireProductiveAssets": _usd(_fact(FY25, A25, 64)),
@@ -109,7 +114,7 @@ def test_reads_instants_at_the_period_end_not_the_comparative():
 
 
 def test_falls_back_to_the_next_tag_and_records_which_one_it_used():
-    fy24, = ffp.annual_facts(COMPANYFACTS, date(2025, 1, 1))
+    (fy24,) = ffp.annual_facts(COMPANYFACTS, date(2025, 1, 1))
     fy25 = ffp.annual_facts(COMPANYFACTS, AFTER_BOTH)[0]
 
     assert fy24.capital_expenditure.tag == "PaymentsToAcquirePropertyPlantAndEquipment"
@@ -169,10 +174,12 @@ def _one_10k(us_gaap):
 
 def test_debt_reported_in_two_parts_is_summed_and_names_both_tags():
     """NFLX: long-term debt 13,464 plus short-term borrowings 999."""
-    facts = _one_10k({
-        "LongTermDebtNoncurrent": _usd(_instant("2025-12-31", B25, 13_464)),
-        "ShortTermBorrowings": _usd(_instant("2025-12-31", B25, 999)),
-    })
+    facts = _one_10k(
+        {
+            "LongTermDebtNoncurrent": _usd(_instant("2025-12-31", B25, 13_464)),
+            "ShortTermBorrowings": _usd(_instant("2025-12-31", B25, 999)),
+        }
+    )
 
     debt = ffp.annual_facts(facts, AFTER_BOTH.replace(year=2026))[0].total_debt
 
@@ -181,11 +188,13 @@ def test_debt_reported_in_two_parts_is_summed_and_names_both_tags():
 
 def test_a_single_total_debt_tag_wins_over_the_parts():
     """MSFT: LongTermDebt already includes the current portion."""
-    facts = _one_10k({
-        "LongTermDebt": _usd(_instant("2025-12-31", B25, 40_294)),
-        "LongTermDebtNoncurrent": _usd(_instant("2025-12-31", B25, 31_067)),
-        "LongTermDebtCurrent": _usd(_instant("2025-12-31", B25, 9_227)),
-    })
+    facts = _one_10k(
+        {
+            "LongTermDebt": _usd(_instant("2025-12-31", B25, 40_294)),
+            "LongTermDebtNoncurrent": _usd(_instant("2025-12-31", B25, 31_067)),
+            "LongTermDebtCurrent": _usd(_instant("2025-12-31", B25, 9_227)),
+        }
+    )
 
     debt = ffp.annual_facts(facts, AFTER_BOTH.replace(year=2026))[0].total_debt
 
@@ -193,7 +202,9 @@ def test_a_single_total_debt_tag_wins_over_the_parts():
 
 
 def test_non_current_debt_alone_is_used_when_no_current_part_is_tagged():
-    facts = _one_10k({"LongTermDebtAndCapitalLeaseObligations": _usd(_instant("2025-12-31", B25, 9_999))})
+    facts = _one_10k(
+        {"LongTermDebtAndCapitalLeaseObligations": _usd(_instant("2025-12-31", B25, 9_999))}
+    )
 
     debt = ffp.annual_facts(facts, AFTER_BOTH.replace(year=2026))[0].total_debt
 
@@ -211,9 +222,18 @@ def test_net_income_falls_back_to_profit_loss():
 
 def test_shares_fall_back_to_the_years_diluted_average_not_the_quarters():
     """ACN: no cover count, only weighted averages; Q4's is listed first."""
-    facts = _one_10k({"WeightedAverageNumberOfDilutedSharesOutstanding": {"units": {"shares": [
-        _fact(Q4_CAL25, B25, 605), _fact(CAL25, B25, 617),
-    ]}}})
+    facts = _one_10k(
+        {
+            "WeightedAverageNumberOfDilutedSharesOutstanding": {
+                "units": {
+                    "shares": [
+                        _fact(Q4_CAL25, B25, 605),
+                        _fact(CAL25, B25, 617),
+                    ]
+                }
+            }
+        }
+    )
 
     shares = ffp.annual_facts(facts, AFTER_BOTH.replace(year=2026))[0].shares_outstanding
 

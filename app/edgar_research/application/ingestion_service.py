@@ -34,6 +34,7 @@ from .embedding_service import EmbeddingService
 
 logger = logging.getLogger(__name__)
 
+
 class IngestionService:
     """
     Orchestrates the full ingestion pipeline for one ListedSecurity.
@@ -85,8 +86,7 @@ class IngestionService:
         removed a filing from the index until someone edited the database.
         """
         security = await self._upsert_security(ticker)
-        logger.info("Resolved %s -> security id=%s cik=%s",
-                    ticker, security.id, security.cik)
+        logger.info("Resolved %s -> security id=%s cik=%s", ticker, security.id, security.cik)
 
         if form_types is None:
             family = await self.edgar.default_form_types(security.cik)
@@ -118,12 +118,14 @@ class IngestionService:
                     logger.warning(
                         "Filing %s is FAILED (%s) and was skipped — rerun with "
                         "retry_failed to try it again",
-                        filing.accession_number, filing.error_message,
+                        filing.accession_number,
+                        filing.error_message,
                     )
                     continue
                 logger.info(
                     "Retrying FAILED filing %s (was: %s)",
-                    filing.accession_number, filing.error_message,
+                    filing.accession_number,
+                    filing.error_message,
                 )
                 filing.transition_to(FilingStatus.DISCOVERED)
                 await self.filing_repo.mark_status(filing.id, FilingStatus.DISCOVERED)
@@ -131,9 +133,7 @@ class IngestionService:
                 await self._advance_filing(filing, summary, security)
             except Exception as e:
                 logger.exception("Filing %s failed", filing.accession_number)
-                await self.filing_repo.mark_status(
-                    filing.id, FilingStatus.FAILED, str(e)
-                )
+                await self.filing_repo.mark_status(filing.id, FilingStatus.FAILED, str(e))
 
     # ----------------------- Discovery -----------------------
 
@@ -150,9 +150,7 @@ class IngestionService:
         security = existing or ListedSecurity(cik=cik, ticker=ticker, name=name)
         return await self.security_repo.upsert(security.model_copy(update={"name": name}))
 
-    async def _upsert_filing(
-        self, security_id: int, summary: FilingSummary
-    ) -> Filing:
+    async def _upsert_filing(self, security_id: int, summary: FilingSummary) -> Filing:
         existing = await self.filing_repo.get_by_accession(summary.accession_number)
         if existing:
             return existing
@@ -229,7 +227,8 @@ class IngestionService:
 
         logger.info(
             "Filing %s: final status %s",
-            current.accession_number, current.status.value,
+            current.accession_number,
+            current.status.value,
         )
 
     async def _download(
@@ -263,14 +262,11 @@ class IngestionService:
         await self.filing_repo.mark_status(filing.id, FilingStatus.DOWNLOADED)
         logger.info("Downloaded filing %s", filing.accession_number)
 
-
     async def _parse(self, filing: Filing, security: ListedSecurity) -> None:
         """Parse HTML into Section rows."""
         documents = await self.document_repo.list_for_filing(filing.id)
         if not documents:
-            raise RuntimeError(
-                f"Filing {filing.accession_number} has no Document row to parse"
-            )
+            raise RuntimeError(f"Filing {filing.accession_number} has no Document row to parse")
 
         # If sections already exist for any doc, skip
         for doc in documents:
@@ -304,6 +300,7 @@ class IngestionService:
             # Convert persisted sections back into parser-shaped objects
             # for the chunker, since chunk_filing operates on ParsedSection
             from app.edgar_research.infrastructure.parsing.models import ParsedSection
+
             parsed = [
                 ParsedSection(
                     section_path=s.section_path,
@@ -318,7 +315,8 @@ class IngestionService:
             if cleared:
                 logger.warning(
                     "Filing %s: cleared %d chunks left by an interrupted run before re-chunking",
-                    filing.accession_number, cleared,
+                    filing.accession_number,
+                    cleared,
                 )
 
             # Map drafts back to their section_id by (section_path, order).
@@ -356,14 +354,14 @@ class IngestionService:
             await self.filing_repo.mark_status(filing.id, FilingStatus.EMBEDDED)
             return
 
-        logger.info("Embedding %d chunks for filing %s",
-                    len(chunks), filing.accession_number)
+        logger.info("Embedding %d chunks for filing %s", len(chunks), filing.accession_number)
         security = await self.security_repo.get_by_id(filing.security_id)
         vectors = await self.embedder.embed_many([c.embedding_text(security.name) for c in chunks])
         updates = [(c.id, v) for c, v in zip(chunks, vectors)]
         await self.chunk_repo.update_embeddings(updates)
         await self.filing_repo.mark_status(filing.id, FilingStatus.EMBEDDED)
         logger.info("Embedded filing %s", filing.accession_number)
+
 
 def _latest_annuals_first(summaries: list[FilingSummary], limit: int | None) -> list[FilingSummary]:
     """The latest annual reports, then the newest other periodic reports up

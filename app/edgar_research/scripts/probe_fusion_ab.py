@@ -147,9 +147,13 @@ async def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--pairs", type=int, default=40)
     ap.add_argument("--k", type=int, default=8)
-    ap.add_argument("--shape", choices=("agree", "split", "both"), default="both",
-                    help="agree: two sentences from ONE chunk (what decomposition "
-                         "produces). split: two chunks, two answers.")
+    ap.add_argument(
+        "--shape",
+        choices=("agree", "split", "both"),
+        default="both",
+        help="agree: two sentences from ONE chunk (what decomposition "
+        "produces). split: two chunks, two answers.",
+    )
     args = ap.parse_args()
 
     await init_pool()
@@ -187,17 +191,23 @@ async def main() -> None:
         if args.shape in ("agree", "both"):
             rows = await _sample_same_chunk(args.pairs)
             cases = [({cid}, a, b) for cid, a, b in rows]
-            rs, rm = await run("AGREE - two parts of one question (what decomposition makes)", cases)
-            print(f"recall@k: {'sum better' if rs > rm else 'max better' if rm > rs else 'no difference'}"
-                  f" ({rs:.3f} vs {rm:.3f})")
+            rs, rm = await run(
+                "AGREE - two parts of one question (what decomposition makes)", cases
+            )
+            print(
+                f"recall@k: {'sum better' if rs > rm else 'max better' if rm > rs else 'no difference'}"
+                f" ({rs:.3f} vs {rm:.3f})"
+            )
 
         if args.shape in ("split", "both"):
             pool = await _sample(args.pairs * 2)
             pairs = [(pool[i], pool[i + 1]) for i in range(0, len(pool) - 1, 2)][: args.pairs]
             cases = [({a[0], b[0]}, a[1], b[1]) for a, b in pairs]
             rs, rm = await run("SPLIT - two unrelated parts, two answers", cases)
-            print(f"recall@k: {'sum better' if rs > rm else 'max better' if rm > rs else 'no difference'}"
-                  f" ({rs:.3f} vs {rm:.3f})")
+            print(
+                f"recall@k: {'sum better' if rs > rm else 'max better' if rm > rs else 'no difference'}"
+                f" ({rs:.3f} vs {rm:.3f})"
+            )
     finally:
         await close_pool()
 

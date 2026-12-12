@@ -33,6 +33,7 @@ def _stub_risk_panel(monkeypatch):
     """Stubbed at the port seam, same posture as _stub_debate: the risk
     router, both layer-3 assert blocks and the reducer all still run for
     real, only the network call is replaced."""
+
     async def fake_turn(state, persona, turn_index):
         return RiskTurn(
             turn_index=turn_index,
@@ -50,6 +51,7 @@ def _stub_synthesis(monkeypatch):
     test file is about the debate/risk CYCLES, not the synthesis LLM call,
     so the memo it produces is built directly from the caveats
     synthesizer_node already computed in Python, with no network involved."""
+
     async def fake_run_synthesis(state, *, ledger, base_gaps, base_evidence, as_of, client=None):
         return DecisionMemo(
             ticker=state["ticker"],
@@ -61,7 +63,9 @@ def _stub_synthesis(monkeypatch):
             reasoning="stub reasoning",
             watch_items=[],
             verdict=Verdict.HOLD,
-            evidence_quality=EvidenceQuality(score=0.0, analyst_coverage=1.0, panel_dispersion=0.0, guard_flags=0),
+            evidence_quality=EvidenceQuality(
+                score=0.0, analyst_coverage=1.0, panel_dispersion=0.0, guard_flags=0
+            ),
             data_as_of_date=as_of,
             data_gaps=base_gaps,
             assumptions=[],
@@ -74,6 +78,7 @@ def _stub_synthesis(monkeypatch):
 def _stub_debate(monkeypatch, *, productive=True, cost=0.01):
     """Stubbed at the port seam, so the router, both layer-3 assert blocks,
     the reducer and the per-turn checkpoint all still run for real."""
+
     async def fake_turn(state, side, turn_index):
         return DebateTurn(
             turn_index=turn_index,
@@ -126,6 +131,7 @@ async def _history(graph, config) -> list:
 # Shape
 # ---------------------------------------------------------------------------
 
+
 def test_the_debate_entry_edge_is_conditional():
     """A plain edge into bull_turn would execute one turn before any router
     ever saw the state, and the no-evidence skip could never fire."""
@@ -159,7 +165,11 @@ def test_the_risk_panel_entry_edge_is_conditional():
     entry = [e for e in graph.edges if e.source == "debate_close"]
 
     assert {e.target for e in entry} == {
-        "neutral_turn", "aggressive_turn", "conservative_turn", "risk_close", "graceful_abort",
+        "neutral_turn",
+        "aggressive_turn",
+        "conservative_turn",
+        "risk_close",
+        "graceful_abort",
     }
     assert all(e.conditional for e in entry)
 
@@ -170,7 +180,11 @@ def test_all_three_risk_nodes_carry_the_full_route_map():
     for src in ("neutral_turn", "aggressive_turn", "conservative_turn"):
         targets = {e.target for e in graph.edges if e.source == src}
         assert targets == {
-            "neutral_turn", "aggressive_turn", "conservative_turn", "risk_close", "graceful_abort",
+            "neutral_turn",
+            "aggressive_turn",
+            "conservative_turn",
+            "risk_close",
+            "graceful_abort",
         }
 
 
@@ -208,8 +222,14 @@ def test_guard_precedes_every_llm_node():
     why it is left plain)."""
     graph = build_trading_graph(InMemorySaver()).get_graph()
     llm_nodes = {
-        "technical", "news", "bull_turn", "bear_turn",
-        "neutral_turn", "aggressive_turn", "conservative_turn", "synthesizer",
+        "technical",
+        "news",
+        "bull_turn",
+        "bear_turn",
+        "neutral_turn",
+        "aggressive_turn",
+        "conservative_turn",
+        "synthesizer",
     }
 
     for node in llm_nodes:
@@ -225,8 +245,7 @@ def test_guard_precedes_every_llm_node():
         for src in {e.source for e in incoming}:
             targets = {e.target for e in graph.edges if e.source == src}
             assert "graceful_abort" in targets, (
-                f"{src}'s conditional edge into {node} has no abort route "
-                f"to graceful_abort"
+                f"{src}'s conditional edge into {node} has no abort route to graceful_abort"
             )
 
 
@@ -244,6 +263,7 @@ def test_the_old_debate_and_risk_stub_nodes_are_gone():
 # Termination, through the real edges
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.anyio
 async def test_a_productive_debate_stops_at_the_round_cap(monkeypatch):
     _stub_debate(monkeypatch, productive=True)
@@ -257,9 +277,7 @@ async def test_a_productive_debate_stops_at_the_round_cap(monkeypatch):
     assert len(turns) == MAX_TURNS
     assert [t.turn_index for t in turns] == list(range(MAX_TURNS))
     assert [t.side for t in turns] == ["bull", "bear"] * MAX_ROUNDS
-    assert [t.round_num for t in turns] == [
-        (i // 2) + 1 for i in range(MAX_TURNS)
-    ]
+    assert [t.round_num for t in turns] == [(i // 2) + 1 for i in range(MAX_TURNS)]
     assert result["debate_terminated_by"] == "round_cap"
 
 
@@ -297,8 +315,7 @@ async def test_the_reducer_accumulates_one_turn_per_super_step(monkeypatch):
 
     _, config = await _run(graph)
     lengths = [
-        len(state.values.get("debate_turns") or [])
-        for state in await _history(graph, config)
+        len(state.values.get("debate_turns") or []) for state in await _history(graph, config)
     ]
 
     # every distinct length from 0 to the cap appears; no jump from 2 to 4
@@ -332,9 +349,7 @@ async def test_the_run_checkpoints_after_every_turn(monkeypatch):
     # and each mid-debate one knows which turn was in flight, which is what
     # makes "resumes from the last per-round checkpoint" mean anything
     for length in range(MAX_TURNS):
-        assert by_length[length].next == (
-            ("bull_turn",) if length % 2 == 0 else ("bear_turn",)
-        )
+        assert by_length[length].next == (("bull_turn",) if length % 2 == 0 else ("bear_turn",))
 
 
 @pytest.mark.anyio
@@ -346,9 +361,7 @@ async def test_an_interrupt_mid_cycle_resumes_at_the_turn_in_flight(monkeypatch)
     _stub_risk_panel(monkeypatch)
     _stub_synthesis(monkeypatch)
     saver = InMemorySaver()
-    graph = build_trading_graph(
-        saver, interrupt_after=["bull_turn"], analysts=["fundamentals"]
-    )
+    graph = build_trading_graph(saver, interrupt_after=["bull_turn"], analysts=["fundamentals"])
     config = {"configurable": {"thread_id": f"debate-interrupt-{uuid.uuid4()}"}}
 
     await graph.ainvoke({"ticker": "ACN", "as_of_date": AS_OF}, config=config)
@@ -374,6 +387,7 @@ async def test_an_interrupt_mid_cycle_resumes_at_the_turn_in_flight(monkeypatch)
 # The skip path
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.anyio
 async def test_a_run_with_no_analyst_evidence_skips_the_debate_entirely(monkeypatch):
     """Two models arguing from an empty pack reads like a debate and is
@@ -390,8 +404,7 @@ async def test_a_run_with_no_analyst_evidence_skips_the_debate_entirely(monkeypa
     assert result.get("debate_turns") in (None, [])
     assert result["debate_terminated_by"] == "no_evidence"
     assert any(
-        "no debate took place (no_evidence)" in gap
-        for gap in result["decision_memo"].data_gaps
+        "no debate took place (no_evidence)" in gap for gap in result["decision_memo"].data_gaps
     )
 
 

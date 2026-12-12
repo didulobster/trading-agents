@@ -16,7 +16,10 @@ def _gold(answers: list[str], require: str = "any") -> GoldQuestion:
 
 
 def test_normalize_folds_curly_quotes_case_and_whitespace():
-    assert normalize("We  have served as the Company’s\nAuditor") == "we have served as the company's auditor"
+    assert (
+        normalize("We  have served as the Company’s\nAuditor")
+        == "we have served as the company's auditor"
+    )
 
 
 def test_any_returns_the_rank_of_the_first_chunk_holding_an_answer():
@@ -46,7 +49,12 @@ def test_the_committed_gold_set_loads_with_unique_ids_and_known_tags():
     golds = load_gold()
     assert len({g.id for g in golds}) == len(golds)
     assert {g.tag for g in golds} <= {
-        "numeric_table", "numeric_prose", "narrative", "vocab_mismatch", "multi_part", "8k_by_date",
+        "numeric_table",
+        "numeric_prose",
+        "narrative",
+        "vocab_mismatch",
+        "multi_part",
+        "8k_by_date",
         "instructed",
     }
     assert all(g.answers and g.require in ("any", "all") for g in golds)

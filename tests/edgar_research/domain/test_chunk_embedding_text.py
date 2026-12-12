@@ -11,9 +11,15 @@ from app.edgar_research.infrastructure.edgar.ticker_resolver import TickerResolv
 
 def _chunk(cid=1) -> Chunk:
     return Chunk(
-        id=cid, section_id=1, content="Cash and cash equivalents | 11,478,729 | 5,004,469",
-        chunk_index=0, token_count=10, ticker="ACN", filed_date=date(2025, 10, 10),
-        filing_type="10-K", section_path=["Financial Statements"],
+        id=cid,
+        section_id=1,
+        content="Cash and cash equivalents | 11,478,729 | 5,004,469",
+        chunk_index=0,
+        token_count=10,
+        ticker="ACN",
+        filed_date=date(2025, 10, 10),
+        filing_type="10-K",
+        section_path=["Financial Statements"],
     )
 
 

@@ -32,8 +32,14 @@ _MODE_STEMS = {
 # per-run folder worth having at all.
 _DATED_MODES = frozenset(
     {
-        "technical", "fundamentals", "sentiment", "decision", "decision_failed",
-        "decision_aborted", "debate", "risk",
+        "technical",
+        "fundamentals",
+        "sentiment",
+        "decision",
+        "decision_failed",
+        "decision_aborted",
+        "debate",
+        "risk",
     }
 )
 
@@ -122,9 +128,7 @@ def save_output(
         filename = f"{ticker}-{stem}.md" if stem else f"{ticker}.md"
     else:
         timestamp = now.strftime("%Y%m%d-%H%M%S")
-        filename = (
-            f"{ticker}-{stem}-{timestamp}.md" if stem else f"{ticker}-{timestamp}.md"
-        )
+        filename = f"{ticker}-{stem}-{timestamp}.md" if stem else f"{ticker}-{timestamp}.md"
 
     out_path = parent / filename
     if run_stamp is not None and out_path.exists():

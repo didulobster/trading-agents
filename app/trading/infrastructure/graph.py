@@ -40,6 +40,7 @@ def _contain_node_budget(fn):
     and the next guarded edge sends the run to graceful_abort like any other
     budget breach.
     """
+
     @functools.wraps(fn)
     async def node(state):
         try:
@@ -78,6 +79,7 @@ def _guarded(inner):
         return route(state)
 
     return router
+
 
 # One entry per analyst as the CLI exposes it; the value is that analyst's
 # node chain in run order. "news" is two nodes because the deterministic
@@ -146,13 +148,10 @@ def build_trading_graph(checkpointer, interrupt_after=None, analysts=None):
     unknown = sorted(set(analysts or ()) - set(ALL_ANALYSTS))
     if unknown:
         raise ValueError(
-            f"unknown analyst(s): {', '.join(unknown)} — "
-            f"choose from {', '.join(ALL_ANALYSTS)}"
+            f"unknown analyst(s): {', '.join(unknown)} — choose from {', '.join(ALL_ANALYSTS)}"
         )
     selected = (
-        ALL_ANALYSTS
-        if analysts is None
-        else tuple(a for a in ALL_ANALYSTS if a in set(analysts))
+        ALL_ANALYSTS if analysts is None else tuple(a for a in ALL_ANALYSTS if a in set(analysts))
     )
     if not selected:
         raise ValueError("at least one analyst must be selected")
@@ -163,13 +162,7 @@ def build_trading_graph(checkpointer, interrupt_after=None, analysts=None):
     debate_tail = list(POST_DEBATE_NODES)
     risk_tail = list(POST_RISK_NODES)
 
-    for name, fn in (
-        analyst_chain
-        + list(DEBATE_NODES)
-        + debate_tail
-        + list(RISK_NODES)
-        + risk_tail
-    ):
+    for name, fn in analyst_chain + list(DEBATE_NODES) + debate_tail + list(RISK_NODES) + risk_tail:
         builder.add_node(name, _contain_node_budget(fn))
     builder.add_node("graceful_abort", graceful_abort_node)
 
@@ -183,9 +176,7 @@ def build_trading_graph(checkpointer, interrupt_after=None, analysts=None):
     # never return "abort".
     builder.add_edge(START, analyst_chain[0][0])
     for (prev, _), (nxt, _) in zip(analyst_chain, analyst_chain[1:]):
-        builder.add_conditional_edges(
-            prev, _guarded(nxt), {nxt: nxt, "abort": "graceful_abort"}
-        )
+        builder.add_conditional_edges(prev, _guarded(nxt), {nxt: nxt, "abort": "graceful_abort"})
 
     # The debate cycle's entry edge is conditional, same reasoning as Phase
     # 5: the router must see the state before the first turn runs, or the
@@ -194,7 +185,9 @@ def build_trading_graph(checkpointer, interrupt_after=None, analysts=None):
     # the result is a visible loop the alternation assert in debate_nodes
     # then names precisely, not a KeyError deep in LangGraph routing.
     debate_route_map = {
-        "bull": "bull_turn", "bear": "bear_turn", "done": debate_tail[0][0],
+        "bull": "bull_turn",
+        "bear": "bear_turn",
+        "done": debate_tail[0][0],
         "abort": "graceful_abort",
     }
     for src in (analyst_chain[-1][0], "bull_turn", "bear_turn"):
@@ -220,9 +213,7 @@ def build_trading_graph(checkpointer, interrupt_after=None, analysts=None):
         # risk_close -> synthesizer today (risk_tail has exactly two
         # entries) — synthesizer is an LLM-calling node, so this edge is
         # guarded like every other one above.
-        builder.add_conditional_edges(
-            prev, _guarded(nxt), {nxt: nxt, "abort": "graceful_abort"}
-        )
+        builder.add_conditional_edges(prev, _guarded(nxt), {nxt: nxt, "abort": "graceful_abort"})
     # The synthesizer can trip its own cap too. Only that sends it to abort
     # here: a run-level breach caused by the synthesizer's own spend happened
     # AFTER the memo was produced, and reporting that run as aborted would
@@ -234,6 +225,4 @@ def build_trading_graph(checkpointer, interrupt_after=None, analysts=None):
     )
     builder.add_edge("graceful_abort", END)
 
-    return builder.compile(
-        checkpointer=checkpointer, interrupt_after=interrupt_after or []
-    )
+    return builder.compile(checkpointer=checkpointer, interrupt_after=interrupt_after or [])

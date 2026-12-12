@@ -39,7 +39,9 @@ def test_counts_each_section():
 
 def test_clean_memo_counts_zero():
     assert count_flags("# Memo\n\n## Assessment\nAll good.") == {
-        "unverified": 0, "unbacked": 0, "underived": 0,
+        "unverified": 0,
+        "unbacked": 0,
+        "underived": 0,
     }
 
 

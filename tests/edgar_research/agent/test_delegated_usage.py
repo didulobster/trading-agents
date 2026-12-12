@@ -70,9 +70,7 @@ def test_the_accumulator_is_per_run():
 
 
 def test_usage_survives_a_json_round_trip_through_the_header():
-    usage = TokenUsage(
-        input_tokens=1, output_tokens=2, cache_write_tokens=3, cache_read_tokens=4
-    )
+    usage = TokenUsage(input_tokens=1, output_tokens=2, cache_write_tokens=3, cache_read_tokens=4)
     assert decode_usage_header(encode_usage_header([("m", usage)])) == {"m": usage}
 
 
@@ -82,23 +80,26 @@ def test_usage_survives_a_json_round_trip_through_the_header():
 # the agent's rate logged $0.0375 for ~$0.0666 of real spend.
 # ---------------------------------------------------------------------------
 
+
 def test_one_request_that_spends_on_two_models_reports_both():
     """/ask pays for the answer AND the decomposer, which can be different
     models. Summed before sending, the caller could never price them apart."""
     answer = TokenUsage(input_tokens=5000, output_tokens=400)
     rewrite = TokenUsage(input_tokens=300, output_tokens=60)
-    decoded = decode_usage_header(encode_usage_header(
-        [("deepseek-v4-flash", answer), ("gpt-5.6-luna", rewrite)]
-    ))
+    decoded = decode_usage_header(
+        encode_usage_header([("deepseek-v4-flash", answer), ("gpt-5.6-luna", rewrite)])
+    )
     assert decoded == {"deepseek-v4-flash": answer, "gpt-5.6-luna": rewrite}
 
 
 def test_empty_usage_is_left_out_of_the_header():
     """The decomposer's regex path makes no call; a zero entry would log a
     $0 cost event under a model that was never called."""
-    decoded = decode_usage_header(encode_usage_header(
-        [("deepseek-v4-flash", TokenUsage(input_tokens=10)), ("gpt-5.6-luna", TokenUsage())]
-    ))
+    decoded = decode_usage_header(
+        encode_usage_header(
+            [("deepseek-v4-flash", TokenUsage(input_tokens=10)), ("gpt-5.6-luna", TokenUsage())]
+        )
+    )
     assert list(decoded) == ["deepseek-v4-flash"]
 
 

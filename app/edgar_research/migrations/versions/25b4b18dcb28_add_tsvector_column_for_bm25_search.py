@@ -5,13 +5,14 @@ Revises: e420dedd72c0
 Create Date: 2026-07-08 07:36:48.963552
 
 """
+
 from typing import Sequence, Union
 
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision: str = '25b4b18dcb28'
-down_revision: Union[str, Sequence[str], None] = 'e420dedd72c0'
+revision: str = "25b4b18dcb28"
+down_revision: Union[str, Sequence[str], None] = "e420dedd72c0"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
@@ -29,7 +30,7 @@ def upgrade() -> None:
         ON chunks USING gin (content_tsv)
     """)
 
+
 def downgrade() -> None:
     op.execute("DROP INDEX IF EXISTS ix_chunks_content_tsv")
     op.execute("ALTER TABLE chunks DROP COLUMN IF EXISTS content_tsv")
-

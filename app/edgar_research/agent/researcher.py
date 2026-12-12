@@ -1,14 +1,13 @@
-
 """
 Research agent — orchestration loop.
- 
+
 Runs a tool-use conversation: the model plans, calls tools, reads results,
 and continues until it produces a final answer or hits the turn limit.
- 
+
 Usage:
     # Full research run:
     uv run python -m app.edgar_research.agent.researcher AVGO
- 
+
     # News assessment against watchlist thesis:
     uv run python -m app.edgar_research.agent.researcher AVGO --news "Broadcom announces 10B share repurchase"
 """
@@ -86,12 +85,14 @@ def _trace(msg: str) -> None:
     print(msg, file=sys.stderr)
     record_log_line(msg)
 
+
 def _load_watchlist() -> list[dict]:
     """Load the watchlist YAML. Returns empty list if missing."""
     if not WATCHLIST_PATH.exists():
         _trace(f"Warning: {WATCHLIST_PATH} not found")
         return []
     return yaml.safe_load(WATCHLIST_PATH.read_text()) or []
+
 
 def _get_watchlist_entry(ticker: str) -> dict | None:
     """Find the watchlist entry for a ticker. Case-insensitive."""
@@ -102,27 +103,28 @@ def _get_watchlist_entry(ticker: str) -> dict | None:
             return entry
     return None
 
+
 def _build_news_prompt(ticker: str) -> str:
     """
     Build the news assessment prompt with the watchlist context filled in.
     If the ticker isn't in the watchlist, uses a generic framing.
     """
     entry = _get_watchlist_entry(ticker)
- 
+
     if entry:
         thesis = entry.get("thesis", "No thesis specified.")
-        key_metrics = "\n".join(
-            f"- {m}" for m in entry.get("key_metrics", [])
-        ) or "- None specified"
-        risks_watching = "\n".join(
-            f"- {r}" for r in entry.get("risks_watching", [])
-        ) or "- None specified"
+        key_metrics = (
+            "\n".join(f"- {m}" for m in entry.get("key_metrics", [])) or "- None specified"
+        )
+        risks_watching = (
+            "\n".join(f"- {r}" for r in entry.get("risks_watching", [])) or "- None specified"
+        )
     else:
         _trace(f"Warning: {ticker} not in watchlist — using generic framing")
         thesis = "No thesis on file. Assess the news on its own merits."
         key_metrics = "- None specified (ticker not in watchlist)"
         risks_watching = "- None specified (ticker not in watchlist)"
- 
+
     return NEWS_ASSESSMENT_PROMPT.format(
         ticker=ticker.upper(),
         thesis=thesis,
@@ -130,14 +132,19 @@ def _build_news_prompt(ticker: str) -> str:
         risks_watching=risks_watching,
     )
 
+
 def save_memo(content: str, ticker: str, mode: str, cost_usd: float | None = None) -> Path:
     """Save a Research agent artifact to the vault, with the run's session log
     as its provenance sidecar: every terminal trace line plus untruncated tool
     results, so any figure in it can be traced to (or shown absent from) the
     exact turn and tool output that produced it."""
     return save_output(
-        content, ticker, mode,
-        cost_usd=cost_usd, provenance=get_session_log(), model=AGENT_MODEL,
+        content,
+        ticker,
+        mode,
+        cost_usd=cost_usd,
+        provenance=get_session_log(),
+        model=AGENT_MODEL,
     )
 
 
@@ -149,7 +156,7 @@ def _print_usage_summary(
 ) -> None:
     """Print token usage and estimated cost to stderr."""
     pricing = MODEL_PRICING.get(AGENT_MODEL)
-    _trace(f"\n{'='*55}")
+    _trace(f"\n{'=' * 55}")
     _trace("[usage summary]")
     _trace(f"  model: {AGENT_MODEL}")
     if not pricing:
@@ -158,7 +165,7 @@ def _print_usage_summary(
             f"cache_read={total_cache_read:,}  output={total_output:,}"
         )
         _trace("  (pricing not configured for this model)")
-        _trace(f"{'='*55}")
+        _trace(f"{'=' * 55}")
         return
 
     cost_input = total_input * pricing["input"] / 1_000_000
@@ -173,7 +180,7 @@ def _print_usage_summary(
     _trace(f"  output:      {total_output:>9,} tokens  ${cost_output:.4f}")
     _trace("  ─────────────────────────────────")
     _trace(f"  TOTAL COST:  ${total_cost:.4f}")
-    _trace(f"{'='*55}")
+    _trace(f"{'=' * 55}")
 
 
 def _roll_cache_breakpoint(messages: list) -> None:
@@ -195,7 +202,6 @@ def _roll_cache_breakpoint(messages: list) -> None:
         messages[-1]["content"] = last = [{"type": "text", "text": last}]
     if isinstance(last[-1], dict):
         last[-1]["cache_control"] = {"type": "ephemeral"}
-
 
 
 def _strip_preamble(text: str) -> str:
@@ -260,9 +266,7 @@ async def _run_tool_calls(
             ):
                 wave.append(blocks[j])
                 j += 1
-        results.extend(
-            await asyncio.gather(*(execute_tool(b.name, b.input) for b in wave))
-        )
+        results.extend(await asyncio.gather(*(execute_tool(b.name, b.input) for b in wave)))
         i += len(wave)
     return results
 
@@ -273,11 +277,13 @@ def _stop_reason(stop_check: StopCheck | None, usage: UsageSummary) -> str | Non
 
 def _system_block(system_prompt: str) -> list[dict]:
     """The system prompt as a cacheable block."""
-    return [{
-        "type": "text",
-        "text": system_prompt,
-        "cache_control": {"type": "ephemeral"},
-    }]
+    return [
+        {
+            "type": "text",
+            "text": system_prompt,
+            "cache_control": {"type": "ephemeral"},
+        }
+    ]
 
 
 async def _agent_turn(client, system_prompt: str, messages: list, *, may_call_tools: bool):
@@ -353,16 +359,18 @@ async def run_agent(
     # anyway. Stated up front rather than only warned about near the end,
     # so the agent can plan the checklist against it — the same reason
     # ask_edgar's cap is in its tool description.
-    messages = [{
-        "role": "user",
-        "content": (
-            f"{user_task}\n\n"
-            f"You have {MAX_TURNS} tool-calling turns for this entire "
-            f"analysis, and writing the memo takes several of them. Budget "
-            f"accordingly: cover the checklist broadly before going deep on "
-            f"any one item, and do not leave the memo to the last turn."
-        ),
-    }]
+    messages = [
+        {
+            "role": "user",
+            "content": (
+                f"{user_task}\n\n"
+                f"You have {MAX_TURNS} tool-calling turns for this entire "
+                f"analysis, and writing the memo takes several of them. Budget "
+                f"accordingly: cover the checklist broadly before going deep on "
+                f"any one item, and do not leave the memo to the last turn."
+            ),
+        }
+    ]
     usage = UsageSummary()
     stopped_by: str | None = None
 
@@ -371,9 +379,7 @@ async def run_agent(
         if stopped_by:
             break
         _trace(f"\n--- turn {turn + 1} ---")
-        response = await _agent_turn(
-            client, system_prompt, messages, may_call_tools=True
-        )
+        response = await _agent_turn(client, system_prompt, messages, may_call_tools=True)
         u = response.usage
         usage.input_tokens += u.input_tokens
         usage.cache_write_tokens += u.cache_creation_input_tokens
@@ -390,9 +396,7 @@ async def run_agent(
                 _trace(f"  [agent] {block.text.strip()}")
 
         if response.stop_reason != "tool_use":
-            final = "".join(
-                b.text for b in response.content if b.type == "text"
-            )
+            final = "".join(b.text for b in response.content if b.type == "text")
 
             if response.stop_reason == "max_tokens":
                 # The model was hard-cut by the output-length limit while
@@ -400,22 +404,24 @@ async def run_agent(
                 # make this rare, but a dense enough memo can still exceed
                 # it. Give it one continuation call rather than silently
                 # returning a memo that stops mid-sentence.
-                _trace("  [truncated] hit max_tokens while writing the memo — requesting continuation")
-                messages.append({"role": "assistant", "content": response.content})
-                messages.append({
-                    "role": "user",
-                    "content": (
-                        "Your previous response was cut off by the output "
-                        "length limit before the memo was finished. Continue "
-                        "writing EXACTLY where you left off — do not repeat "
-                        "any text already written, do not restart the memo "
-                        "— and make sure you reach a complete Assessment "
-                        "section."
-                    ),
-                })
-                cont = await _agent_turn(
-                    client, system_prompt, messages, may_call_tools=False
+                _trace(
+                    "  [truncated] hit max_tokens while writing the memo — requesting continuation"
                 )
+                messages.append({"role": "assistant", "content": response.content})
+                messages.append(
+                    {
+                        "role": "user",
+                        "content": (
+                            "Your previous response was cut off by the output "
+                            "length limit before the memo was finished. Continue "
+                            "writing EXACTLY where you left off — do not repeat "
+                            "any text already written, do not restart the memo "
+                            "— and make sure you reach a complete Assessment "
+                            "section."
+                        ),
+                    }
+                )
+                cont = await _agent_turn(client, system_prompt, messages, may_call_tools=False)
                 cu = cont.usage
                 usage.input_tokens += cu.input_tokens
                 usage.cache_write_tokens += cu.cache_creation_input_tokens
@@ -432,9 +438,13 @@ async def run_agent(
             else:
                 final = _strip_preamble(final)
 
-            final = verify_memo(final, get_provenance_corpus(), get_calc_results() + get_calc_steps(),
-                               get_unretried_rejected_calcs(),
-                               instructions=system_prompt + "\n" + user_task)
+            final = verify_memo(
+                final,
+                get_provenance_corpus(),
+                get_calc_results() + get_calc_steps(),
+                get_unretried_rejected_calcs(),
+                instructions=system_prompt + "\n" + user_task,
+            )
             _trace(f"\n[agent finished after {turn + 1} turns]")
             return final, usage
 
@@ -456,15 +466,17 @@ async def run_agent(
             # the agent re-reads on every subsequent turn, and a countdown
             # appended to all 45 turns would be 45 copies of a changing
             # number in the context the containment guards scan.
-            content.append({
-                "type": "text",
-                "text": (
-                    f"[BUDGET] {remaining} turn(s) remaining before the memo "
-                    f"is forced. Stop opening new lines of enquiry. Finish "
-                    f"the checklist item you are on, then write the memo, "
-                    f"recording anything you could not cover under Data Gaps."
-                ),
-            })
+            content.append(
+                {
+                    "type": "text",
+                    "text": (
+                        f"[BUDGET] {remaining} turn(s) remaining before the memo "
+                        f"is forced. Stop opening new lines of enquiry. Finish "
+                        f"the checklist item you are on, then write the memo, "
+                        f"recording anything you could not cover under Data Gaps."
+                    ),
+                }
+            )
         messages.append({"role": "user", "content": content})
 
     # Budget exhausted — force a memo from whatever was gathered.
@@ -486,9 +498,7 @@ async def run_agent(
             "that the tool budget was exhausted. Do not call any more tools."
         )
     messages.append({"role": "user", "content": budget_note})
-    response = await _agent_turn(
-        client, system_prompt, messages, may_call_tools=False
-    )
+    response = await _agent_turn(client, system_prompt, messages, may_call_tools=False)
     u = response.usage
     usage.input_tokens += u.input_tokens
     usage.cache_write_tokens += u.cache_creation_input_tokens
@@ -499,12 +509,15 @@ async def run_agent(
     final = _strip_preamble(final)
     if response.stop_reason == "max_tokens" or "## Assessment" not in final:
         final = (
-            "**INCOMPLETE — this memo was cut off before all sections were "
-            "completed.**\n\n"
+            "**INCOMPLETE — this memo was cut off before all sections were completed.**\n\n"
         ) + final
-    final = verify_memo(final, get_provenance_corpus(), get_calc_results() + get_calc_steps(),
-                        get_unretried_rejected_calcs(),
-                        instructions=system_prompt + "\n" + user_task)
+    final = verify_memo(
+        final,
+        get_provenance_corpus(),
+        get_calc_results() + get_calc_steps(),
+        get_unretried_rejected_calcs(),
+        instructions=system_prompt + "\n" + user_task,
+    )
     return final, usage
 
 
@@ -549,15 +562,21 @@ async def _run_and_save(task: str, prompt: str, ticker: str, mode: str) -> None:
     _trace(f"\nSaved to {path}")
 
     _print_usage_summary(
-        usage.input_tokens, usage.cache_write_tokens,
-        usage.cache_read_tokens, usage.output_tokens,
+        usage.input_tokens,
+        usage.cache_write_tokens,
+        usage.cache_read_tokens,
+        usage.output_tokens,
     )
 
     # What the tools spent server-side (/ask, /extract), each at its own
     # model's rate — logged under its own mode, as Trading's port does.
     for model, tool_usage in tool_usage_by_model(get_delegated_usage(), AGENT_MODEL):
         tool_cost = log_cost(ticker, f"{mode}-tools", tool_usage, model)
-        _trace(f"  tools, {model}: ${tool_cost:.4f}" if tool_cost is not None else f"  tools, {model}: unpriced")
+        _trace(
+            f"  tools, {model}: ${tool_cost:.4f}"
+            if tool_cost is not None
+            else f"  tools, {model}: unpriced"
+        )
 
 
 if __name__ == "__main__":

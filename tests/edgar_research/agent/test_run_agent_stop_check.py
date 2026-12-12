@@ -18,13 +18,17 @@ import app.edgar_research.agent.researcher as researcher
 
 def _usage(out: int = 10):
     return SimpleNamespace(
-        input_tokens=0, output_tokens=out,
-        cache_creation_input_tokens=0, cache_read_input_tokens=0,
+        input_tokens=0,
+        output_tokens=out,
+        cache_creation_input_tokens=0,
+        cache_read_input_tokens=0,
     )
 
 
 def _tool_use(i: int):
-    return SimpleNamespace(type="tool_use", id=f"t{i}", name="check_corpus", input={"ticker": "ACN"})
+    return SimpleNamespace(
+        type="tool_use", id=f"t{i}", name="check_corpus", input={"ticker": "ACN"}
+    )
 
 
 def _text(content) -> str:
@@ -58,12 +62,14 @@ class FakeAgentClient:
         if "Write the memo now" in last:
             return SimpleNamespace(
                 content=[SimpleNamespace(type="text", text="# ACN memo\n## Assessment\nstub")],
-                stop_reason="end_turn", usage=_usage(),
+                stop_reason="end_turn",
+                usage=_usage(),
             )
         n = len(self.calls)
         return SimpleNamespace(
             content=[_tool_use(n * 10 + k) for k in range(self.tools_per_turn)],
-            stop_reason="tool_use", usage=_usage(),
+            stop_reason="tool_use",
+            usage=_usage(),
         )
 
 
@@ -92,7 +98,7 @@ async def test_the_loop_stops_when_the_check_fires_and_still_writes_a_memo(agent
     memo, usage = await researcher.run_agent("task", "system", stop_check=stop)
 
     assert memo.startswith("# ACN memo")
-    assert len(agent.client.calls) == 3        # turn 1, turn 2, forced memo
+    assert len(agent.client.calls) == 3  # turn 1, turn 2, forced memo
     assert agent.executed == ["check_corpus"]  # turn 2's tool was refused
     refused = agent.client.calls[2][-2]["content"][0]["content"]
     assert refused.startswith("RUN BUDGET REACHED: budget_exceeded")
@@ -118,6 +124,7 @@ async def test_a_breach_mid_turn_refuses_the_remaining_tool_calls(agent, monkeyp
     At concurrency 1 a wave is one call: the strictest setting."""
     monkeypatch.setattr(researcher, "TOOL_CONCURRENCY", 1)
     agent.client.tools_per_turn = 3
+
     def stop(usage):
         return "budget_exceeded" if agent.executed else None
 
@@ -135,6 +142,6 @@ async def test_without_a_check_the_loop_is_unchanged(agent, monkeypatch):
 
     await researcher.run_agent("task", "system")
 
-    assert len(agent.client.calls) == 3        # both turns, then the MAX_TURNS memo
+    assert len(agent.client.calls) == 3  # both turns, then the MAX_TURNS memo
     assert agent.executed == ["check_corpus", "check_corpus"]
     assert "exhausted your tool-call budget" in _text(agent.client.calls[-1][-1]["content"])

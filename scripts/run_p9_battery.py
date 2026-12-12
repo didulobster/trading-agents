@@ -140,6 +140,7 @@ def _quality_and_agreement(memo: dict) -> tuple[float | None, float | None]:
         return quality.get("score"), memo.get("verdict_agreement")
     return memo.get("confidence"), memo.get("verdict_agreement")
 
+
 def _memo_from_vault(folder: Path, ticker: str) -> tuple[Path | None, dict | None, bool]:
     """Returns (path, memo, verification_failed).
 
@@ -158,8 +159,9 @@ def _memo_from_vault(folder: Path, ticker: str) -> tuple[Path | None, dict | Non
     return path, memo, path == failed
 
 
-def run_one(ticker: str, thread_id: str, as_of: date, out_dir: Path,
-            max_usd: float, timeout_s: float) -> RunRecord:
+def run_one(
+    ticker: str, thread_id: str, as_of: date, out_dir: Path, max_usd: float, timeout_s: float
+) -> RunRecord:
     record = RunRecord(
         ticker=ticker,
         thread_id=thread_id,
@@ -167,11 +169,20 @@ def run_one(ticker: str, thread_id: str, as_of: date, out_dir: Path,
         started_at=datetime.now(timezone.utc).isoformat(),
     )
     cmd = [
-        "uv", "run", "python", "-m", "app.trading.interface.cli", ticker,
-        "--as-of", as_of.isoformat(),
-        "--thread-id", thread_id,
-        "--max-usd", str(max_usd),
-        "--wall-clock-timeout-s", str(timeout_s),
+        "uv",
+        "run",
+        "python",
+        "-m",
+        "app.trading.interface.cli",
+        ticker,
+        "--as-of",
+        as_of.isoformat(),
+        "--thread-id",
+        thread_id,
+        "--max-usd",
+        str(max_usd),
+        "--wall-clock-timeout-s",
+        str(timeout_s),
     ]
     print(f"\n=== {ticker}  ({thread_id}) ===", flush=True)
     stdout_path = out_dir / f"{ticker}.stdout"
@@ -243,8 +254,11 @@ def main() -> int:
 
     dirty = bool(_git("status", "--porcelain"))
     if dirty:
-        print("WARNING: working tree is dirty — this battery is not reproducible "
-              "from the recorded SHA alone.", file=sys.stderr)
+        print(
+            "WARNING: working tree is dirty — this battery is not reproducible "
+            "from the recorded SHA alone.",
+            file=sys.stderr,
+        )
 
     manifest = BatteryManifest(
         battery_id=battery_id,
@@ -273,15 +287,18 @@ def main() -> int:
         try:
             prior = BatteryManifest.model_validate_json(manifest_path.read_text())
         except Exception as exc:  # noqa: BLE001 — a corrupt manifest must not block a run
-            print(f"WARNING: could not read {manifest_path} ({exc}); starting fresh",
-                  file=sys.stderr)
+            print(
+                f"WARNING: could not read {manifest_path} ({exc}); starting fresh", file=sys.stderr
+            )
         else:
             rerunning = set(args.tickers)
             carried = [r for r in prior.runs if r.ticker not in rerunning]
             manifest.runs.extend(carried)
             if carried:
-                print(f"carrying forward {len(carried)} prior run(s): "
-                      f"{', '.join(r.ticker for r in carried)}")
+                print(
+                    f"carrying forward {len(carried)} prior run(s): "
+                    f"{', '.join(r.ticker for r in carried)}"
+                )
 
     problems = preflight()
     if problems:
@@ -293,8 +310,7 @@ def main() -> int:
     for ticker in args.tickers:
         thread_id = f"trading-{ticker}-{battery_id}{args.suffix}"
         manifest.runs.append(
-            run_one(ticker, thread_id, args.as_of, out_dir,
-                    args.max_usd, args.wall_clock_timeout_s)
+            run_one(ticker, thread_id, args.as_of, out_dir, args.max_usd, args.wall_clock_timeout_s)
         )
         # Rewritten after EVERY run, not once at the end: a battery killed
         # at ticker four should still leave a manifest describing three.

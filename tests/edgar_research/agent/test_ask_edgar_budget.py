@@ -42,6 +42,7 @@ async def test_the_cap_refuses_rather_than_raises():
 @pytest.mark.anyio
 async def test_the_refusal_makes_no_http_call(monkeypatch):
     """A refused call must cost nothing — that is the entire point."""
+
     def _boom(*a, **k):
         raise AssertionError("the budget check ran too late; an HTTP call was made")
 
@@ -92,6 +93,7 @@ def test_the_cap_is_configurable_without_a_code_change():
     bind on dense tickers. That is deliberate, and the escape hatch has to
     exist for the case where the truncation matters."""
     import os
+
     assert "ASK_EDGAR_MAX_CALLS" in os.environ or tools.ASK_EDGAR_MAX_CALLS == 30
 
 

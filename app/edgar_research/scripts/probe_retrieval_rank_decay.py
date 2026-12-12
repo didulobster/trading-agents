@@ -51,9 +51,7 @@ def questions(t):
 async def main():
     await init_pool()
     try:
-        r = RetrievalService(
-            embedding_service=EmbeddingService(), chunk_repo=ChunkRepository()
-        )
+        r = RetrievalService(embedding_service=EmbeddingService(), chunk_repo=ChunkRepository())
         by_rank = {i: [] for i in range(8)}
         uniq_sections = 0
         total_q = 0
