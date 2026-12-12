@@ -11,6 +11,7 @@ import pandas as pd
 import yfinance as yf
 
 from app.trading.domain.errors import VendorError
+from app.trading.domain.price_point import PricePoint
 
 MIN_BARS_REQUIRED = 210   # 200-day SMA + small buffer for weekends/holidays
 
@@ -184,3 +185,55 @@ def _try_finnhub(ticker: str, as_of: date) -> tuple[pd.DataFrame | None, str]:
             "finnhub failed for %s as of %s", ticker, as_of, exc_info=True,
         )
         return None, "finnhub"
+
+
+# A requested date whose nearest earlier close is older than this has no
+# price: a long weekend is 4 days, anything older is a hole in the data.
+MAX_STALE_DAYS = 5
+
+
+async def get_closes_on(ticker: str, dates: list[date], as_of: date) -> dict[date, PricePoint | None]:
+    """The as-printed close on or just before each of `dates`, None where
+    there is none (before listing, or a hole in the data). One yfinance call.
+
+    Bounded at `as_of`: asking for a later date is a lookahead request and
+    raises ValueError, and each close is read from bars on or before its
+    own requested date."""
+    late = [d for d in dates if d > as_of]
+    if late:
+        raise ValueError(f"Lookahead request: {late} are after as_of {as_of}")
+    df, splits = await asyncio.to_thread(_yfinance_closes_and_splits, ticker, min(dates), as_of)
+    if df.empty:
+        raise VendorError(f"No price data for {ticker} from yfinance before {as_of}")
+    return {d: _close_on(df, splits, d) for d in dates}
+
+
+def _yfinance_closes_and_splits(ticker: str, start: date, as_of: date) -> tuple[pd.DataFrame, pd.Series]:
+    """Daily bars with `Close` adjusted for splits only (auto_adjust=False
+    still applies splits; it leaves out dividends), and the split history."""
+    t = yf.Ticker(ticker)
+    df = t.history(
+        start=start - timedelta(days=MAX_STALE_DAYS),
+        end=as_of + timedelta(days=1),
+        interval="1d",
+        auto_adjust=False,
+    )
+    df, _ = _drop_invalid_bars(df)
+    return df, t.splits
+
+
+def _close_on(df: pd.DataFrame, splits: pd.Series, requested: date) -> PricePoint | None:
+    """The last close on or before `requested`, with Yahoo's split
+    adjustment undone. Yahoo divides every bar by each split that came after
+    it, up to today; multiplying those splits back gives the price that
+    printed that day. Using splits dated after `as_of` here is not lookahead:
+    it only reverses an adjustment Yahoo applied with them."""
+    before = df[df.index.date <= requested]
+    if before.empty:
+        return None
+    traded = before.index[-1].date()
+    if (requested - traded).days > MAX_STALE_DAYS:
+        return None
+    later_splits = splits[splits.index.date > traded]
+    close = float(before["Close"].iloc[-1]) * float(later_splits.prod())
+    return PricePoint(requested=requested, traded=traded, close=close, source="yfinance")
