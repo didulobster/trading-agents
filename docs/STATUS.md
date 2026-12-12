@@ -12,10 +12,12 @@ Built so far:
 
 - [x] ruff lint (E4/E7/E9/F + import sorting), in `npm run check` and CI
 - [x] `npm run check`: ruff lint + pytest, never reaching a database
+- [x] pre-commit hook (`.githooks/pre-commit`, installed by `npm install`) runs
+      `npm run check:commit`: lint + unit tests. Format and type checks join it when
+      they pass.
 
 Still to do, in order:
 
-- [ ] pre-commit hook running format, lint, type and unit test checks
 - [ ] pytest coverage at 80% (current level not yet measured)
 - [ ] `ruff format` (201 files to reformat)
 - [ ] pyright clean (518 errors in basic mode) and added to the check

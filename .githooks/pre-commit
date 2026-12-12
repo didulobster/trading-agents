@@ -1,0 +1,3 @@
+#!/bin/sh
+# Runs the commit checks (docs/PROCESS.md). Never bypass with --no-verify.
+exec npm run --silent check:commit
