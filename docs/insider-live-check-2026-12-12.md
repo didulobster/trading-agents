@@ -74,3 +74,26 @@ The plan's "Rows" check: pick one ticker, run the script above, open a few Form 
 compare each line's shares, price (or price range across rows), footnotes and remarks with the
 filing as printed. A trade of several rows shows total shares and the rows' price range; the
 filing lists the rows one by one.
+
+## Paid pipeline run (step 2.8)
+
+One full run on MSFT, `as_of` 2026-12-12, thread `insider-check-msft-2026-12-12`: $0.229
+against a $0.60 cap, verdict HOLD (5 of 5 samples), no analyst failures. Fundamentals ran
+live ($0.117 of it): the fundamentals cache is read only in mock mode.
+
+The insider analyst gave the same headline as above and 15 trades, with no gaps. Its section
+was in the debate, risk and research packs, rebuilt from the run's checkpoint (which came
+back as an `InsiderReport`).
+
+| Who | Cited `insider` | Cited instead |
+|---|---|---|
+| Bull and bear (6 turns, 28 claims) | 0 | fundamentals 22, valuation 6 |
+| Risk panel (9 turns, 5 factors) | 0 | fundamentals 4, technical 1 |
+| Memo (bull and bear cases, thesis, reasoning, evidence, gaps) | no mention of insiders, Form 4 or any insider's name | — |
+
+**Not exercised.** Nothing cited the insider report, so nothing could be cited wrongly, and
+the step's check (the report is cited correctly) has not been tested. MSFT's insider
+activity is plain this year: two buys of $3.4M and sales of $99.3M against a market cap near
+$3.3 trillion, beside a 10-K with an 84% backlog rise and a $51.4B capex rise. A ticker whose
+insider trades stand out more, such as ACN's CEO buying $3.0M on the open market, would test
+the citation itself.
