@@ -11,6 +11,7 @@ so the coroutine is driven via asyncio.run() rather than pytest.mark.asyncio.
 
 import asyncio
 from pathlib import Path
+from typing import Any, cast
 
 from app.edgar_research.infrastructure.edgar.client import (
     DOMESTIC_FORM_TYPES,
@@ -33,7 +34,7 @@ def _client(tmp_path: Path, recent_forms: list[str]) -> EdgarClient:
     async def fake_throttled_get(url: str) -> _FakeResponse:
         return _FakeResponse({"filings": {"recent": {"form": recent_forms}}})
 
-    client._throttled_get = fake_throttled_get  # bypass real HTTP
+    client._throttled_get = cast(Any, fake_throttled_get)  # bypass real HTTP
     return client
 
 

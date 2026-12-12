@@ -3,10 +3,13 @@
 import asyncio
 from datetime import date
 from pathlib import Path
+from typing import cast
 
+from app.edgar_research.application.embedding_service import EmbeddingService
 from app.edgar_research.application.reembed import reembed_ticker
 from app.edgar_research.domain.chunk import Chunk
 from app.edgar_research.infrastructure.edgar.ticker_resolver import TickerResolver
+from app.edgar_research.infrastructure.repositories.chunk_repo import ChunkRepository
 
 
 def _chunk(cid=1) -> Chunk:
@@ -60,6 +63,9 @@ class _Repo:
 
 def test_reembed_overwrites_every_vector_from_the_named_text():
     embedder, repo = _Embedder(), _Repo([_chunk(1), _chunk(2)])
-    assert asyncio.run(reembed_ticker("ACN", "Accenture plc", embedder, repo)) == 2
+    reembed = reembed_ticker(
+        "ACN", "Accenture plc", cast(EmbeddingService, embedder), cast(ChunkRepository, repo)
+    )
+    assert asyncio.run(reembed) == 2
     assert all(t.startswith("Accenture plc\n\n") for t in embedder.texts)
     assert repo.updates == [(1, [0.0]), (2, [1.0])]

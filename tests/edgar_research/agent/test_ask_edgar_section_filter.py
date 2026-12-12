@@ -131,6 +131,7 @@ def _stub_ask(monkeypatch, repo, seen_filters: list):
         decomposer = type("D", (), {"model": "m"})()
 
         async def retrieve_full(self, question, k=8, filters=None):
+            assert filters is not None
             seen_filters.append(filters.section_path_contains)
             return [], _Decomposition()
 

@@ -13,13 +13,23 @@ from __future__ import annotations
 import asyncio
 from datetime import date
 from types import SimpleNamespace
+from typing import Any, cast
 
 from app.edgar_research.application.ingestion_service import IngestionService
 from app.edgar_research.domain.filing import Filing
 from app.edgar_research.domain.listed_security import ListedSecurity
 from app.edgar_research.domain.values import FilingStatus
+from app.edgar_research.infrastructure.edgar.client import EdgarClient
+from app.edgar_research.infrastructure.repositories.chunk_repo import ChunkRepository
+from app.edgar_research.infrastructure.repositories.document_repo import DocumentRepository
+from app.edgar_research.infrastructure.repositories.filing_repo import FilingRepository
+from app.edgar_research.infrastructure.repositories.section_repo import SectionRepository
 
 ACCESSION = "0001467373-25-000217"
+
+
+# A dependency the code under test never touches.
+UNUSED = cast(Any, None)
 
 
 class _Edgar:
@@ -52,14 +62,14 @@ class _FilingRepo:
 
 def _service(filing_repo) -> tuple[IngestionService, list]:
     service = IngestionService(
-        edgar_client=_Edgar(),
-        ticker_resolver=None,
-        embedding_service=None,
-        security_repo=None,
-        filing_repo=filing_repo,
-        document_repo=None,
-        section_repo=None,
-        chunk_repo=None,
+        edgar_client=cast(EdgarClient, _Edgar()),
+        ticker_resolver=UNUSED,
+        embedding_service=UNUSED,
+        security_repo=UNUSED,
+        filing_repo=cast(FilingRepository, filing_repo),
+        document_repo=UNUSED,
+        section_repo=UNUSED,
+        chunk_repo=UNUSED,
     )
     advanced: list = []
 
@@ -152,14 +162,14 @@ def test_rechunking_a_document_clears_its_existing_chunks_first():
             log.calls.append(("mark", status))
 
     service = IngestionService(
-        edgar_client=None,
-        ticker_resolver=None,
-        embedding_service=None,
-        security_repo=None,
-        filing_repo=FilingRepo(),
-        document_repo=DocRepo(),
-        section_repo=SectionRepo(),
-        chunk_repo=ChunkRepo(),
+        edgar_client=UNUSED,
+        ticker_resolver=UNUSED,
+        embedding_service=UNUSED,
+        security_repo=UNUSED,
+        filing_repo=cast(FilingRepository, FilingRepo()),
+        document_repo=cast(DocumentRepository, DocRepo()),
+        section_repo=cast(SectionRepository, SectionRepo()),
+        chunk_repo=cast(ChunkRepository, ChunkRepo()),
     )
     filing = Filing(
         id=7,

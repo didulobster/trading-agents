@@ -49,9 +49,12 @@ CHUNKS = [
 async def repo(monkeypatch):
     import psycopg
     from pgvector.psycopg import register_vector_async
-    from psycopg.rows import dict_row
+    from psycopg.rows import DictRow, dict_row
 
-    conn = await psycopg.AsyncConnection.connect(DB_URI, row_factory=dict_row, autocommit=True)
+    assert DB_URI is not None  # the db marker skips this test without one
+    conn = await psycopg.AsyncConnection[DictRow].connect(
+        DB_URI, row_factory=dict_row, autocommit=True
+    )
     await conn.execute("CREATE EXTENSION IF NOT EXISTS vector")
     await register_vector_async(conn)
     # Same columns search_by_text reads, and content_tsv defined exactly as

@@ -10,14 +10,25 @@ from __future__ import annotations
 import asyncio
 from datetime import date
 from types import SimpleNamespace
+from typing import Any, cast
 
 import pytest
 
 from app.edgar_research.application.ingestion_service import IngestionService
 from app.edgar_research.domain.filing import Filing
 from app.edgar_research.domain.values import FilingStatus
+from app.edgar_research.infrastructure.repositories.document_repo import DocumentRepository
+from app.edgar_research.infrastructure.repositories.filing_repo import FilingRepository
+from app.edgar_research.infrastructure.repositories.listed_security_repo import (
+    ListedSecurityRepository,
+)
+from app.edgar_research.infrastructure.repositories.section_repo import SectionRepository
 
 ACCESSION = "0001467373-26-000032"
+
+
+# A dependency the code under test never touches.
+UNUSED = cast(Any, None)
 
 
 class _FilingRepo:
@@ -64,14 +75,14 @@ class _SecurityRepo:
 def _service(status=FilingStatus.EMBEDDED, doc_ids=(3,)):
     filings, sections = _FilingRepo(status), _SectionRepo()
     service = IngestionService(
-        edgar_client=None,
-        ticker_resolver=None,
-        embedding_service=None,
-        security_repo=_SecurityRepo(),
-        filing_repo=filings,
-        document_repo=_DocRepo(list(doc_ids)),
-        section_repo=sections,
-        chunk_repo=None,
+        edgar_client=UNUSED,
+        ticker_resolver=UNUSED,
+        embedding_service=UNUSED,
+        security_repo=cast(ListedSecurityRepository, _SecurityRepo()),
+        filing_repo=cast(FilingRepository, filings),
+        document_repo=cast(DocumentRepository, _DocRepo(list(doc_ids))),
+        section_repo=cast(SectionRepository, sections),
+        chunk_repo=UNUSED,
     )
     advanced: list = []
 

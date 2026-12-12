@@ -11,11 +11,15 @@ from __future__ import annotations
 
 import asyncio
 from types import SimpleNamespace
+from typing import Any, cast
 
 import pytest
 
 import app.edgar_research.agent.researcher as researcher
 from app.shared.cost import UsageSummary
+
+# A dependency the code under test never touches.
+UNUSED = cast(Any, None)
 
 
 def _block(i: int, name: str = "ask_edgar"):
@@ -107,10 +111,15 @@ def anyio_backend():
 
 
 @pytest.mark.anyio
-async def test_decomposed_sub_queries_are_retrieved_concurrently_and_fused_by_agreement():
+async def test_decomposed_sub_queries_are_retrieved_concurrently_and_fused_by_agreement(
+    monkeypatch,
+):
     from datetime import date
 
-    from app.edgar_research.application.query_decomposer import DecompositionResult
+    from app.edgar_research.application.query_decomposer import (
+        DecompositionResult,
+        QueryDecomposer,
+    )
     from app.edgar_research.application.retrieval_service import RetrievalService
     from app.edgar_research.domain.chunk import Chunk
     from app.edgar_research.infrastructure.repositories.chunk_repo import RetrievedChunk
@@ -137,7 +146,11 @@ async def test_decomposed_sub_queries_are_retrieved_concurrently_and_fused_by_ag
                 original_query=q, was_decomposed=True, sub_queries=["a", "b", "c"]
             )
 
-    service = RetrievalService(embedding_service=None, chunk_repo=None, decomposer=Decomposer())
+    service = RetrievalService(
+        embedding_service=UNUSED,
+        chunk_repo=UNUSED,
+        decomposer=cast(QueryDecomposer, Decomposer()),
+    )
 
     async def fake_hybrid(q, k=8, filters=None):
         state["in_flight"] += 1
@@ -146,7 +159,7 @@ async def test_decomposed_sub_queries_are_retrieved_concurrently_and_fused_by_ag
         state["in_flight"] -= 1
         return {"a": [_rc(1, 0.03), _rc(2, 0.02)], "b": [_rc(2, 0.025)], "c": [_rc(3, 0.01)]}[q]
 
-    service.retrieve_hybrid = fake_hybrid
+    monkeypatch.setattr(service, "retrieve_hybrid", fake_hybrid)
     chunks, decomposition = await service.retrieve_full("q", k=8)
 
     assert state["peak"] == 3

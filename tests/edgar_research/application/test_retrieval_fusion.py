@@ -11,6 +11,7 @@ question at all, and the max discarded it.
 from __future__ import annotations
 
 from datetime import date
+from typing import Any
 
 import pytest
 
@@ -88,8 +89,10 @@ def test_no_results_fuse_to_nothing():
 
 
 def test_the_service_no_longer_takes_a_switch_it_never_read():
+    # Built as a dict: the call is meant to be invalid, so it cannot be typed.
+    removed: dict[str, Any] = {"embedding_service": None, "chunk_repo": None, "use_hybrid": True}
     with pytest.raises(TypeError):
-        RetrievalService(embedding_service=None, chunk_repo=None, use_hybrid=True)
+        RetrievalService(**removed)
 
 
 def test_the_vector_only_decomposition_path_is_gone():
