@@ -29,7 +29,7 @@ The analyst report of a ticker's insider trades over the 12 months of Form 4s fi
 _Avoid_: insider sentiment, insider signal
 
 **Insider trade**:
-An open-market purchase or sale of the company's shares by a director or officer, as reported on Form 4. Grants, tax withholding, gifts and option exercises are not insider trades.
+An open-market purchase or sale of the company's shares by a director or officer, as reported on Form 4. Grants, tax withholding, gifts and option exercises are not insider trades. A filer may report one trade as several rows, one per price bracket; it is still one trade.
 _Avoid_: insider activity (it includes everything Form 4 reports)
 
 **Discretionary trade**:

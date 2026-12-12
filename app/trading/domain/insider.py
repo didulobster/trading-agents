@@ -17,6 +17,7 @@ from enum import StrEnum
 from pydantic import BaseModel, ConfigDict
 
 TRADE_CODES = {"P": "buy", "S": "sell"}
+HOLDING_TOLERANCE = 1.0  # shares: filers round fractional holdings
 
 
 @dataclass(frozen=True)
@@ -62,16 +63,41 @@ class TradeKind(StrEnum):
 
 
 class InsiderTrade(BaseModel):
-    """An insider trade with its derived figures. `value` is None when the row
-    has no price; `share_of_holding` is None when the holding before the trade
-    is unknown or zero."""
+    """One insider's buys or sales of one kind in one Form 4 (decision D19).
+    Filers often list a single trade as several rows, one per price bracket.
+
+    `value` is None when a row has no price. `share_of_holding` is None when the
+    holding before is unknown or zero, and when `mixed_holdings`: the rows draw
+    on more than one holding, e.g. several trusts (D21)."""
 
     model_config = ConfigDict(frozen=True)
 
-    transaction: InsiderTransaction
+    rows: tuple[InsiderTransaction, ...]
     kind: TradeKind
     value: float | None
     share_of_holding: float | None
+    mixed_holdings: bool
+
+    @property
+    def first(self) -> InsiderTransaction:
+        """The first row; every row has its accession, filed date, owner and role."""
+        return self.rows[0]
+
+    @property
+    def shares(self) -> float:
+        return sum(r.shares for r in self.rows)
+
+    @property
+    def first_date(self) -> date:
+        return min(r.trade_date for r in self.rows)
+
+    @property
+    def last_date(self) -> date:
+        return max(r.trade_date for r in self.rows)
+
+    @property
+    def average_price(self) -> float | None:
+        return None if self.value is None else self.value / self.shares
 
 
 class InsiderReport(BaseModel):
@@ -90,14 +116,19 @@ class InsiderReport(BaseModel):
 def build_insider_report(
     ticker: str, as_of: date, transactions: list[InsiderTransaction], amendments_skipped: int
 ) -> InsiderReport:
-    """Classify each row and collect the gaps a reader should know about."""
-    trades = [_trade(t) for t in transactions if is_insider_trade(t)]
-    trades.sort(key=lambda t: t.transaction.trade_date, reverse=True)
+    """Group each filing's insider-trade rows by kind, and collect the gaps a
+    reader should know about."""
+    groups: dict[tuple[str, TradeKind], list[InsiderTransaction]] = {}
+    for t in transactions:
+        if is_insider_trade(t):
+            groups.setdefault((t.accession, classify(t)), []).append(t)
+    trades = [_trade(kind, rows) for (_, kind), rows in groups.items()]
+    trades.sort(key=lambda t: t.last_date, reverse=True)
     return InsiderReport(
         ticker=ticker,
         as_of=as_of,
         trades=trades,
-        other_transactions=len(transactions) - len(trades),
+        other_transactions=len(transactions) - sum(len(t.rows) for t in trades),
         gaps=_gaps(trades, amendments_skipped),
     )
 
@@ -113,13 +144,31 @@ def classify(t: InsiderTransaction) -> TradeKind:
     return TradeKind(f"{'plan' if t.plan else 'discretionary'} {side}")
 
 
-def share_of_holding(t: InsiderTransaction) -> float | None:
-    """Shares traded ÷ shares held before the trade, in the row's own form of
-    ownership (direct, or e.g. a trust)."""
-    if t.shares_after is None:
+def holding_before(row: InsiderTransaction) -> float | None:
+    """Shares held before the row's trade, in the row's own holding (direct,
+    or e.g. a trust)."""
+    if row.shares_after is None:
         return None
-    before = t.shares_after + t.shares if t.code == "S" else t.shares_after - t.shares
-    return t.shares / before if before > 0 else None
+    return row.shares_after + row.shares if row.code == "S" else row.shares_after - row.shares
+
+
+def one_holding(rows: list[InsiderTransaction]) -> bool:
+    """Whether the rows run through one holding: the first row's holding
+    before, less every row's shares sold (or plus every row's shares bought),
+    is the last row's holding after. True when a holding is not reported."""
+    before, after = holding_before(rows[0]), rows[-1].shares_after
+    if before is None or after is None:
+        return True
+    moved = sum(r.shares for r in rows) * (-1 if rows[0].code == "S" else 1)
+    return abs(before + moved - after) <= HOLDING_TOLERANCE
+
+
+def share_of_holding(rows: list[InsiderTransaction]) -> float | None:
+    """Shares traded ÷ shares held before the first row, for rows of one holding."""
+    before = holding_before(rows[0])
+    if before is None or before <= 0 or not one_holding(rows):
+        return None
+    return sum(r.shares for r in rows) / before
 
 
 def headline(report: InsiderReport) -> str:
@@ -142,10 +191,14 @@ def money(amount: float) -> str:
     return f"${amount:.0f}"
 
 
-def _trade(t: InsiderTransaction) -> InsiderTrade:
-    value = None if t.price is None else t.shares * t.price
+def _trade(kind: TradeKind, rows: list[InsiderTransaction]) -> InsiderTrade:
+    values = [r.shares * r.price for r in rows if r.price is not None]
     return InsiderTrade(
-        transaction=t, kind=classify(t), value=value, share_of_holding=share_of_holding(t)
+        rows=tuple(rows),
+        kind=kind,
+        value=sum(values) if len(values) == len(rows) else None,
+        share_of_holding=share_of_holding(rows),
+        mixed_holdings=not one_holding(rows),
     )
 
 
@@ -154,18 +207,18 @@ def _summary(kind: TradeKind, trades: list[InsiderTrade]) -> str:
     if not trades:
         return f"0 {noun}"
     total = money(sum(t.value for t in trades if t.value is not None))
-    insiders = len({t.transaction.owner for t in trades})
+    insiders = len({t.first.owner for t in trades})
     return f"{len(trades)} {noun} ({total}) by {insiders} insider{'s' if insiders != 1 else ''}"
 
 
 def _gaps(trades: list[InsiderTrade], amendments_skipped: int) -> list[str]:
     gaps = [
-        f"{t.transaction.owner} {t.kind} of {t.transaction.trade_date} "
-        f"({t.transaction.accession}): no price, value unknown"
+        f"{t.first.owner} {t.kind} of {t.last_date} ({t.first.accession}): "
+        "a row has no price, value unknown"
         for t in trades
         if t.value is None
     ]
-    unboxed = sum(1 for t in trades if t.transaction.plan is None)
+    unboxed = sum(1 for t in trades if t.first.plan is None)
     if unboxed:
         gaps.append(
             f"{unboxed} trade(s) filed before the 10b5-1 checkbox existed: counted as "

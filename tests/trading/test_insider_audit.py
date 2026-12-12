@@ -1,4 +1,5 @@
-"""Step 2.5: the insider report as pack text, every trade traceable to its Form 4."""
+"""Steps 2.5 and 2.6: the insider report as pack text, one line per trade (a
+filing's rows of one kind), every line traceable to its Form 4."""
 
 import re
 from datetime import date
@@ -72,12 +73,45 @@ def test_buys_and_discretionary_sales_show_footnotes_plan_sales_do_not():
     assert _lines(_text(rows), "Footnote:") == ["Footnote: buy note", "Footnote: sale note"]
 
 
-def test_a_filings_remarks_appear_once_even_for_plan_sales():
+def test_plan_sales_show_their_filings_remarks():
+    text = _text([_row(plan=True, remarks="10b5-1 plan adopted June 10")])
+    assert _lines(text, "Remarks:") == ["Remarks: 10b5-1 plan adopted June 10"]
+
+
+def test_a_filings_remarks_appear_once_across_its_trades():
+    rows = [_row(code="P", remarks="filed late"), _row(code="S", remarks="filed late")]
+    assert _lines(_text(rows), "Remarks:") == ["Remarks: filed late"]
+
+
+def test_a_trade_of_several_rows_shows_totals_average_and_range():
     rows = [
-        _row(plan=True, remarks="10b5-1 plan adopted June 10", trade_date=date(2026, 6, 1)),
-        _row(plan=True, remarks="10b5-1 plan adopted June 10", trade_date=date(2026, 5, 1)),
+        _row(shares=100, price=10, shares_after=900, trade_date=date(2026, 6, 1)),
+        _row(shares=300, price=20, shares_after=600, trade_date=date(2026, 6, 2)),
     ]
-    assert _lines(_text(rows), "Remarks:") == ["Remarks: 10b5-1 plan adopted June 10"]
+    # 7,000 for 400 shares: average 17.50; 400 of the 1,000 held before.
+    assert (
+        "  2026-06-01 to 2026-06-02 | Doe Jane (EVP, Strategy) | discretionary sell | "
+        "400 @ avg $17.50 ($10 to $20, 2 rows) = $7.0K | 40.0% of holding | "
+        "filed 2026-06-02, 0000000000-26-000001"
+    ) in _text(rows).splitlines()
+
+
+def test_rows_from_different_holdings_say_so():
+    rows = [_row(shares=100, shares_after=900), _row(shares=50, shares_after=4950)]
+    assert "| mixed holdings |" in _text(rows)
+
+
+def test_footnotes_differing_only_in_figures_are_shown_once_with_a_count():
+    rows = [
+        _row(footnotes=("Sold at prices from $1.00 to $2.00.", "Includes 10 RSUs.")),
+        _row(footnotes=("Sold at prices from $3.10 to $4.00.", "Includes 10 RSUs.")),
+        _row(footnotes=("Sold at prices from $5.00 to $6,000.25.", "Broker initiated.")),
+    ]
+    assert _lines(_text(rows), "Footnote") == [
+        "Footnote (x3, figures differ): Sold at prices from $1.00 to $2.00.",
+        "Footnote: Includes 10 RSUs.",
+        "Footnote: Broker initiated.",
+    ]
 
 
 def test_unknown_price_and_holding_are_said_not_guessed():
@@ -118,6 +152,8 @@ def test_smiths_filing_shows_who_directed_the_trades():
     text = render_insider(build_insider_report("MSFT", date(2025, 12, 12), rows, 0))
 
     assert "3,842 @ $377.465 = $1.5M" in text
+    # Two sales, 30 @ 390.5729 and 3,812 @ 438.8197, of the 455,438.7633 held before.
+    assert "3,842 @ avg $438.44 ($390.5729 to $438.8197, 2 rows) = $1.7M | 0.8% of holding" in text
     assert (
         "Footnote: This acquisition was broker initiated without the reporting person's direction"
         in text
