@@ -2,6 +2,7 @@
 built by hand. Figures in comments are worked out by hand."""
 
 from datetime import date
+from typing import Any
 
 import pytest
 
@@ -19,8 +20,16 @@ from app.trading.domain.insider import (
 AS_OF = date(2026, 12, 12)
 
 
-def _row(code="S", shares=100.0, price=10.0, after=900.0, plan=False, owner="Doe Jane", **kw):
-    fields = dict(
+def _row(
+    code: str = "S",
+    shares: float = 100.0,
+    price: float | None = 10.0,
+    after: float | None = 900.0,
+    plan: bool | None = False,
+    owner: str = "Doe Jane",
+    **kw,
+) -> InsiderTransaction:
+    fields: dict[str, Any] = dict(
         accession="0000000000-26-000001",
         filed=date(2026, 6, 2),
         owner=owner,
