@@ -17,6 +17,8 @@ from contextlib import asynccontextmanager  # noqa: E402
 
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver  # noqa: E402
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer  # noqa: E402
+from psycopg import AsyncConnection  # noqa: E402
+from psycopg.rows import DictRow, dict_row  # noqa: E402
 from psycopg_pool import AsyncConnectionPool  # noqa: E402
 
 from app.shared.config import require_env  # noqa: E402
@@ -31,7 +33,9 @@ def _db_uri() -> str:
     return require_env("TRADING_CHECKPOINT_DB_URI")
 
 
-connection_kwargs = {"autocommit": True, "prepare_threshold": 0}
+# dict_row is what AsyncPostgresSaver expects of its connections. It sets
+# the factory per cursor anyway, so this states it rather than changes it.
+connection_kwargs = {"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row}
 
 # Every custom domain type that lands in TradingState needs an entry here;
 # add one whenever a new type joins the state.
@@ -94,7 +98,11 @@ def build_serde() -> JsonPlusSerializer:
 @asynccontextmanager
 async def build_checkpointer():
     async with AsyncConnectionPool(
-        conninfo=_db_uri(), max_size=10, kwargs=connection_kwargs, open=False
+        conninfo=_db_uri(),
+        connection_class=AsyncConnection[DictRow],
+        max_size=10,
+        kwargs=connection_kwargs,
+        open=False,
     ) as pool:
         await pool.open()
         checkpointer = AsyncPostgresSaver(pool, serde=build_serde())
