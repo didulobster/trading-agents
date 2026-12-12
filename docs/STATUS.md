@@ -4,7 +4,7 @@ _Updated 2026-12-12._
 
 ## Checks (`docs/PROCESS.md`)
 
-`npm run check` runs the ruff format check and lint, then pytest without the `db`
+`npm run check` runs the ruff format check and lint, pyright, then pytest without the `db`
 tests at 80% coverage of `app/`. Tests marked `db` need Postgres. CI runs them
 against a pgvector service, and every other test has its database URLs pointed at
 a dead socket (`tests/conftest.py`).
@@ -14,19 +14,15 @@ Built so far:
 - [x] ruff lint (E4/E7/E9/F + import sorting), in `npm run check` and CI
 - [x] ruff format (line-length 100), in `npm run check`, the hook and CI; the
       reformat commit is in `.git-blame-ignore-revs`
-- [x] `npm run check`: ruff lint + pytest, never reaching a database
+- [x] `npm run check`: ruff, pyright and pytest, never reaching a database
 - [x] pre-commit hook (`.githooks/pre-commit`, installed by `npm install`) runs
-      `npm run check:commit`: format, lint and unit tests. The type check joins it
-      when pyright is clean.
-- [x] 80% coverage of `app/` in `npm run check` (83.55% on 2026-12-12). Agreed scope:
+      `npm run check:commit`: format, lint, type and unit tests.
+- [x] 80% coverage of `app/` in `npm run check` (83.71% on 2026-12-12). Agreed scope:
       top-level `scripts/` (validation batteries and probes, 75% overall if
       included) is not measured. The hook skips coverage; PROCESS.md lists only
       format, lint, type and unit tests for it.
-
-Still to do, in order:
-
-- [ ] pyright clean and added to the check, one package per PR. The tree is clean
-      (basic mode, 2026-12-12); adding it to the hook, `npm run check` and CI is next:
+- [x] pyright (basic mode) over `app/` and `tests/`, in `npm run check`, the hook and
+      CI. Cleared one package per PR (537 errors at the start, 0 on 2026-12-12):
       - [x] `app/shared`, `tests/shared`, top-level `tests/*.py`
       - [x] `tests/edgar_research` (63)
       - [x] `app/trading` (96)
@@ -37,4 +33,7 @@ Still to do, in order:
       Test fakes are typed with `cast()` at the injection site and `UNUSED = cast(Any,
       None)` for dependencies a test never touches; app code gets real fixes.
       A saved entity's `int | None` id is narrowed with an assert where it is used.
+
+Still to do:
+
 - [ ] `server` and `context` dependency groups, `check:server`, `check:context`
