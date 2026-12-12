@@ -14,7 +14,12 @@ from datetime import date
 import pytest
 
 import app.trading.infrastructure.synthesis_port as port
-from app.trading.domain.debate import DebateClaim, DebateTurn, DebateTurnPayload
+from app.trading.domain.debate import (
+    DebateClaim,
+    DebateTurn,
+    DebateTurnPayload,
+    canonical_claims,
+)
 from app.trading.domain.decision_memo import (
     EvidenceQuality,
     Verdict,
@@ -152,19 +157,31 @@ def _no_cost_log(monkeypatch):
     monkeypatch.setattr(port, "log_cost", lambda *a, **k: 0.02)
 
 
-def _run(payloads, **state_extra):
-    """payloads are consumed in call order: research (+ retries), then risk
-    judge (+ retries)."""
-    client = _FakeClient(payloads)
-    state = _state(**state_extra)
-    return port.run_synthesis(
+async def _research_then_synthesis(state, client, temperature=None):
+    """The production order (D26): the Research Manager's node runs once and
+    puts its output in state; synthesis reads it from there."""
+    research, _, gaps, _ = await port.run_research_manager(
         state,
+        claims=canonical_claims(state["debate_turns"]),
+        client=client,
+        temperature=temperature,
+    )
+    return await port.run_synthesis(
+        {**state, "research": research, "research_gaps": gaps},
         ledger=_ledger(),
         base_gaps=["a base gap"],
         base_evidence=["a base evidence line"],
         as_of=state["as_of_date"],
         client=client,
-    ), client
+        risk_temperature=temperature,
+    )
+
+
+def _run(payloads, **state_extra):
+    """payloads are consumed in call order: research (+ retries), then risk
+    judge (+ retries)."""
+    client = _FakeClient(payloads)
+    return _research_then_synthesis(_state(**state_extra), client), client
 
 
 # ---------------------------------------------------------------------------
@@ -798,18 +815,8 @@ async def test_production_calls_omit_temperature_by_default():
 @pytest.mark.anyio
 async def test_an_explicit_temperature_is_threaded_to_both_calls_and_disables_thinking():
     client = _FakeClient([_research_payload(), _risk_payload()])
-    state = _state()
 
-    await port.run_synthesis(
-        state,
-        ledger=_ledger(),
-        base_gaps=[],
-        base_evidence=[],
-        as_of=state["as_of_date"],
-        client=client,
-        research_temperature=0.0,
-        risk_temperature=0.0,
-    )
+    await _research_then_synthesis(_state(), client, temperature=0.0)
 
     for call in client.messages.calls:
         assert call["temperature"] == 0.0

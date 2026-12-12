@@ -25,6 +25,7 @@ from app.trading.application.risk_ledger import (
 from app.trading.application.risk_router import RISK_MAX_TURNS
 from app.trading.application.technical_indicators import compute_indicators
 from app.trading.domain.budget import NodeBudgetExceeded, RunTermination
+from app.trading.domain.debate import canonical_claims
 from app.trading.domain.decision_memo import Verdict
 from app.trading.domain.errors import VendorError
 from app.trading.domain.news_digest import (
@@ -52,6 +53,7 @@ from app.trading.infrastructure.synthesis_port import (
     MemoVerificationError,
     SynthesisFabricationError,
     SynthesisReferenceError,
+    run_research_manager,
     run_synthesis,
     verdict_agreement,
     verify_decision_memo,
@@ -684,6 +686,15 @@ def _verify_or_raise(memo, state, ledger, debate_turns):
             f"debugging."
         )
     return result
+
+
+async def research_manager_node(state: TradingState) -> dict:
+    """Synthesizes the debate once, after it closes (D26): the trader and every
+    risk-verdict sample read this one output from state."""
+    print(f"[research_manager] running for {state['ticker']}")
+    claims = canonical_claims(state.get("debate_turns") or [])
+    research, _, gaps, cost_event = await run_research_manager(state, claims=claims)
+    return {"research": research, "research_gaps": gaps, "cost_events": [cost_event]}
 
 
 async def synthesizer_node(state: TradingState) -> dict:

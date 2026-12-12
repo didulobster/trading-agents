@@ -65,6 +65,7 @@ from app.trading.infrastructure.checkpointer import (
     build_serde,
 )
 from app.trading.infrastructure.graph import build_trading_graph
+from tests.trading.stubs import stub_research_manager
 
 # Read here rather than imported from the checkpointer: the module now reads
 # it through require_env, which RAISES when unset. This probe wants "is there
@@ -619,6 +620,7 @@ def _stub_expensive_nodes(monkeypatch, tmp_path) -> None:
         )
 
     monkeypatch.setattr(nodes, "run_synthesis", fake_run_synthesis)
+    stub_research_manager(monkeypatch)
 
 
 @requires_postgres
@@ -971,3 +973,15 @@ def test_insider_report_survives_msgpack_roundtrip():
     assert all(isinstance(r, InsiderTransaction) for t in restored.trades for r in t.rows)
     assert isinstance(restored.trades[0].rows, tuple)
     assert restored.trades[0].first.remarks == report.trades[0].first.remarks
+
+
+def test_the_research_managers_output_survives_msgpack_roundtrip():
+    """D26 puts it in state, where every later node reads it after a resume."""
+    from app.trading.domain.decision_memo import ResearchManagerPayload
+    from tests.trading.stubs import STUB_RESEARCH
+
+    serde = build_serde()
+    restored = serde.loads_typed(serde.dumps_typed(STUB_RESEARCH))
+
+    assert restored == STUB_RESEARCH
+    assert isinstance(restored, ResearchManagerPayload)

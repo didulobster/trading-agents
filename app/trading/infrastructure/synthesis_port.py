@@ -906,44 +906,31 @@ async def run_synthesis(
     base_evidence: list[str],
     as_of,
     client: LLMClient | None = None,
-    research_temperature: float | None = None,
     risk_temperature: float | None = None,
 ) -> DecisionMemo:
-    """Runs the Research Manager, then the Risk Judge (which reviews the
-    Research Manager's output), then assembles the final DecisionMemo.
+    """Runs the Risk Judge, which reviews the Research Manager's output, then
+    assembles the final DecisionMemo. The Research Manager ran once, after
+    the debate (D26): its output and gaps are in `state["research"]` and
+    `state["research_gaps"]`.
 
-    `research_temperature`/`risk_temperature` are None in every production
-    call (nodes.py never passes one) — set only by
-    scripts/risk_determinism_check.py, independently, since the two roles
-    use different models and the determinism/stability claim is specifically
-    about the Risk Judge's verdict, not the Research Manager's lean.
+    `risk_temperature` is None in every production call (nodes.py never
+    passes one) — set only by scripts/risk_determinism_check.py.
     """
     ticker = state["ticker"]
     debate_turns: list[DebateTurn] = state.get("debate_turns") or []
     claims = canonical_claims(debate_turns)
+    research: ResearchManagerPayload = state["research"]
+    research_gaps: list[str] = state.get("research_gaps") or []
 
-    research, research_cost, research_gaps, research_cost_event = await run_research_manager(
-        state, claims=claims, client=client, temperature=research_temperature
+    risk_judgment, risk_cost, risk_gaps, risk_cost_event = await run_risk_judge(
+        state,
+        ledger=ledger,
+        claims=claims,
+        research=research,
+        client=client,
+        temperature=risk_temperature,
     )
-    try:
-        risk_judgment, risk_cost, risk_gaps, risk_cost_event = await run_risk_judge(
-            state,
-            ledger=ledger,
-            claims=claims,
-            research=research,
-            client=client,
-            temperature=risk_temperature,
-        )
-    except (SynthesisFabricationError, SynthesisReferenceError) as exc:
-        # The Research Manager's call already succeeded and its cost is
-        # already known here — merge it in before re-raising, or it is lost
-        # the moment this exception unwinds past this function. See both
-        # exception classes' docstrings.
-        exc.cost_events = [research_cost_event, *exc.cost_events]
-        raise
-
-    total_cost = (research_cost or 0.0) + (risk_cost or 0.0)
-    _assert_within_budget(ticker, total_cost)
+    _assert_within_budget(ticker, risk_cost or 0.0)
 
     evidence_quality = compute_evidence_quality(state, ledger, debate_turns)
     technical = state.get("technical_report")
@@ -997,5 +984,5 @@ async def run_synthesis(
         data_gaps=data_gaps,
         assumptions=[],
         evidence=evidence,
-        cost_events=[research_cost_event, risk_cost_event],
+        cost_events=[risk_cost_event],
     )

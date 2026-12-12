@@ -43,6 +43,7 @@ ALLOWED_MSGPACK_MODULES = [
     ("app.trading.domain.decision_memo", "Verdict"),
     ("app.trading.domain.decision_memo", "DecisionMemo"),
     ("app.trading.domain.decision_memo", "EvidenceQuality"),
+    ("app.trading.domain.decision_memo", "ResearchManagerPayload"),
     ("app.trading.domain.fundamentals_report", "FundamentalsReport"),
     ("app.trading.domain.technical_report", "TechnicalReport"),
     ("app.trading.domain.technical_report", "TechnicalIndicators"),

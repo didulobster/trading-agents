@@ -525,11 +525,14 @@ no-trade cases (D37), apply a ruling (D32), combine 5 rulings (D33).
 node after the debate puts its output in state; synthesis reads it from state instead
 of calling it per sample.
 
-- [ ] Graph order test: debate → research_manager → … → synthesizer
-- [ ] With stub models, the Research Manager is called once per run, not once per sample
-- [ ] The memo's bull case, bear case and research thesis are unchanged in content and
+- [x] Graph order test: debate → research_manager → … → synthesizer; its incoming edge is
+      guarded like every LLM node's
+- [x] With stub models, the Research Manager is called once per run, not once per sample
+      (1 call, 5 samples, each reading it from state; its cost event reaches the ledger once)
+- [x] The memo's bull case, bear case and research thesis are unchanged in content and
       source (existing synthesis tests pass)
-- [ ] The output survives a msgpack checkpoint round trip; the allowlist test passes
+- [x] The output survives a msgpack checkpoint round trip; the allowlist test passes.
+      5 of 5 mutations caught
 
 **3.3 The trader (D27, D28, D34).** A `trader` node after the Research Manager: one model
 call returns a side and its reasons; Python builds the `TransactionProposal` from the

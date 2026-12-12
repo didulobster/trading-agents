@@ -4,7 +4,7 @@ from typing import Annotated, Required, TypedDict
 
 from app.trading.domain.budget import CostEvent, RunBudget, RunTermination
 from app.trading.domain.debate import DebateTurn
-from app.trading.domain.decision_memo import DecisionMemo
+from app.trading.domain.decision_memo import DecisionMemo, ResearchManagerPayload
 from app.trading.domain.fundamentals_report import FundamentalsReport
 from app.trading.domain.insider import InsiderReport
 from app.trading.domain.news_digest import NewsDigest, SentimentSummary
@@ -120,5 +120,11 @@ class TradingState(TypedDict, total=False):
     # "". Deliberately only two reachable reasons, same as debate_terminated_by
     # — there is no productivity/convergence branch to name a third one.
     risk_terminated_by: str
+
+    # The Research Manager's synthesis of the debate, written once after it
+    # (D26) and read by the trader and the Risk Judge. `research_gaps` are
+    # its unbacked numbers outside the thesis, folded into the memo's gaps.
+    research: ResearchManagerPayload
+    research_gaps: list[str]
 
     decision_memo: DecisionMemo
