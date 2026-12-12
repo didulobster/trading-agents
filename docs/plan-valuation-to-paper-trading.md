@@ -42,12 +42,14 @@ Terms (`app/trading/CONTEXT.md`): **Valuation report**, **Valuation band**
 | D8 | Each concept has a short, ordered list of XBRL tags to try. None found → that multiple is "not meaningful", with a data gap. |
 | D9 | When no band has a majority among the multiples, the overall band is FAIR. See [D9 note](#d9-multiples-that-disagree-give-fair). |
 | D10 | A multiple gets a band only with ≥2 usable past years and a positive historical median. See [D10 note](#d10-a-band-needs-two-past-years-and-a-positive-median). |
+| D11 | Share count: the cover-page count, never older than the latest 10-K; failing that, the year's diluted weighted average. See [D11 note](#d11-share-count-fallback-and-age-limit). |
 
 ### Definitions
 
 | Input | Meaning |
 |---|---|
-| Market cap | shares outstanding (cover page, latest filing on or before the date) × close price |
+| Market cap | shares outstanding (cover page, latest filing on or before the date and no older than the latest 10-K; D11) × close price |
+| Total debt | one total tag, or non-current + current parts (D8; found live, see `docs/valuation-live-check-2026-12-12.md`) |
 | Free cash flow | operating cash flow − capital expenditure |
 | Enterprise value | market cap + total debt − cash and equivalents |
 
@@ -122,6 +124,28 @@ maintain for a rare case.
 **Negative FCF years stay in the median.** Dropping cash-burning years would make the
 history look better than it was. So a company now burning cash, with positive FCF
 before, reads EXPENSIVE on FCF yield.
+
+#### D11: share-count fallback and age limit
+
+Decided 2026-12-12 in step 1.6, from the live run on ACN.
+
+**Situation.** ACN's last plain cover-page share count in companyfacts is from a 10-Q of
+March 2010: it reports one count per share class, and companyfacts leaves out figures
+split by class. With no age limit, a 2026 valuation used the 2010 count.
+
+**Decision.** The current count must come from a filing made on or after the latest
+10-K, since it is paired with that 10-K's figures. When a 10-K has no cover count, its
+fiscal year's diluted weighted-average shares are used, from the same 10-K.
+
+| Option | Why not |
+|---|---|
+| Sum the per-class cover counts | companyfacts omits them; it would need the full XBRL filing |
+| The fourth quarter's average | Closer to year end, but not every filer tags Q4 in its 10-K |
+| **The year's diluted average** (chosen) | — |
+
+**Consequence.** For a company buying back shares the average runs above the year-end
+count, so market cap reads a little high: ACN +4.5% against Yahoo. The tag in the audit
+trail shows which count was used.
 
 ### Point-in-time rule
 

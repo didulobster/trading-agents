@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from app.trading.domain.financial_facts import AnnualFacts, Fact
 from app.trading.domain.valuation import ValuationReport, build_valuation_report
 from app.trading.infrastructure.financial_facts_port import annual_facts, fetch_companyfacts, latest_shares
 from app.trading.infrastructure.price_data_port import get_closes_on
@@ -21,6 +22,13 @@ async def get_valuation_report(ticker: str, as_of: date, user_agent: str) -> Val
     return build_valuation_report(
         ticker, as_of, years,
         price=closes[as_of],
-        shares=latest_shares(facts, as_of),
+        shares=_current_shares(facts, years, as_of),
         year_prices={d: closes[d] for d in past_filed},
     )
+
+
+def _current_shares(facts: dict, years: list[AnnualFacts], as_of: date) -> Fact | None:
+    """The newest cover count since the latest 10-K, else that 10-K's own."""
+    if not years:
+        return None
+    return latest_shares(facts, as_of, since=years[0].filed) or years[0].shares_outstanding
