@@ -160,5 +160,8 @@ def test_cap_truncates_oldest_after_newest_first_sort():
     assert dates == sorted(dates, reverse=True)
     # the dropped articles are the oldest, not an arbitrary slice
     kept_oldest = min(dates)
-    all_dates = sorted((_to_utc_date(a["datetime"]) for a in raw), reverse=True)
+    all_dates = sorted(
+        (d for a in raw if (d := _to_utc_date(a["datetime"])) is not None), reverse=True
+    )
+    assert len(all_dates) == len(raw)
     assert kept_oldest >= all_dates[MAX_ARTICLES - 1]

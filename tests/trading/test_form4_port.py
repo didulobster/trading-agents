@@ -65,6 +65,7 @@ def test_footnotes_and_remarks_explain_a_broker_initiated_late_filing():
         "This acquisition was broker initiated without the reporting person's "
         "direction, approval, or knowledge.",
     )
+    assert buy.remarks is not None
     assert buy.remarks.startswith("This Form 4 is being filed late")
 
 

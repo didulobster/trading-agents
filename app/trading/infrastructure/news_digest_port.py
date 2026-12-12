@@ -207,9 +207,7 @@ def _unwrap_nested(parsed: list[Any]) -> list[Any]:
     return out
 
 
-def _join(
-    articles: list[dict[str, Any]], parsed: list[dict[str, Any]]
-) -> tuple[list[NewsItem], list[str]]:
+def _join(articles: list[dict[str, Any]], parsed: list[Any]) -> tuple[list[NewsItem], list[str]]:
     """Join LLM output back onto trusted metadata by index.
 
     Anything the model got structurally wrong is flagged, not silently

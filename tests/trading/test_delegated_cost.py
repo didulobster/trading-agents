@@ -11,7 +11,7 @@ tests/edgar_research/agent/test_delegated_usage.py.
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import UTC, date, datetime
 
 import pytest
 
@@ -127,7 +127,7 @@ def test_delegated_spend_counts_against_the_run_budget():
     assert total_spend([own]) == pytest.approx(0.3706)
     assert total_spend([own, delegated]) == pytest.approx(0.7465)
 
-    budget = RunBudget(max_usd=0.60, deadline_utc="2030-01-01T00:00:00Z")
+    budget = RunBudget(max_usd=0.60, deadline_utc=datetime(2030, 1, 1, tzinfo=UTC))
     assert total_spend([own]) < budget.max_usd  # the old blind spot
     assert total_spend([own, delegated]) > budget.max_usd  # now visible
 
