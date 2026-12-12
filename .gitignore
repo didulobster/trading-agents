@@ -30,3 +30,4 @@ __pycache__/
 # API server pid and log from scripts/server-start.sh
 /.server.pid
 /.server.log
+.coverage
