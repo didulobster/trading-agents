@@ -24,6 +24,21 @@ _Avoid_: valuation analysis, fair value, price target
 CHEAP, FAIR or EXPENSIVE: where a ticker's current multiples sit relative to its own history. It says nothing about what the business is worth; a ticker whose growth has permanently slowed can be CHEAP and still a poor buy.
 _Avoid_: undervalued, overvalued (these imply an estimate of intrinsic value, which nothing here computes)
 
+**Insider report**:
+The analyst report of a ticker's insider trades over the 12 months of Form 4s filed up to the analysis date. Facts only: it carries no verdict.
+_Avoid_: insider sentiment, insider signal
+
+**Insider trade**:
+An open-market purchase or sale of the company's shares by a director or officer, as reported on Form 4. Grants, tax withholding, gifts and option exercises are not insider trades.
+_Avoid_: insider activity (it includes everything Form 4 reports)
+
+**Discretionary trade**:
+An insider trade not made under a 10b5-1 plan: the insider chose when to trade.
+
+**Plan trade**:
+An insider trade made under a 10b5-1 plan, set up in advance; its timing is not a fresh decision.
+_Avoid_: scheduled sale
+
 **Fundamentals report**:
 The analyst report trading makes from a fundamentals memo, and the form in which it enters the evidence pack.
 _Avoid_: fundamentals memo, fundamentals analysis
