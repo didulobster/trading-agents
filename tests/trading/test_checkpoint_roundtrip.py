@@ -672,8 +672,8 @@ def test_technical_report_survives_interrupt_and_a_fresh_checkpointer(
         before, next_nodes = asyncio.run(phase_1())
         # confirms the interrupt landed exactly where intended, not a node
         # early or late — without this the test could pass on a graph that
-        # never ran
-        assert next_nodes == ("news",)
+        # never ran. valuation runs between technical and news.
+        assert next_nodes == ("valuation",)
         assert before is not None
 
         after, final = asyncio.run(phase_2())
