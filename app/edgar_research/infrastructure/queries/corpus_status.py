@@ -1,5 +1,6 @@
 import re
 from datetime import date
+from typing import LiteralString
 
 from app.edgar_research.infrastructure.queries.models import (
     CorpusSummaryRow,
@@ -51,13 +52,13 @@ def _item_sort_key(label: str) -> tuple[int, str]:
 
 
 def _scope(
-    ticker: str | None, filed_before: "date | None", trailing: str = ""
-) -> tuple[str, tuple]:
+    ticker: str | None, filed_before: "date | None", trailing: LiteralString = ""
+) -> tuple[LiteralString, tuple]:
     """The WHERE clause and params shared by every method here.
 
     `trailing` is "AND" for the one caller that appends its own conditions.
     """
-    clauses: list[str] = []
+    clauses: list[LiteralString] = []
     params: list = []
     if ticker:
         clauses.append("s.ticker = %s")
