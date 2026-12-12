@@ -73,9 +73,10 @@ def vault_run(stamp: datetime | None = None):
     Restores whatever was set before rather than clearing to None, so nesting
     is safe even though nothing nests today.
     """
-    token = _RUN_STAMP.set(stamp or datetime.now())
+    run_stamp = stamp or datetime.now()
+    token = _RUN_STAMP.set(run_stamp)
     try:
-        yield _RUN_STAMP.get().strftime(_RUN_FOLDER_FORMAT)
+        yield run_stamp.strftime(_RUN_FOLDER_FORMAT)
     finally:
         _RUN_STAMP.reset(token)
 

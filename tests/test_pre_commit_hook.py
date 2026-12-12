@@ -16,8 +16,9 @@ def test_npm_install_points_git_at_the_hooks_directory():
 
 
 def test_the_hook_runs_a_script_package_json_defines():
-    script = re.search(r"npm run (?:--silent )?(\S+)", HOOK.read_text()).group(1)
-    assert script in SCRIPTS
+    match = re.search(r"npm run (?:--silent )?(\S+)", HOOK.read_text())
+    assert match is not None
+    assert match.group(1) in SCRIPTS
 
 
 def test_the_hook_is_executable():

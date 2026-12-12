@@ -88,6 +88,7 @@ def test_entry_points_load_env_before_any_other_app_import(module):
         ):
             load_line = node.lineno
     assert load_line is not None, f"{module} never calls load_env()"
+    assert first_app_import is not None, f"{module} imports nothing from app"
     assert load_line < first_app_import
 
 

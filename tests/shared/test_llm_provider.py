@@ -259,6 +259,7 @@ def test_tool_schema_translation_carries_strict():
 
 def test_a_tool_without_strict_does_not_gain_it():
     out = _translate_tools([{"name": "f", "input_schema": {"type": "object"}}])
+    assert out is not None
     assert "strict" not in out[0]["function"]
 
 
@@ -648,6 +649,7 @@ def openai_capture(monkeypatch):
     monkeypatch.delenv("LLM_PROVIDER", raising=False)
     monkeypatch.setenv("OPENAI_API_KEY", "k")
     shim = get_client("gpt-5.6-luna")
+    assert isinstance(shim, OpenAICompatClient)
     sent = {}
 
     async def fake_create(**kwargs):
@@ -789,7 +791,7 @@ async def test_decomposer_survives_a_model_that_rejects_temperature(monkeypatch)
     monkeypatch.delenv("LLM_PROVIDER", raising=False)
     monkeypatch.setenv("OPENAI_API_KEY", "k")
     decomposer = QueryDecomposer(model="gpt-5.6-luna")
-    decomposer._client = _RejectsTemperatureOnce()
+    monkeypatch.setattr(decomposer, "_client", _RejectsTemperatureOnce())
     monkeypatch.setattr(decomposer, "needs_rewrite", lambda q: "expand")
 
     result = await decomposer.decompose("Apple buybacks fiscal 2024")
