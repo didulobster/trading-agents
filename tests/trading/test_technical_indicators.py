@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pandas as pd
+import pytest
 
 from app.trading.application.technical_indicators import compute_indicators
 
@@ -23,17 +24,17 @@ def test_compute_indicators_known_values():
     df = pd.read_csv(FIXTURE, index_col=0, parse_dates=True)
     result = compute_indicators(df)
 
-    assert abs(result.sma_50 - 390.3289) < 0.01
-    assert abs(result.sma_200 - 368.2457) < 0.01
-    assert abs(result.rsi_14 - 46.5099) < 0.01
-    assert abs(result.macd - 6.7920) < 0.01
-    assert abs(result.macd_signal - 6.2253) < 0.01
-    assert abs(result.macd_histogram - 0.5667) < 0.01
-    assert abs(result.bb_upper - 434.5317) < 0.01
-    assert abs(result.bb_mid - 399.4885) < 0.01
-    assert abs(result.bb_lower - 364.4453) < 0.01
-    assert abs(result.last_close - 392.9900) < 0.01
-    assert abs(result.volume_vs_20d_avg - 1.6262) < 0.01
+    assert result.sma_50 == pytest.approx(390.3289, abs=0.01)
+    assert result.sma_200 == pytest.approx(368.2457, abs=0.01)
+    assert result.rsi_14 == pytest.approx(46.5099, abs=0.01)
+    assert result.macd == pytest.approx(6.7920, abs=0.01)
+    assert result.macd_signal == pytest.approx(6.2253, abs=0.01)
+    assert result.macd_histogram == pytest.approx(0.5667, abs=0.01)
+    assert result.bb_upper == pytest.approx(434.5317, abs=0.01)
+    assert result.bb_mid == pytest.approx(399.4885, abs=0.01)
+    assert result.bb_lower == pytest.approx(364.4453, abs=0.01)
+    assert result.last_close == pytest.approx(392.9900, abs=0.01)
+    assert result.volume_vs_20d_avg == pytest.approx(1.6262, abs=0.01)
 
 
 def test_compute_indicators_handles_insufficient_history_for_sma_200():
@@ -110,7 +111,7 @@ def test_rsi_matches_an_independent_wilder_implementation():
     df = pd.read_csv(FIXTURE, index_col=0, parse_dates=True)
     result = compute_indicators(df)
 
-    assert abs(result.rsi_14 - _wilder_rsi(df["Close"])) < 1e-4
+    assert result.rsi_14 == pytest.approx(_wilder_rsi(df["Close"]), abs=1e-4)
 
 
 def test_macd_matches_an_independent_ema_implementation():
