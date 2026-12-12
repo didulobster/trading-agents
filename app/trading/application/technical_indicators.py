@@ -14,6 +14,7 @@ def compute_indicators(df: pd.DataFrame) -> TechnicalIndicators:
     sma_50 = ta.sma(close, length=50)
     sma_200 = ta.sma(close, length=200)
     rsi_14 = ta.rsi(close, length=14)
+    assert not isinstance(rsi_14, pd.DataFrame)  # a frame only with signal_indicators
     macd_df = ta.macd(close, fast=12, slow=26, signal=9)
     bb_df = ta.bbands(close, length=20, std=2)
 
@@ -24,15 +25,21 @@ def compute_indicators(df: pd.DataFrame) -> TechnicalIndicators:
         sma_50=_last_valid(sma_50),
         sma_200=_last_valid(sma_200),
         rsi_14=_last_valid(rsi_14),
-        macd=_last_valid(macd_df["MACD_12_26_9"]),
-        macd_signal=_last_valid(macd_df["MACDs_12_26_9"]),
-        macd_histogram=_last_valid(macd_df["MACDh_12_26_9"]),
-        bb_upper=_last_valid(bb_df["BBU_20_2.0"]),
-        bb_mid=_last_valid(bb_df["BBM_20_2.0"]),
-        bb_lower=_last_valid(bb_df["BBL_20_2.0"]),
+        macd=_last_valid(_column(macd_df, "MACD_12_26_9")),
+        macd_signal=_last_valid(_column(macd_df, "MACDs_12_26_9")),
+        macd_histogram=_last_valid(_column(macd_df, "MACDh_12_26_9")),
+        bb_upper=_last_valid(_column(bb_df, "BBU_20_2.0")),
+        bb_mid=_last_valid(_column(bb_df, "BBM_20_2.0")),
+        bb_lower=_last_valid(_column(bb_df, "BBL_20_2.0")),
         last_close=float(close.iloc[-1]),
         volume_vs_20d_avg=(float(last_volume / volume_avg_20) if volume_avg_20 else None),
     )
+
+
+def _column(frame: pd.DataFrame | None, name: str) -> pd.Series | None:
+    """One column of a multi-output indicator, or None when the library
+    returned no frame because there are too few bars for it."""
+    return None if frame is None else frame[name]
 
 
 def _last_valid(series: pd.Series | None) -> float | None:

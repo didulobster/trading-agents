@@ -46,6 +46,16 @@ def test_compute_indicators_handles_insufficient_history_for_sma_200():
     assert result.sma_50 is not None
 
 
+def test_too_short_for_the_bands_gives_none_not_a_crash():
+    """pandas_ta_classic returns None, not a frame, for Bollinger bands under
+    20 bars. The SMAs already came back None in that case; the bands raised."""
+    df = pd.read_csv(FIXTURE, index_col=0, parse_dates=True).tail(19)
+    result = compute_indicators(df)
+
+    assert result.bb_upper is None and result.bb_mid is None and result.bb_lower is None
+    assert result.last_close == df["Close"].iloc[-1]
+
+
 # ---------------------------------------------------------------------------
 # Independent verification of the indicator math.
 #
