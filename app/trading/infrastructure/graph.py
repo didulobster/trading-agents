@@ -14,6 +14,7 @@ from app.trading.application.nodes import (
     fundamentals_node,
     graceful_abort_node,
     technical_node,
+    valuation_node,
     news_node,
     sentiment_node,
     synthesizer_node,
@@ -85,6 +86,7 @@ def _guarded(inner):
 ANALYST_CHAINS = {
     "fundamentals": (("fundamentals", fundamentals_node),),
     "technical": (("technical", technical_node),),
+    "valuation": (("valuation", valuation_node),),
     "news": (("news", news_node), ("sentiment", sentiment_node)),
 }
 ALL_ANALYSTS = tuple(ANALYST_CHAINS)

@@ -553,6 +553,15 @@ def _stub_expensive_nodes(monkeypatch, tmp_path) -> None:
     monkeypatch.setattr(nodes, "fetch_company_news", fake_fetch_news)
     monkeypatch.setattr(nodes, "build_digest", fake_build_digest)
 
+    # valuation_node calls SEC and Yahoo; stubbed at the port it calls.
+    from app.trading.domain.valuation import build_valuation_report
+
+    async def fake_valuation(ticker: str, as_of: date, user_agent: str):
+        return build_valuation_report(ticker, as_of, [], price=None, shares=None, year_prices={})
+
+    monkeypatch.setattr(nodes, "get_valuation_report", fake_valuation)
+    monkeypatch.setenv("EDGAR_USER_AGENT", "test")
+
     # The debate is stubbed at the port seam, so the whole cycle — the
     # router, the alternation and cap asserts, the add-reducer, and the
     # checkpoint written after every turn — still runs for real. Only the
@@ -892,3 +901,46 @@ def test_risk_transcript_survives_interrupt_and_a_fresh_checkpointer(
         assert final["risk_terminated_by"] == "round_cap"
     finally:
         asyncio.run(cleanup())
+
+
+def test_valuation_report_survives_msgpack_roundtrip():
+    """Every nested type comes back as itself, not a dict: unregistered, the
+    report deserialized as a plain dict with no error, so only a resume broke."""
+    from app.trading.domain.financial_facts import AnnualFacts, Fact
+    from app.trading.domain.price_point import PricePoint
+    from app.trading.domain.valuation import Multiple, MultipleName, ValuationBand, ValuationReport, build_valuation_report
+
+    def fact(v):
+        return Fact(tag="T", value=v, accession="A", filed=date(2025, 7, 30))
+
+    def year(fy):
+        return AnnualFacts(
+            accession=f"A{fy}", filed=date(fy, 7, 30), period_end=date(fy, 6, 30),
+            operating_cash_flow=fact(150.0), capital_expenditure=fact(50.0), operating_income=fact(200.0),
+            net_income=fact(160.0), total_debt=fact(300.0), cash=None, shares_outstanding=fact(100.0),
+        )
+
+    def price(d, c):
+        return PricePoint(requested=d, traded=d, close=c, source="yfinance")
+
+    report = build_valuation_report(
+        "TICK", date(2025, 12, 1), [year(2025), year(2024), year(2023), year(2022)],
+        price=price(date(2025, 12, 1), 20.0), shares=fact(100.0),
+        year_prices={
+            date(2024, 6, 30): price(date(2024, 12, 1), 25.0),
+            date(2023, 6, 30): price(date(2023, 12, 1), 30.0),
+            date(2022, 6, 30): None,
+        },
+    )
+    serde = build_serde()
+
+    restored = serde.loads_typed(serde.dumps_typed(report))
+
+    assert restored == report
+    assert isinstance(restored, ValuationReport)
+    assert isinstance(restored.multiples[0], Multiple) and isinstance(restored.multiples[0].name, MultipleName)
+    assert isinstance(restored.years[0], AnnualFacts) and isinstance(restored.years[0].net_income, Fact)
+    assert isinstance(restored.price, PricePoint)
+    assert isinstance(restored.band, ValuationBand)
+    assert restored.year_prices[date(2022, 6, 30)] is None
+    assert list(restored.year_prices) == [date(2024, 6, 30), date(2023, 6, 30), date(2022, 6, 30)]

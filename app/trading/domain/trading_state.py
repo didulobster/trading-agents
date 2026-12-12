@@ -8,6 +8,7 @@ from app.trading.domain.fundamentals_report import FundamentalsReport
 from app.trading.domain.news_digest import NewsDigest, SentimentSummary
 from app.trading.domain.risk import RiskTurn
 from app.trading.domain.technical_report import TechnicalReport
+from app.trading.domain.valuation import ValuationReport
 
 # What each analyst leg is expected to leave behind in state. A partial run is
 # a legitimate mode (--only), so a missing report is recorded as a data gap
@@ -15,6 +16,7 @@ from app.trading.domain.technical_report import TechnicalReport
 ANALYST_OUTPUTS = {
     "fundamentals": "fundamentals_report",
     "technical": "technical_report",
+    "valuation": "valuation_report",
     "news": "news_digest",
 }
 
@@ -58,6 +60,7 @@ class TradingState(TypedDict, total=False):
     analyst_failures: Annotated[list[str], operator.add]
     fundamentals_report: FundamentalsReport
     technical_report: TechnicalReport
+    valuation_report: ValuationReport
     news_digest: NewsDigest
     # Structural problems the digest join flagged (missing/duplicate index,
     # invalid enum) — surfaced for review, never silently absorbed.

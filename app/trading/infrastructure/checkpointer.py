@@ -66,6 +66,15 @@ ALLOWED_MSGPACK_MODULES = [
     ("app.trading.domain.budget", "RunBudget"),
     ("app.trading.domain.budget", "CostEvent"),
     ("app.trading.domain.budget", "RunTermination"),
+    # Valuation step 1.7. ValuationReport nests Multiple, AnnualFacts, Fact
+    # and PricePoint; the two enums need entries like Verdict does.
+    ("app.trading.domain.valuation", "ValuationReport"),
+    ("app.trading.domain.valuation", "Multiple"),
+    ("app.trading.domain.valuation", "MultipleName"),
+    ("app.trading.domain.valuation", "ValuationBand"),
+    ("app.trading.domain.financial_facts", "AnnualFacts"),
+    ("app.trading.domain.financial_facts", "Fact"),
+    ("app.trading.domain.price_point", "PricePoint"),
 ]
 
 

@@ -18,6 +18,7 @@ import pytest
 from pydantic import ValidationError
 
 import app.trading.infrastructure.debate_port as port
+from app.trading.domain.valuation import build_valuation_report
 from app.trading.infrastructure import evidence
 from app.trading.domain.debate import (
     DebateClaim,
@@ -1152,6 +1153,9 @@ def test_the_pack_filter_is_the_same_policy_the_sentiment_node_uses():
 
 def test_the_pack_carries_every_analyst_report_that_ran():
     state = _state(
+        valuation_report=build_valuation_report(
+            "ACN", date(2026, 8, 19), [], price=None, shares=None, year_prices={},
+        ),
         technical_report=TechnicalReport(
             ticker="ACN",
             as_of_date=date(2026, 8, 19),
@@ -1199,6 +1203,7 @@ def test_the_pack_carries_every_analyst_report_that_ran():
     assert "Momentum is soft." in pack
     assert "Acme beats estimates" in pack
     assert "net_score" in pack
+    assert "VALUATION: ACN as of 2026-08-19" in pack
     assert "NOT RUN" not in pack
 
 

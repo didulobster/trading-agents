@@ -17,6 +17,7 @@ Run everything from the repo root, after the setup in the [root README](../../RE
   fundamentals report exists for that ticker and date (without one, the real agent runs).
 - **Postgres** holds the run's checkpoints (`TRADING_CHECKPOINT_DB_URI`).
 - **`FINNHUB_API_KEY`** feeds the news leg.
+- **`EDGAR_USER_AGENT`** is sent to SEC by the valuation leg (no LLM, no cost).
 
 ## CLI: `python -m app.trading.interface.cli`
 
@@ -29,7 +30,7 @@ uv run python -m app.trading.interface.cli AVGO --only technical --only news   #
 |---|---|
 | `TICKER` | Required. |
 | `--as-of DATE` | Analysis date. Filings, prices and news are bounded at or before it. Defaults to today. |
-| `--only ANALYST` | Run only `fundamentals`, `technical` or `news`; repeat to pick several. Synthesis still runs and records the rest as data gaps. |
+| `--only ANALYST` | Run only `fundamentals`, `technical`, `valuation` or `news`; repeat to pick several. Synthesis still runs and records the rest as data gaps. |
 | `--max-usd FLOAT` | Hard per-run cost cap. Default `0.75`. |
 | `--wall-clock-timeout-s FLOAT` | Hard per-run deadline in seconds. Default `1800`. |
 | `--thread-id ID` | Checkpoint thread. Defaults to `trading-<TICKER>`; an `--only` subset gets its own suffix. |
