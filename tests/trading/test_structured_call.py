@@ -77,7 +77,9 @@ def test_no_tool_call_is_a_validation_error_not_an_attributeerror():
 
 def test_tool_block_finds_the_first_tool_use_among_others():
     blocks = [SimpleNamespace(type="text", text="thinking"), _tool_use(GOOD)]
-    assert tool_block(_response(blocks)).input == GOOD
+    block = tool_block(_response(blocks))
+    assert block is not None
+    assert block.input == GOOD
     assert tool_block(_response([SimpleNamespace(type="text", text="x")])) is None
 
 
@@ -213,7 +215,7 @@ def test_accumulate_treats_a_missing_cache_field_as_zero():
 
 
 def test_under_the_ceiling_is_silent():
-    assert_within_budget(0.10, 0.35, what="debate", budget="b", check="c") is None
+    assert_within_budget(0.10, 0.35, what="debate", budget="b", check="c")  # does not raise
 
 
 @pytest.mark.parametrize(

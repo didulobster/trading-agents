@@ -41,6 +41,7 @@ def test_the_refusal_explains_the_cost_rather_than_just_saying_no():
     A bare 'cannot resume' would send the reader to the source to find out
     why the deadline did not simply restart."""
     msg = _describe_stale_budget({"budget": _budget(hours=-2)}, 1.10)
+    assert msg is not None
     assert "absolute instant" in msg
     assert "no memo" in msg
     assert "--thread-id" in msg  # tells them what to do instead

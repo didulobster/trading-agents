@@ -71,9 +71,11 @@ def test_stream_attribute_probes_answer_from_the_real_stream():
     """Libraries probe isatty()/encoding before formatting output. A
     TextIOBase subclass would report encoding=None and change how they
     behave; delegation keeps the real terminal's answers."""
+    real = sys.__stdout__
+    assert real is not None
     with capture_terminal_log():
-        assert sys.stdout.encoding == sys.__stdout__.encoding
-        assert sys.stdout.isatty() == sys.__stdout__.isatty()
+        assert sys.stdout.encoding == real.encoding
+        assert sys.stdout.isatty() == real.isatty()
 
 
 def test_capture_survives_a_real_subprocess_run(tmp_path):
