@@ -16,6 +16,14 @@ _Avoid_: guard, verifier, fabrication check
 Synthesis's final output for one ticker: a buy, sell or hold verdict, or UNRESOLVED when repeated judgments don't agree.
 _Avoid_: memo, report, recommendation
 
+**Transaction proposal**:
+The trader's proposed trade for one ticker: a side (buy, sell or no trade), and for a buy its size as a percent of the portfolio, entry reference price, stop-loss and horizon. The trader chooses the side; every number is computed in code from the analyst reports.
+_Avoid_: trade plan, order (an order is what step 5 sends to a broker), recommendation
+
+**Manager's ruling**:
+The Risk Judge's decision on a transaction proposal: approve it, halve its size, or reject it.
+_Avoid_: override, amendment
+
 **Valuation report**:
 The analyst report that sets a ticker's current price against its own reported figures and against where those same multiples sat in its past years, ending in a valuation band.
 _Avoid_: valuation analysis, fair value, price target

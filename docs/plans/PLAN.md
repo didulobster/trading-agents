@@ -12,14 +12,15 @@ with the evidence beside it.
 **Status (2026-12-13).** Step 1 done: every criterion ticked (record in
 `docs/valuation-live-check-2026-12-12.md`). Step 2 done: every criterion ticked, the
 Pipeline check accepted with a caveat carried to step 4 (record in
-`docs/insider-live-check-2026-12-12.md`). Steps 3–5 are outlined;
-each gets its own design session, which writes its detailed criteria, before it starts.
+`docs/insider-live-check-2026-12-12.md`). Step 3 designed (D26–D38), waiting to be
+implemented. Steps 4–5 are outlined; each gets its own design session, which writes its
+detailed criteria, before it starts.
 
 | Step | What | Status |
 |---|---|---|
 | 1 | Valuation report, own-history benchmark | Done (PRs #201–#208) |
 | 2 | Insider transactions (Form 4) | Done (PRs #209–#212, #226–#234) |
-| 3 | Trader: a transaction proposal the risk panel reviews | Outline |
+| 3 | Trader: a transaction proposal the risk panel reviews | Designed; waiting to be implemented |
 | 4 | Track record: score verdicts at 1/3/6 months, replay past dates | Outline |
 | 5 | Paper-trading execution, human approves each order | Outline |
 
@@ -446,7 +447,7 @@ One per increment, each merged on the user's yes before the next starts: #210–
 
 ---
 
-## Steps 3–5 (outline)
+## Steps 3–5
 
 Each opens with its own design session; the open questions below are where it starts.
 That session splits the step into increments and writes each one's detailed success
@@ -454,16 +455,126 @@ criteria here. The criteria listed now follow from what is already agreed.
 
 ### Step 3 — Trader
 
-Turns the debate's outcome into a **transaction proposal**: side, position size, entry,
-stop-loss, horizon. The risk panel reviews that proposal instead of the general memo.
-Open questions: the sizing rule (fixed fraction, volatility-scaled), where the
-proposal's numbers come from (Python from the reports, not the model), and how the
-manager rejects or amends it.
+Terms (`app/trading/CONTEXT.md`): **Transaction proposal**, **Manager's ruling**.
 
-- [ ] Design session held; increments and criteria written here
-- [ ] Every run's memo carries a transaction proposal with side, size, entry, stop-loss
-      and horizon, each traceable to the report it came from
-- [ ] The risk panel's turns cite the proposal
+Designed with the user on 2026-12-13. Today the risk panel argues over the debate and the
+Risk Judge picks buy, sell or hold; nobody proposes a concrete trade. Step 3 adds a trader
+between the debate and the risk panel, as in the TradingAgents layout.
+
+The memo was built to avoid actionable advice: `decision_memo.py` says the architecture
+"deliberately excludes trade execution and any fund-manager agent", and `suggested_strategy`
+was renamed `watch_items` for that reason. Steps 3–5 reverse that on purpose; it is the
+plan's goal. The memo stays for the user's own use (paper trading, each order approved).
+
+#### Decisions
+
+| # | Decision |
+|---|---|
+| D26 | Order: debate → **Research Manager** (moved up from synthesis; it already reads only the debate) → **trader** → risk panel → **Risk Judge**, now the manager who rules on the proposal. The Research Manager then runs once a run instead of once per sample. |
+| D27 | Long only. A proposal is **buy** (open or add), **sell** (close any position held), or **no trade**. No short selling. |
+| D28 | The trader model chooses only the side and gives its reasons, citing debate claims as `[C:id]`. Python computes every number. |
+| D29 | Size, volatility-scaled: risk 1% of the portfolio per trade; stop at 2 × ATR(14) below the entry; size = 1% ÷ (stop distance ÷ entry), capped at 10% of the portfolio. |
+| D30 | Size is a percent of the portfolio. Dollars and share counts come in step 5, from the paper account. |
+| D31 | Entry reference: the `as_of` close. The only exit price is the stop; no take-profit. Horizon: 3 months; a later run's verdict can close the position sooner. |
+| D32 | The manager's ruling is one of **approve**, **halve** (the size) or **reject**, chosen from that closed list. Python applies it; the model writes no size. |
+| D33 | The ruling is the majority of the Risk Judge's 5 samples. No majority: no trade, verdict UNRESOLVED, with the split shown. |
+| D34 | The trader reads the Research Manager's bull case, bear case and thesis, and the debate's claims. Not the evidence pack. |
+| D35 | The proposal goes at the top of the risk panel's pack, and the panel's prompt asks it to review that proposal: its size, stop and horizon. Nothing else about the panel changes. |
+| D36 | ATR(14) joins the technical report's indicators and the pack. When it cannot be computed (short history, no technical report), a buy has no size: the proposal is **no trade**, with a data gap saying why. |
+| D37 | Until step 5 there are no positions: a sell means "close any position held" and has no size, stop or horizon ("not applicable"). |
+| D38 | The memo gains a **proposal** section: side, size, entry reference, stop, horizon, the manager's ruling and the final size. `verdict` stays the final side after the ruling: buy, sell, hold (no trade or rejected) or unresolved, so step 4 scores it as now. |
+
+**Expected sizes**, measured 2026-12-12 (ATR from prices only, free):
+
+| Ticker | ATR ÷ close | Stop below entry | 1% ÷ stop | Size |
+|---|---|---|---|---|
+| MSFT | 3.62% | 7.24% | 13.8% | 10% (cap) |
+| AVGO | 5.50% | 10.99% | 9.1% | 9.1% |
+| ACN | 4.49% | 8.99% | 11.1% | 10% (cap) |
+| NFLX | 3.29% | 6.57% | 15.2% | 10% (cap) |
+| ASML | 4.67% | 9.34% | 10.7% | 10% (cap) |
+| FIG | 7.26% | 14.51% | 6.9% | 6.9% |
+
+The cap binds for most large caps at today's volatility; the rule shrinks only volatile
+names. Kept as agreed; step 4's results can revisit it.
+
+#### Phases and success criteria
+
+Built in order without stopping, per `docs/PROCESS.md`: one branch, a commit per phase, one
+PR at the end, merged on the user's yes. Every phase is free (stub models in tests) until
+3.6, whose paid run is asked first.
+
+**3.1 Domain: ATR and the proposal.** ATR(14) in `compute_indicators`;
+`TransactionProposal` and pure functions: size a buy (D29–D31, D36), the sell and
+no-trade cases (D37), apply a ruling (D32), combine 5 rulings (D33).
+
+- [ ] ATR(14) in `TechnicalIndicators`, `compute_indicators` and the technical pack text;
+      a test on a hand-built price frame matches a hand-computed ATR
+- [ ] Sizing tests with hand-computed values: MSFT's figures above give stop about $408.05
+      (439.91 − 2 × 15.93) and size 10% (cap); a volatile case below the cap
+- [ ] No ATR, or no technical report: a buy becomes no trade, with a data gap naming why
+- [ ] A sell has side "sell" and no size, stop or horizon
+- [ ] Rulings: approve keeps the size, halve halves it, reject gives no trade
+- [ ] Combining: 3 of 5 decides; 2-2-1 gives no majority → UNRESOLVED, with the split
+- [ ] Every rule broken on purpose fails a test (mutations all caught)
+
+**3.2 The Research Manager moves before the risk panel (D26).** A `research_manager`
+node after the debate puts its output in state; synthesis reads it from state instead
+of calling it per sample.
+
+- [ ] Graph order test: debate → research_manager → … → synthesizer
+- [ ] With stub models, the Research Manager is called once per run, not once per sample
+- [ ] The memo's bull case, bear case and research thesis are unchanged in content and
+      source (existing synthesis tests pass)
+- [ ] The output survives a msgpack checkpoint round trip; the allowlist test passes
+
+**3.3 The trader (D27, D28, D34).** A `trader` node after the Research Manager: one model
+call returns a side and its reasons; Python builds the `TransactionProposal` from the
+technical report.
+
+- [ ] The tool schema offers only buy, sell and no trade, and no numeric field
+- [ ] With a stub model: the node puts a proposal in state whose numbers equal 3.1's
+      functions on the technical report; reasons citing an unknown `[C:id]` are rejected
+      and retried as the Research Manager's are
+- [ ] The trader's prompt holds the Research Manager's output and the claims, and not
+      the evidence pack
+- [ ] Its cost is logged as a `trading-trader` cost event and counts toward the run's cap
+- [ ] The proposal survives a checkpoint round trip; `--only` runs without the trader
+      still finish, with "no proposal" stated as a gap
+
+**3.4 The risk panel reviews the proposal (D35).** The proposal's text goes at the top
+of the risk pack; the panel's prompt asks it to review that proposal.
+
+- [ ] `build_risk_evidence_pack` opens with the proposal; a test pins its text
+- [ ] The risk panel's prompt names the proposal's size, stop and horizon as what it
+      reviews; the debate and grounding rules are unchanged (existing tests pass)
+- [ ] A factor may cite the proposal (`evidence_ref "proposal"`), and its quote is
+      checked against the proposal text like any other report
+
+**3.5 The manager rules; the memo shows it (D32, D33, D38).** The Risk Judge's payload
+gains a ruling from the closed list; the 5 samples' rulings combine as D33 says; the
+memo gains its proposal section.
+
+- [ ] The Risk Judge's tool schema offers only approve, halve and reject
+- [ ] With stub models: approve ×5 gives the proposal's size; halve ×3 gives half;
+      reject ×3 gives verdict hold; a 2-2-1 split gives UNRESOLVED and shows the split
+- [ ] `verdict` equals the final side: buy (approved or halved), sell, hold, unresolved
+- [ ] The memo's markdown shows the proposal section; the vault file and the API
+      response carry it
+- [ ] A full graph run with stub models goes from analysts to memo with a proposal
+- [ ] `npm run check` passes
+
+**3.6 Free live check, then one paid run.**
+
+- [ ] Free: ATR(14) from the price data equals an independent computation on all six
+      tickers above; each proposal's size equals the table above for its `as_of`
+- [ ] Paid, asked first: one MSFT run as of 2026-12-12, ~$0.25, cap $0.60
+- [ ] The proposal's numbers match the checkpointed technical report, checked by hand
+- [ ] The risk panel's turns address the proposal (at least one factor or argument
+      names its size, stop or horizon)
+- [ ] The manager's ruling is applied as D32–D33 say, checked against the samples
+- [ ] Result written up in `docs/trader-live-check-<date>.md`; plan ticked; STATUS
+      updated; `npm run check` passes and its result is reported
 
 ### Step 4 — Track record
 
