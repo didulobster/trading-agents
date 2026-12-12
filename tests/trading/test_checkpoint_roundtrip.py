@@ -544,6 +544,14 @@ def _stub_expensive_nodes(monkeypatch, tmp_path) -> None:
     monkeypatch.setattr(nodes, "get_valuation_report", fake_valuation)
     monkeypatch.setenv("EDGAR_USER_AGENT", "test")
 
+    # insider_node calls SEC; stubbed at the port it calls.
+    from app.trading.domain.insider import build_insider_report
+
+    async def fake_insider(ticker: str, as_of: date, user_agent: str):
+        return build_insider_report(ticker, as_of, [], 0)
+
+    monkeypatch.setattr(nodes, "get_insider_report", fake_insider)
+
     # The debate is stubbed at the port seam, so the whole cycle — the
     # router, the alternation and cap asserts, the add-reducer, and the
     # checkpoint written after every turn — still runs for real. Only the
@@ -932,3 +940,34 @@ def test_valuation_report_survives_msgpack_roundtrip():
     assert isinstance(restored.band, ValuationBand)
     assert restored.year_prices[date(2022, 6, 30)] is None
     assert list(restored.year_prices) == [date(2024, 6, 30), date(2023, 6, 30), date(2022, 6, 30)]
+
+
+def test_insider_report_survives_msgpack_roundtrip():
+    """Every nested type comes back as itself, not a dict, as for valuation.
+    Built from Brad Smith's real Form 4: a buy, a two-row sale, footnotes
+    and remarks."""
+    from app.trading.domain.insider import (
+        Form4Filing,
+        InsiderReport,
+        InsiderTrade,
+        InsiderTransaction,
+        TradeKind,
+        build_insider_report,
+    )
+    from app.trading.infrastructure.form4_port import parse_form4
+
+    xml = (Path(__file__).parent / "fixtures" / "form4" / "broker-initiated-buy.xml").read_text()
+    filing = Form4Filing("0000789019-25-000120", date(2025, 12, 12), "xslF345X06/form4.xml")
+    report = build_insider_report("MSFT", date(2025, 12, 12), parse_form4(xml, filing), 1)
+    serde = build_serde()
+
+    restored = serde.loads_typed(serde.dumps_typed(report))
+
+    assert restored == report
+    assert isinstance(restored, InsiderReport)
+    assert all(
+        isinstance(t, InsiderTrade) and isinstance(t.kind, TradeKind) for t in restored.trades
+    )
+    assert all(isinstance(r, InsiderTransaction) for t in restored.trades for r in t.rows)
+    assert isinstance(restored.trades[0].rows, tuple)
+    assert restored.trades[0].first.remarks == report.trades[0].first.remarks

@@ -29,6 +29,7 @@ from app.trading.domain.debate import (
     canonical_claims,
 )
 from app.trading.domain.fundamentals_report import FundamentalsReport
+from app.trading.domain.insider import build_insider_report
 from app.trading.domain.news_digest import NewsDigest, NewsItem, SentimentSummary
 from app.trading.domain.technical_report import TechnicalIndicators, TechnicalReport
 from app.trading.domain.trading_state import TradingState
@@ -1195,6 +1196,7 @@ def test_the_pack_filter_is_the_same_policy_the_sentiment_node_uses():
 
 def test_the_pack_carries_every_analyst_report_that_ran():
     state = _state(
+        insider_report=build_insider_report("ACN", date(2026, 8, 19), [], 0),
         valuation_report=build_valuation_report(
             "ACN",
             date(2026, 8, 19),
@@ -1251,6 +1253,7 @@ def test_the_pack_carries_every_analyst_report_that_ran():
     assert "Acme beats estimates" in pack
     assert "net_score" in pack
     assert "VALUATION: ACN as of 2026-08-19" in pack
+    assert "INSIDER: ACN as of 2026-08-19" in pack
     assert "NOT RUN" not in pack
 
 

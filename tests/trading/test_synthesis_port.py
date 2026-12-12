@@ -736,7 +736,12 @@ def test_verification_does_not_scan_data_gaps_or_evidence():
 
 def test_evidence_quality_is_bounded_and_penalizes_contestation_and_flags():
     full_coverage_uncontested = port.compute_evidence_quality(
-        _state(technical_report=object(), valuation_report=object(), news_digest=object()),
+        _state(
+            technical_report=object(),
+            valuation_report=object(),
+            insider_report=object(),
+            news_digest=object(),
+        ),
         ledger=[],
         debate_turns=[],
     )

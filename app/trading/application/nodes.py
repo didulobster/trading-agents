@@ -41,6 +41,7 @@ from app.trading.infrastructure.decision_memo_port import (
     save_failed_decision_memo,
 )
 from app.trading.infrastructure.fundamentals_port import get_fundamentals_report
+from app.trading.infrastructure.insider_port import get_insider_report
 from app.trading.infrastructure.news_data_port import (
     fetch_company_news,
     filter_and_dedup,
@@ -206,6 +207,22 @@ async def valuation_node(state: TradingState) -> dict:
     return {"valuation_report": report}
 
 
+async def insider_node(state: TradingState) -> dict:
+    """The insider report from Form 4s: no LLM, so no cost events. An SEC
+    failure degrades to `analyst_failures`, as for valuation."""
+    ticker = state["ticker"]
+    as_of = require_as_of(state, "insider")
+    print(f"[insider] running for {ticker} as of {as_of}")
+    try:
+        report = await get_insider_report(ticker, as_of, require_env("EDGAR_USER_AGENT"))
+    except (VendorError, httpx.HTTPError) as exc:
+        print(f"[insider] FAILED, continuing without it: {exc}")
+        logger.warning("insider analyst failed for %s: %s", ticker, exc)
+        return {"analyst_failures": [f"insider: {exc}"]}
+    print(f"[insider] {len(report.trades)} trade(s), {len(report.gaps)} gap(s)")
+    return {"insider_report": report}
+
+
 async def news_node(state: TradingState) -> dict:
     ticker = state["ticker"]
     as_of = require_as_of(state, "news")
@@ -366,6 +383,12 @@ def _valuation_caveats(state: TradingState) -> list[str]:
     """Every multiple the valuation report could not compute, and why."""
     report = state.get("valuation_report")
     return [f"valuation: {gap}" for gap in report.gaps] if report is not None else []
+
+
+def _insider_caveats(state: TradingState) -> list[str]:
+    """What the insider report could not read or value, and why."""
+    report = state.get("insider_report")
+    return [f"insider: {gap}" for gap in report.gaps] if report is not None else []
 
 
 def _news_caveats(state: TradingState) -> tuple[list[str], list[str]]:
@@ -678,6 +701,7 @@ async def synthesizer_node(state: TradingState) -> dict:
         _missing_analyst_gaps(missing, state.get("analyst_failures") or [])
         + fundamentals_gaps
         + _valuation_caveats(state)
+        + _insider_caveats(state)
         + news_gaps
         + debate_gaps
         + risk_gaps

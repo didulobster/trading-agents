@@ -11,7 +11,7 @@ Steps 3–5 are outlined; each gets its own design session before it starts.
 | Step | What | Status |
 |---|---|---|
 | 1 | Valuation report, own-history benchmark | Done (PRs #201–#207) |
-| 2 | Insider transactions (Form 4) | In progress: 2.1–2.6 done (live check: `docs/insider-live-check-2026-12-12.md`); D19–D21 added after it |
+| 2 | Insider transactions (Form 4) | In progress: 2.1–2.7 done (live check: `docs/insider-live-check-2026-12-12.md`; D19–D21 added after it); 2.8, one paid run, next |
 | 3 | Trader: a transaction proposal the risk panel reviews | Outline |
 | 4 | Track record: score verdicts at 1/3/6 months, replay past dates | Outline |
 | 5 | Paper-trading execution, human approves each order | Outline |

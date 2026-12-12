@@ -54,7 +54,7 @@ def test_a_trade_row_reads_as_filed_with_its_derived_figures():
 def test_the_text_opens_with_ticker_date_and_headline():
     lines = _text([_row(), _row(code="F")]).splitlines()
 
-    assert lines[0] == "INSIDER TRADES: MSFT as of 2026-12-12"
+    assert lines[0] == "INSIDER: MSFT as of 2026-12-12"
     assert lines[2].startswith("0 discretionary buys; 1 discretionary sell ($7.1M) by 1 insider;")
     assert lines[2].endswith("1 other transactions (grants, tax withholding, gifts, exercises).")
 

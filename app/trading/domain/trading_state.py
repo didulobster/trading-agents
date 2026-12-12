@@ -6,6 +6,7 @@ from app.trading.domain.budget import CostEvent, RunBudget, RunTermination
 from app.trading.domain.debate import DebateTurn
 from app.trading.domain.decision_memo import DecisionMemo
 from app.trading.domain.fundamentals_report import FundamentalsReport
+from app.trading.domain.insider import InsiderReport
 from app.trading.domain.news_digest import NewsDigest, SentimentSummary
 from app.trading.domain.risk import RiskTurn
 from app.trading.domain.technical_report import TechnicalReport
@@ -18,6 +19,7 @@ ANALYST_OUTPUTS = {
     "fundamentals": "fundamentals_report",
     "technical": "technical_report",
     "valuation": "valuation_report",
+    "insider": "insider_report",
     "news": "news_digest",
 }
 
@@ -62,6 +64,7 @@ class TradingState(TypedDict, total=False):
     fundamentals_report: FundamentalsReport
     technical_report: TechnicalReport
     valuation_report: ValuationReport
+    insider_report: InsiderReport
     news_digest: NewsDigest
     # Structural problems the digest join flagged (missing/duplicate index,
     # invalid enum) — surfaced for review, never silently absorbed.
