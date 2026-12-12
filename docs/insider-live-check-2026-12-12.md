@@ -1,6 +1,6 @@
 # Insider live check, 2026-12-12
 
-Step 2.6 of `docs/plan-valuation-to-paper-trading.md`. `as_of` 2026-12-12, four tickers, SEC
+Step 2.6 of `docs/plans/PLAN.md`. `as_of` 2026-12-12, four tickers, SEC
 calls only (no LLM). To see any ticker's section with a link to each Form 4:
 
     uv run python -m scripts.show_insider_report MSFT --as-of 2026-12-12
