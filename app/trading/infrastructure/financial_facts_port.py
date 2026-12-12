@@ -15,12 +15,9 @@ from __future__ import annotations
 from datetime import date
 from typing import Callable
 
-import httpx
-
-from app.trading.domain.errors import VendorError
 from app.trading.domain.financial_facts import AnnualFacts, Fact
+from app.trading.infrastructure.sec_client import get_json, lookup_cik, sec_client
 
-TICKER_MAP_URL = "https://www.sec.gov/files/company_tickers.json"
 COMPANYFACTS_URL = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
 
 ANNUAL_FORM = "10-K"
@@ -57,23 +54,10 @@ Match = Callable[[dict], bool]
 
 
 async def fetch_companyfacts(ticker: str, user_agent: str) -> dict:
-    """The raw companyfacts JSON for `ticker`. SEC requires a contact
-    User-Agent on every request."""
-    async with httpx.AsyncClient(headers={"User-Agent": user_agent}, timeout=30.0) as client:
-        tickers = await _get_json(client, TICKER_MAP_URL)
-        cik = next(
-            (e["cik_str"] for e in tickers.values() if e["ticker"].upper() == ticker.upper()),
-            None,
-        )
-        if cik is None:
-            raise VendorError(f"{ticker} is not in SEC's ticker map")
-        return await _get_json(client, COMPANYFACTS_URL.format(cik=str(cik).zfill(10)))
-
-
-async def _get_json(client: httpx.AsyncClient, url: str) -> dict:
-    resp = await client.get(url)
-    resp.raise_for_status()
-    return resp.json()
+    """The raw companyfacts JSON for `ticker`."""
+    async with sec_client(user_agent) as client:
+        cik = await lookup_cik(client, ticker)
+        return await get_json(client, COMPANYFACTS_URL.format(cik=str(cik).zfill(10)))
 
 
 def annual_facts(companyfacts: dict, as_of: date, years: int = 6) -> list[AnnualFacts]:
