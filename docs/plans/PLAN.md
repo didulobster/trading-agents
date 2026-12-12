@@ -508,15 +508,18 @@ PR at the end, merged on the user's yes. Every phase is free (stub models in tes
 `TransactionProposal` and pure functions: size a buy (D29–D31, D36), the sell and
 no-trade cases (D37), apply a ruling (D32), combine 5 rulings (D33).
 
-- [ ] ATR(14) in `TechnicalIndicators`, `compute_indicators` and the technical pack text;
-      a test on a hand-built price frame matches a hand-computed ATR
-- [ ] Sizing tests with hand-computed values: MSFT's figures above give stop about $408.05
+- [x] ATR(14) in `TechnicalIndicators`, `compute_indicators` and the technical pack text
+      (a computed relation: "ATR(14) ... is 15.93 (3.62% of the last close)"); bars of one
+      constant range give that range, and the fixture matches an independent Wilder ATR
+      to 1e-4 (`test_technical_indicators.py`)
+- [x] Sizing tests with hand-computed values: MSFT's figures above give stop about $408.05
       (439.91 − 2 × 15.93) and size 10% (cap); a volatile case below the cap
-- [ ] No ATR, or no technical report: a buy becomes no trade, with a data gap naming why
-- [ ] A sell has side "sell" and no size, stop or horizon
-- [ ] Rulings: approve keeps the size, halve halves it, reject gives no trade
-- [ ] Combining: 3 of 5 decides; 2-2-1 gives no majority → UNRESOLVED, with the split
-- [ ] Every rule broken on purpose fails a test (mutations all caught)
+- [x] No ATR, or no technical report: a buy becomes no trade, with a data gap naming why
+- [x] A sell has side "sell" and no size, stop or horizon
+- [x] Rulings: approve keeps the size, halve halves it, reject gives no trade
+- [x] Combining: 3 of 5 decides; 2-2-1 gives no majority → UNRESOLVED, with the split
+- [x] Every rule broken on purpose fails a test: 14 of 14 mutations caught
+      (`test_proposal.py`, 18 tests)
 
 **3.2 The Research Manager moves before the risk panel (D26).** A `research_manager`
 node after the debate puts its output in state; synthesis reads it from state instead

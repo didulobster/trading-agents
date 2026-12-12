@@ -206,6 +206,7 @@ def _format_technical_markdown(report: TechnicalReport) -> str:
         f"| Bollinger Lower | {ind.bb_lower} |",
         f"| Last Close | {ind.last_close} |",
         f"| Volume vs 20d Avg | {ind.volume_vs_20d_avg} |",
+        f"| ATR(14) | {ind.atr_14} |",
         "",
         "## Interpretation",
         "",

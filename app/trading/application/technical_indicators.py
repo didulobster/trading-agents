@@ -17,6 +17,7 @@ def compute_indicators(df: pd.DataFrame) -> TechnicalIndicators:
     assert not isinstance(rsi_14, pd.DataFrame)  # a frame only with signal_indicators
     macd_df = ta.macd(close, fast=12, slow=26, signal=9)
     bb_df = ta.bbands(close, length=20, std=2)
+    atr_14 = ta.atr(df["High"], df["Low"], close, length=14)
 
     volume_avg_20 = df["Volume"].tail(20).mean()
     last_volume = df["Volume"].iloc[-1]
@@ -33,6 +34,7 @@ def compute_indicators(df: pd.DataFrame) -> TechnicalIndicators:
         bb_lower=_last_valid(_column(bb_df, "BBL_20_2.0")),
         last_close=float(close.iloc[-1]),
         volume_vs_20d_avg=(float(last_volume / volume_avg_20) if volume_avg_20 else None),
+        atr_14=_last_valid(atr_14),
     )
 
 
@@ -163,5 +165,11 @@ def derive_relations(ind: TechnicalIndicators) -> list[str]:
     if ind.volume_vs_20d_avg is not None:
         side = "ABOVE" if ind.volume_vs_20d_avg > 1 else "BELOW"
         rel.append(f"latest volume is {side} its 20-day average ({ind.volume_vs_20d_avg:.4f}x)")
+
+    if ind.atr_14 is not None:
+        rel.append(
+            f"ATR(14), the average daily range over 14 days, is {ind.atr_14:.2f} "
+            f"({ind.atr_14 / close * 100:.2f}% of the last close)"
+        )
 
     return rel
