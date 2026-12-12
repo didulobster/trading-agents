@@ -538,15 +538,21 @@ of calling it per sample.
 call returns a side and its reasons; Python builds the `TransactionProposal` from the
 technical report.
 
-- [ ] The tool schema offers only buy, sell and no trade, and no numeric field
-- [ ] With a stub model: the node puts a proposal in state whose numbers equal 3.1's
+- [x] The tool schema offers only buy, sell and no trade, and no numeric field
+- [x] With a stub model: the node puts a proposal in state whose numbers equal 3.1's
       functions on the technical report; reasons citing an unknown `[C:id]` are rejected
       and retried as the Research Manager's are
-- [ ] The trader's prompt holds the Research Manager's output and the claims, and not
+- [x] The trader's prompt holds the Research Manager's output and the claims, and not
       the evidence pack
-- [ ] Its cost is logged as a `trading-trader` cost event and counts toward the run's cap
-- [ ] The proposal survives a checkpoint round trip; `--only` runs without the trader
-      still finish, with "no proposal" stated as a gap
+- [x] Its cost is logged as a `trading-trader` cost event and counts toward the run's cap
+      (a cap the trader's cost crosses aborts the run before the risk panel)
+- [x] The proposal survives a checkpoint round trip; `--only` runs without the trader
+      still finish, with "no proposal" stated as a gap. Built: the trader runs in every
+      run, `--only` included, so an `--only fundamentals` buy becomes no trade with "the buy
+      cannot be sized: no technical report" in the memo's gaps; a state with no proposal
+      says "no proposal: the trader did not run". Unbacked numbers in the reasons are a
+      gap, as in the Research Manager's cases. Model role `TRADING_TRADER_MODEL`. 9 of 9
+      mutations caught (`test_trader_port.py`, 11 tests)
 
 **3.4 The risk panel reviews the proposal (D35).** The proposal's text goes at the top
 of the risk pack; the panel's prompt asks it to review that proposal.

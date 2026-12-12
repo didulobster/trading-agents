@@ -61,5 +61,6 @@ with its evidence.
 - [ ] Step 3, trader: designed 2026-12-13 (D26–D38); building on `feat/step-3-trader`:
       - [x] 3.1 ATR(14) and the proposal domain
       - [x] 3.2 Research Manager runs once, after the debate
+      - [x] 3.3 Trader node: chooses a side; Python sizes the proposal
 - [ ] Step 4, track record: outline; needs a design session
 - [ ] Step 5, paper-trading execution: outline; needs a design session

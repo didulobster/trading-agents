@@ -8,6 +8,7 @@ from app.trading.domain.decision_memo import DecisionMemo, ResearchManagerPayloa
 from app.trading.domain.fundamentals_report import FundamentalsReport
 from app.trading.domain.insider import InsiderReport
 from app.trading.domain.news_digest import NewsDigest, SentimentSummary
+from app.trading.domain.proposal import TransactionProposal
 from app.trading.domain.risk import RiskTurn
 from app.trading.domain.technical_report import TechnicalReport
 from app.trading.domain.valuation import ValuationReport
@@ -126,5 +127,8 @@ class TradingState(TypedDict, total=False):
     # its unbacked numbers outside the thesis, folded into the memo's gaps.
     research: ResearchManagerPayload
     research_gaps: list[str]
+    # The trader's proposal (D27-D31), and unbacked numbers in its reasons.
+    proposal: TransactionProposal
+    proposal_gaps: list[str]
 
     decision_memo: DecisionMemo

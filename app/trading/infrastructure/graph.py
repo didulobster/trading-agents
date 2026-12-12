@@ -20,6 +20,7 @@ from app.trading.application.nodes import (
     sentiment_node,
     synthesizer_node,
     technical_node,
+    trader_node,
     valuation_node,
 )
 from app.trading.application.risk_nodes import (
@@ -122,6 +123,7 @@ RISK_NODES = (
 POST_DEBATE_NODES = (
     ("debate_close", debate_close_node),
     ("research_manager", research_manager_node),
+    ("trader", trader_node),
 )
 
 # risk_close plays the identical role for the risk cycle that debate_close

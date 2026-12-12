@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections import Counter
 from enum import StrEnum
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.trading.domain.technical_report import TechnicalReport
 
@@ -37,6 +37,19 @@ class Ruling(StrEnum):
     REJECT = "reject"
 
 
+class TraderPayload(BaseModel):
+    """EXACTLY what the trader model returns: a side and its reasons, and no
+    number (D28). Reasons come first, as in every payload here."""
+
+    reasons: str = Field(
+        description=(
+            "Why this side, in two to four sentences of words only. Cite the "
+            "debate as [C:claim_id]. No numbers."
+        )
+    )
+    side: Side
+
+
 class TransactionProposal(BaseModel):
     """What the trader proposes. `size` is a fraction of the portfolio (D30);
     `entry` is the as-of close, `stop` the price that ends the trade. A buy
@@ -51,21 +64,26 @@ class TransactionProposal(BaseModel):
     entry: float | None = None
     stop: float | None = None
     horizon_months: int | None = None
+    reasons: str = ""
     gaps: list[str] = []
 
 
-def propose(chosen: Side, technical: TechnicalReport | None) -> TransactionProposal:
+def propose(
+    chosen: Side, technical: TechnicalReport | None, reasons: str = ""
+) -> TransactionProposal:
     """Size the trader's side from the technical report (D29-D31, D36, D37)."""
     if chosen is not Side.BUY:
-        return TransactionProposal(chosen=chosen, side=chosen)
+        return TransactionProposal(chosen=chosen, side=chosen, reasons=reasons)
     if technical is None:
-        return _unsized("no technical report")
+        return _unsized("no technical report", reasons)
     atr, entry = technical.indicators.atr_14, technical.indicators.last_close
     if atr is None:
-        return _unsized("too little price history for an ATR(14)")
+        return _unsized("too little price history for an ATR(14)", reasons)
     stop = entry - STOP_ATRS * atr
     if stop <= 0:
-        return _unsized(f"a stop {STOP_ATRS:g} x ATR(14) below the entry is at or below zero")
+        return _unsized(
+            f"a stop {STOP_ATRS:g} x ATR(14) below the entry is at or below zero", reasons
+        )
     size = min(RISK_PER_TRADE / ((entry - stop) / entry), MAX_POSITION)
     return TransactionProposal(
         chosen=chosen,
@@ -74,6 +92,7 @@ def propose(chosen: Side, technical: TechnicalReport | None) -> TransactionPropo
         entry=entry,
         stop=stop,
         horizon_months=HORIZON_MONTHS,
+        reasons=reasons,
     )
 
 
@@ -96,7 +115,10 @@ def combine_rulings(rulings: list[Ruling]) -> Ruling | None:
     return ruling if count * 2 > len(rulings) else None
 
 
-def _unsized(why: str) -> TransactionProposal:
+def _unsized(why: str, reasons: str) -> TransactionProposal:
     return TransactionProposal(
-        chosen=Side.BUY, side=Side.NO_TRADE, gaps=[f"proposal: the buy cannot be sized: {why}"]
+        chosen=Side.BUY,
+        side=Side.NO_TRADE,
+        reasons=reasons,
+        gaps=[f"proposal: the buy cannot be sized: {why}"],
     )

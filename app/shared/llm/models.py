@@ -52,6 +52,7 @@ ROLES: tuple[ModelRole, ...] = (
     ModelRole("debate", "TRADING_DEBATE_MODEL", "bull/bear debate turns"),
     ModelRole("risk_panel", "TRADING_RISK_MODEL", "risk panel personas"),
     ModelRole("research_manager", "TRADING_RESEARCH_MANAGER_MODEL", "research manager synthesis"),
+    ModelRole("trader", "TRADING_TRADER_MODEL", "trader: buy, sell or no trade"),
     ModelRole("risk_judge", "TRADING_RISK_JUDGE_MODEL", "risk judge, final verdict"),
 )
 

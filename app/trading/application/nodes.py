@@ -62,6 +62,7 @@ from app.trading.infrastructure.technical_interpreter_port import (
     interpret_indicators,
     save_technical_report,
 )
+from app.trading.infrastructure.trader_port import run_trader
 from app.trading.infrastructure.valuation_port import get_valuation_report
 
 # Phase 6 exit-criteria fix (2026-08-26, code review): post-fix measurement
@@ -697,6 +698,22 @@ async def research_manager_node(state: TradingState) -> dict:
     return {"research": research, "research_gaps": gaps, "cost_events": [cost_event]}
 
 
+async def trader_node(state: TradingState) -> dict:
+    """Chooses a side from the Research Manager's synthesis and the debate's
+    claims; the proposal's numbers come from the technical report (D28)."""
+    print(f"[trader] running for {state['ticker']}")
+    proposal, gaps, cost_event = await run_trader(state)
+    print(f"[trader] {proposal.chosen} -> {proposal.side}, size {proposal.size}")
+    return {"proposal": proposal, "proposal_gaps": gaps, "cost_events": [cost_event]}
+
+
+def _proposal_caveats(state: TradingState) -> list[str]:
+    proposal = state.get("proposal")
+    if proposal is None:
+        return ["no proposal: the trader did not run"]
+    return proposal.gaps + (state.get("proposal_gaps") or [])
+
+
 async def synthesizer_node(state: TradingState) -> dict:
     print(f"[synthesizer] running for {state['ticker']}")
     # Defaulting here would date the memo by wall-clock time while it
@@ -715,6 +732,7 @@ async def synthesizer_node(state: TradingState) -> dict:
         + _insider_caveats(state)
         + news_gaps
         + debate_gaps
+        + _proposal_caveats(state)
         + risk_gaps
     )
     base_evidence = news_evidence + debate_evidence + risk_evidence

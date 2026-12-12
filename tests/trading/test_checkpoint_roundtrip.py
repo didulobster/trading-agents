@@ -65,7 +65,7 @@ from app.trading.infrastructure.checkpointer import (
     build_serde,
 )
 from app.trading.infrastructure.graph import build_trading_graph
-from tests.trading.stubs import stub_research_manager
+from tests.trading.stubs import stub_research_manager, stub_trader
 
 # Read here rather than imported from the checkpointer: the module now reads
 # it through require_env, which RAISES when unset. This probe wants "is there
@@ -621,6 +621,7 @@ def _stub_expensive_nodes(monkeypatch, tmp_path) -> None:
 
     monkeypatch.setattr(nodes, "run_synthesis", fake_run_synthesis)
     stub_research_manager(monkeypatch)
+    stub_trader(monkeypatch)
 
 
 @requires_postgres

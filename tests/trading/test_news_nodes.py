@@ -23,7 +23,7 @@ from app.trading.domain.news_digest import (
 )
 from app.trading.domain.trading_state import TradingState
 from tests.trading.states import partial_state
-from tests.trading.stubs import stub_research_manager
+from tests.trading.stubs import stub_research_manager, stub_trader
 
 AS_OF = date(2025, 3, 15)
 
@@ -61,6 +61,7 @@ def _stub_synthesis(monkeypatch):
 
     monkeypatch.setattr(nodes, "run_synthesis", fake_run_synthesis)
     stub_research_manager(monkeypatch)
+    stub_trader(monkeypatch)
 
 
 def _item(

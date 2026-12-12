@@ -27,7 +27,7 @@ from app.trading.domain.decision_memo import DecisionMemo, EvidenceQuality, Verd
 from app.trading.domain.fundamentals_report import FundamentalsReport
 from app.trading.domain.risk import PERSONAS, RiskTurn, RiskTurnPayload
 from app.trading.infrastructure.graph import build_trading_graph
-from tests.trading.stubs import STUB_RESEARCH, stub_research_manager
+from tests.trading.stubs import STUB_RESEARCH, stub_research_manager, stub_trader
 from tests.trading.test_risk_verdict_sampling import _turn as sampling_turn
 
 AS_OF = date(2026, 8, 19)
@@ -78,6 +78,7 @@ def _stub_synthesis(monkeypatch):
 
     monkeypatch.setattr(nodes, "run_synthesis", fake_run_synthesis)
     stub_research_manager(monkeypatch)
+    stub_trader(monkeypatch)
 
 
 def _stub_debate(monkeypatch, *, productive=True, cost=0.01):
@@ -162,17 +163,15 @@ def test_both_debate_nodes_carry_the_full_route_map():
         assert targets == {"bull_turn", "bear_turn", "debate_close", "graceful_abort"}
 
 
-def test_the_research_manager_runs_once_between_the_debate_and_the_risk_panel():
-    """D26: debate -> research_manager -> risk panel. Its only way in is the
-    guarded edge from debate_close, so it runs once a run."""
+def test_the_research_manager_and_trader_run_once_between_the_debate_and_the_risk_panel():
+    """D26: debate -> research_manager -> trader -> risk panel. Each has one
+    guarded way in, so each runs once a run."""
     graph = build_trading_graph(InMemorySaver()).get_graph()
 
-    incoming = {(e.source, e.conditional) for e in graph.edges if e.target == "research_manager"}
-    assert incoming == {("debate_close", True)}
-    assert {e.target for e in graph.edges if e.source == "debate_close"} == {
-        "research_manager",
-        "graceful_abort",
-    }
+    for node, before in (("research_manager", "debate_close"), ("trader", "research_manager")):
+        incoming = {(e.source, e.conditional) for e in graph.edges if e.target == node}
+        assert incoming == {(before, True)}
+        assert {e.target for e in graph.edges if e.source == before} == {node, "graceful_abort"}
 
 
 def test_the_risk_panel_entry_edge_is_conditional():
@@ -180,7 +179,7 @@ def test_the_risk_panel_entry_edge_is_conditional():
     edge into neutral_turn would run one turn before any router saw the
     state, and risk_router's no-debate skip could never fire."""
     graph = build_trading_graph(InMemorySaver()).get_graph()
-    entry = [e for e in graph.edges if e.source == "research_manager"]
+    entry = [e for e in graph.edges if e.source == "trader"]
 
     assert {e.target for e in entry} == {
         "neutral_turn",
@@ -224,9 +223,9 @@ def test_the_post_risk_chain_is_still_linear():
     assert ("synthesizer", "__end__") in conditional
     assert ("synthesizer", "graceful_abort") in conditional
     assert ("graceful_abort", "__end__") in linear
-    # and research_manager -> neutral_turn is NOT linear — it's the risk
-    # panel's conditional entry edge, asserted above
-    assert ("research_manager", "neutral_turn") not in linear
+    # and trader -> neutral_turn is NOT linear — it's the risk panel's
+    # conditional entry edge, asserted above
+    assert ("trader", "neutral_turn") not in linear
 
 
 def test_guard_precedes_every_llm_node():
@@ -248,6 +247,7 @@ def test_guard_precedes_every_llm_node():
         "aggressive_turn",
         "conservative_turn",
         "research_manager",
+        "trader",
         "synthesizer",
     }
 
