@@ -71,11 +71,12 @@ async def trading_analyze(req: TradingAnalysisRequest, request: Request) -> Trad
         )
         if outcome.status == "refused":
             raise HTTPException(409, outcome.refusal)
+        result = outcome.result
+        assert result is not None  # None only when refused, raised above
         # No terminal capture in a server process — it would interleave every
         # concurrent request's output — so the artifacts carry no run log.
-        save_vault_artifacts(outcome.result, run_log="")
+        save_vault_artifacts(result, run_log="")
 
-    result = outcome.result
     terminated_by = result.get("run_terminated_by")
     return TradingAnalysisResponse(
         ticker=ticker,

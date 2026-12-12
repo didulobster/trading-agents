@@ -69,7 +69,7 @@ async def get_price_history(ticker: str, as_of: date) -> tuple[pd.DataFrame, str
     # vendor quirk (clock skew, a "today" bar keyed to the wrong side of
     # midnight) putting one bar past `as_of` into the frame would otherwise
     # be a silent contamination rather than a loud one.
-    late = df.index[df.index.date > as_of] if len(df) else df.index
+    late = df.index[_bar_dates(df.index) > as_of] if len(df) else df.index
     if len(late):
         raise AssertionError(
             f"Lookahead leak: {len(late)} price bar(s) dated after {as_of} "
@@ -106,11 +106,17 @@ def _drop_invalid_bars(df: pd.DataFrame) -> tuple[pd.DataFrame, int]:
     return clean, len(df) - len(clean)
 
 
+def _bar_dates(index: pd.Index):
+    """Each bar's calendar date. Both vendors key bars by a DatetimeIndex."""
+    assert isinstance(index, pd.DatetimeIndex)
+    return index.date
+
+
 def _bound_to_as_of(df: pd.DataFrame, as_of: date) -> pd.DataFrame:
     """Drop any bar dated after `as_of`. Applied inside both vendor helpers
     so the AssertionError in get_price_history is a last-resort catch of a
     vendor anomaly, not the primary bounding mechanism."""
-    return df[df.index.date <= as_of]
+    return df[_bar_dates(df.index) <= as_of]
 
 
 def _try_yfinance(ticker: str, as_of: date) -> tuple[pd.DataFrame | None, str]:
@@ -235,12 +241,12 @@ def _close_on(df: pd.DataFrame, splits: pd.Series, requested: date) -> PricePoin
     it, up to today; multiplying those splits back gives the price that
     printed that day. Using splits dated after `as_of` here is not lookahead:
     it only reverses an adjustment Yahoo applied with them."""
-    before = df[df.index.date <= requested]
+    before = df[_bar_dates(df.index) <= requested]
     if before.empty:
         return None
     traded = before.index[-1].date()
     if (requested - traded).days > MAX_STALE_DAYS:
         return None
-    later_splits = splits[splits.index.date > traded]
+    later_splits = splits[_bar_dates(splits.index) > traded]
     close = float(before["Close"].iloc[-1]) * float(later_splits.prod())
     return PricePoint(requested=requested, traded=traded, close=close, source="yfinance")
