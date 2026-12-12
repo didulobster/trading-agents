@@ -2,7 +2,9 @@
 
 import asyncio
 from datetime import date
+from typing import cast
 
+from app.edgar_research.application.embedding_service import EmbeddingService
 from app.edgar_research.application.retrieval_service import RetrievalService
 from app.edgar_research.infrastructure.repositories.chunk_repo import ChunkSearchFilters
 
@@ -27,7 +29,9 @@ class _Repo:
 
 
 def _retrieve(repo, question):
-    service = RetrievalService(embedding_service=_Embedder(), chunk_repo=repo)
+    service = RetrievalService(
+        embedding_service=cast(EmbeddingService, _Embedder()), chunk_repo=repo
+    )
     return asyncio.run(service.retrieve_hybrid(question, k=8))
 
 

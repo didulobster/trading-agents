@@ -38,6 +38,7 @@ def test_the_call_that_killed_the_run_is_now_a_message():
 def test_the_message_names_the_arguments_the_tool_accepts():
     """What makes the retry succeed rather than repeat."""
     problem = _validate_tool_inputs("check_latest_filings", {"tickers": ["MSFT"]})
+    assert problem is not None
     assert "ticker (string)" in problem
     assert "form_types" in problem and "optional" in problem
 
@@ -61,6 +62,7 @@ def test_an_omitted_optional_argument_is_not_an_error():
 
 def test_a_genuinely_missing_required_argument_is_still_caught():
     problem = _validate_tool_inputs("extract_metrics", {"ticker": "MSFT"})
+    assert problem is not None
     assert "fiscal_period" in problem and "filing_type" in problem
 
 

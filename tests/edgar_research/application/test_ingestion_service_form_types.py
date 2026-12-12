@@ -15,9 +15,14 @@ in an ordinary sync test function instead of pytest.mark.asyncio.
 """
 
 import asyncio
+from typing import Any, cast
 
 from app.edgar_research.application.ingestion_service import IngestionService
 from app.edgar_research.domain.listed_security import ListedSecurity
+from app.edgar_research.infrastructure.edgar.client import EdgarClient
+
+# A dependency the code under test never touches.
+UNUSED = cast(Any, None)
 
 
 class _FakeEdgar:
@@ -38,14 +43,14 @@ class _FakeEdgar:
 
 def _service_with_fake_edgar(edgar: _FakeEdgar, cik: str) -> IngestionService:
     service = IngestionService(
-        edgar_client=edgar,
-        ticker_resolver=None,
-        embedding_service=None,
-        security_repo=None,
-        filing_repo=None,
-        document_repo=None,
-        section_repo=None,
-        chunk_repo=None,
+        edgar_client=cast(EdgarClient, edgar),
+        ticker_resolver=UNUSED,
+        embedding_service=UNUSED,
+        security_repo=UNUSED,
+        filing_repo=UNUSED,
+        document_repo=UNUSED,
+        section_repo=UNUSED,
+        chunk_repo=UNUSED,
     )
 
     async def fake_upsert_security(ticker: str) -> ListedSecurity:

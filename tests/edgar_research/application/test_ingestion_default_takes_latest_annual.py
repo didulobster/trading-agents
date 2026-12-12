@@ -13,10 +13,15 @@ and FY2024 RPO, as data gaps.
 import asyncio
 from datetime import date
 from types import SimpleNamespace
+from typing import Any, cast
 
 from app.edgar_research.application.ingestion_service import IngestionService
 from app.edgar_research.domain.listed_security import ListedSecurity
+from app.edgar_research.infrastructure.edgar.client import EdgarClient
 from app.edgar_research.infrastructure.edgar.models import FilingSummary
+
+# A dependency the code under test never touches.
+UNUSED = cast(Any, None)
 
 
 def _filing(form: str, filed: str) -> FilingSummary:
@@ -57,11 +62,13 @@ class _FakeEdgar:
         return self._family
 
     async def list_filings(self, cik, form_types=None, since=None):
-        return [f for f in self._filings if f.form in form_types]
+        return [f for f in self._filings if form_types is None or f.form in form_types]
 
 
 def _ingested(edgar: _FakeEdgar, **kwargs) -> list[str]:
-    service = IngestionService(edgar, None, None, None, None, None, None, None)
+    service = IngestionService(
+        cast(EdgarClient, edgar), UNUSED, UNUSED, UNUSED, UNUSED, UNUSED, UNUSED, UNUSED
+    )
     picked = []
 
     async def upsert_security(ticker):
@@ -75,7 +82,7 @@ def _ingested(edgar: _FakeEdgar, **kwargs) -> list[str]:
         pass
 
     service._upsert_security = upsert_security
-    service._upsert_filing = upsert_filing
+    service._upsert_filing = cast(Any, upsert_filing)
     service._advance_filing = advance
     asyncio.run(service.ingest_security("X", **kwargs))
     return picked

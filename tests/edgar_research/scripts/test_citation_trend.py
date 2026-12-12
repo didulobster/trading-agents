@@ -56,8 +56,10 @@ def test_run_from_dated_fundamentals_folder():
 
 
 def test_run_from_flat_fundamentals_and_news():
-    assert memo_run(Path("MSFT/20260823/MSFT-fundamental-20260823-101112.md"))[1] == "fundamentals"
-    assert memo_run(Path("AVGO/AVGO-news-20260901-090000.md"))[1] == "news"
+    fundamentals = memo_run(Path("MSFT/20260823/MSFT-fundamental-20260823-101112.md"))
+    news = memo_run(Path("AVGO/AVGO-news-20260901-090000.md"))
+    assert fundamentals is not None and fundamentals[1] == "fundamentals"
+    assert news is not None and news[1] == "news"
 
 
 def test_unverified_kinds_and_provenance_are_skipped():

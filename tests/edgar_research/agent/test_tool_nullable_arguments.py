@@ -32,7 +32,7 @@ class _Resp:
 
 @pytest.fixture
 def posted(monkeypatch):
-    sent: list[tuple[str, dict]] = []
+    sent: list[tuple[str, dict | None]] = []
 
     class _Client:
         async def __aenter__(self):

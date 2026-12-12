@@ -24,6 +24,7 @@ def _db_values() -> set[str] | None:
             row = conn.execute("SELECT enum_range(NULL::filing_status)::text[]").fetchone()
     except psycopg.OperationalError:
         return None
+    assert row is not None
     return set(row[0])
 
 

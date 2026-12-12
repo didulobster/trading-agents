@@ -9,6 +9,7 @@ in the metadata" when SEC's JSON had them all.
 
 import asyncio
 from pathlib import Path
+from typing import Any, cast
 
 from app.edgar_research.infrastructure.edgar.client import EdgarClient
 
@@ -27,7 +28,7 @@ def _client(tmp_path: Path, recent: dict) -> EdgarClient:
     async def fake_throttled_get(url: str) -> _FakeResponse:
         return _FakeResponse({"filings": {"recent": recent}})
 
-    client._throttled_get = fake_throttled_get  # bypass real HTTP
+    client._throttled_get = cast(Any, fake_throttled_get)  # bypass real HTTP
     return client
 
 
