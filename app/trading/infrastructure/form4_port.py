@@ -18,6 +18,7 @@ FILING_URL = "https://www.sec.gov/Archives/edgar/data/{cik}/{folder}/{name}"
 REQUEST_GAP_S = 0.12
 
 ROWS = (("nonDerivativeTransaction", False), ("derivativeTransaction", True))
+SHARES_AFTER = "postTransactionAmounts/sharesOwnedFollowingTransaction/value"
 
 
 async def fetch_transactions(
@@ -53,6 +54,10 @@ def parse_form4(xml: str, filing: Form4Filing) -> list[InsiderTransaction]:
     checkbox = root.findtext("aff10b5One")
     plan = None if checkbox is None else _flag(checkbox)
     remarks = (root.findtext("remarks") or "").strip() or None
+    unchanged = tuple(
+        (_text(h, "securityTitle/value"), _ownership(h), _number(h.findtext(SHARES_AFTER)))
+        for h in root.iter("nonDerivativeHolding")
+    )
     return [
         InsiderTransaction(
             accession=filing.accession,
@@ -62,11 +67,13 @@ def parse_form4(xml: str, filing: Form4Filing) -> list[InsiderTransaction]:
             trade_date=date.fromisoformat(_text(row, "transactionDate/value")),
             code=_text(row, "transactionCoding/transactionCode"),
             derivative=derivative,
+            acquired=_text(row, "transactionAmounts/transactionAcquiredDisposedCode/value") == "A",
+            security=_text(row, "securityTitle/value"),
+            ownership=_ownership(row),
             shares=float(_text(row, "transactionAmounts/transactionShares/value")),
             price=_number(row.findtext("transactionAmounts/transactionPricePerShare/value")),
-            shares_after=_number(
-                row.findtext("postTransactionAmounts/sharesOwnedFollowingTransaction/value")
-            ),
+            shares_after=_number(row.findtext(SHARES_AFTER)),
+            unchanged_holdings=unchanged,
             plan=plan,
             footnotes=tuple(footnotes[i] for i in _footnote_ids(row)),
             remarks=remarks,
@@ -74,6 +81,20 @@ def parse_form4(xml: str, filing: Form4Filing) -> list[InsiderTransaction]:
         for tag, derivative in ROWS
         for row in root.iter(tag)
     ]
+
+
+def _ownership(row: ET.Element) -> str:
+    """ "direct", or the indirect holding's name as filed, e.g. "By Family Trust",
+    with the ids of footnotes on it: filers name several trusts "See Footnote"
+    and tell them apart only by the footnote, e.g. "See Footnote (F19)"."""
+    if _text(row, "ownershipNature/directOrIndirectOwnership/value") == "D":
+        return "direct"
+    nature = row.find("ownershipNature/natureOfOwnership")
+    if nature is None:
+        return "indirect"
+    name = (nature.findtext("value") or "indirect").strip()
+    ids = [f.attrib["id"] for f in nature.iter("footnoteId")]
+    return f"{name} ({', '.join(ids)})" if ids else name
 
 
 def _role(relationship: ET.Element) -> str:

@@ -49,12 +49,13 @@ From fundamentals to paper trading, in five steps. Each criterion is ticked in t
 with its evidence.
 
 - [x] Step 1, valuation report: done, every criterion ticked (PRs #201–#208)
-- [ ] Step 2, insider transactions: 2.1–2.7 done (PRs #210–#212, #226–#230). Open:
+- [ ] Step 2, insider transactions: 2.1–2.9 done (PRs #210–#212, #226–#232, 2.9). Open:
       - [ ] 2.8: two runs (MSFT $0.229, ACN $0.219) had the insider section in every
             pack; nothing said about insiders was wrong, but no claim quoted the
             report. The user decides whether that passes
-      - [ ] the user's hand check of one ticker's rows against SEC
-      - [ ] the tax-cover decision (keep D13, or change it)
+      - [x] the user's hand check of MSFT's rows (2026-12-13); its four findings
+            fixed in 2.9 (D22–D25)
+      - [x] the tax-cover decision: undirected (D22)
 - [ ] Step 3, trader: outline; needs a design session
 - [ ] Step 4, track record: outline; needs a design session
 - [ ] Step 5, paper-trading execution: outline; needs a design session
