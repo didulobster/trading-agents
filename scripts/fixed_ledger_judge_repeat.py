@@ -46,7 +46,10 @@ from app.trading.application.risk_router import RISK_MAX_TURNS
 from app.trading.domain.debate import canonical_claims
 from app.trading.domain.risk import PERSONAS
 from app.trading.infrastructure.risk_port import run_risk_turn
-from app.trading.infrastructure.synthesis_port import run_research_manager, run_risk_judge
+from app.trading.infrastructure.synthesis_port import (
+    run_research_manager,
+    run_risk_judge,
+)
 from scripts.risk_determinism_check import _ledger_scores, build_fixed_debate_state
 
 
@@ -92,7 +95,7 @@ async def main(ticker: str, as_of: date, n: int) -> None:
         "actually held fixed, this result is not valid"
     )
 
-    print(f"\n=== Result ===")
+    print("\n=== Result ===")
     print(f"  verdicts: {verdicts}")
     unanimous = len(set(verdicts)) == 1
     print(f"  {'UNANIMOUS' if unanimous else 'SPLIT'} on a byte-identical ledger + research pack")

@@ -86,7 +86,8 @@ async def test_the_loop_stops_when_the_check_fires_and_still_writes_a_memo(agent
     # Each model call reports 10 output tokens. The check allows turn 1 and
     # its tool (usage 10), then fires at usage 20: turn 2's tool call is
     # refused, and the next turn never starts — the forced memo runs instead.
-    stop = lambda usage: "budget_exceeded" if usage.output_tokens >= 20 else None
+    def stop(usage):
+        return "budget_exceeded" if usage.output_tokens >= 20 else None
 
     memo, usage = await researcher.run_agent("task", "system", stop_check=stop)
 
@@ -117,7 +118,8 @@ async def test_a_breach_mid_turn_refuses_the_remaining_tool_calls(agent, monkeyp
     At concurrency 1 a wave is one call: the strictest setting."""
     monkeypatch.setattr(researcher, "TOOL_CONCURRENCY", 1)
     agent.client.tools_per_turn = 3
-    stop = lambda usage: "budget_exceeded" if agent.executed else None
+    def stop(usage):
+        return "budget_exceeded" if agent.executed else None
 
     await researcher.run_agent("task", "system", stop_check=stop)
 

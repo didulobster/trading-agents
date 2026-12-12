@@ -19,7 +19,6 @@ dilutes the question. The filter does.
 
 from __future__ import annotations
 
-
 import pytest
 from fastapi.testclient import TestClient
 

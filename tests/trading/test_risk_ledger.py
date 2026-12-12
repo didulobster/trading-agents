@@ -15,7 +15,13 @@ from app.trading.application.risk_ledger import (
     contested_ids,
     unexpected_missing_scores,
 )
-from app.trading.domain.risk import PERSONAS, RiskFactor, RiskScore, RiskTurn, RiskTurnPayload
+from app.trading.domain.risk import (
+    PERSONAS,
+    RiskFactor,
+    RiskScore,
+    RiskTurn,
+    RiskTurnPayload,
+)
 
 
 def _factor(factor_id: str, text: str = "risk", **kw) -> RiskFactor:

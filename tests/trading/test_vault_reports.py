@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 from datetime import date
 
-from app.trading.domain.decision_memo import DecisionMemo, Verdict, EvidenceQuality
+from app.trading.domain.decision_memo import DecisionMemo, EvidenceQuality, Verdict
 from app.trading.domain.news_digest import NewsDigest, NewsItem, SentimentSummary
 from app.trading.infrastructure.decision_memo_port import _format_memo_markdown
 from app.trading.infrastructure.news_digest_port import _format_sentiment_markdown

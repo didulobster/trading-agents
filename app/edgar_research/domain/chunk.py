@@ -1,8 +1,10 @@
 from datetime import date, datetime
+
 from pydantic import BaseModel
 
-from .values import SectionPath, Ticker
 from app.edgar_research.infrastructure.chunking.models import ChunkDraft
+
+from .values import SectionPath, Ticker
 
 
 class Chunk(BaseModel):

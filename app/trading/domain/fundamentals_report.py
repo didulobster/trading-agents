@@ -1,4 +1,5 @@
 from datetime import date
+
 from pydantic import BaseModel, Field, model_validator
 
 from app.trading.domain.budget import CostEvent

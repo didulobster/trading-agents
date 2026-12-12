@@ -15,7 +15,7 @@ from datetime import date, datetime
 
 from app.shared import vault
 from app.trading.domain.debate import DebateClaim, DebateTurn, DebateTurnPayload
-from app.trading.domain.decision_memo import DecisionMemo, Verdict, EvidenceQuality
+from app.trading.domain.decision_memo import DecisionMemo, EvidenceQuality, Verdict
 from app.trading.domain.news_digest import NewsDigest, NewsItem, SentimentSummary
 from app.trading.domain.technical_report import TechnicalIndicators, TechnicalReport
 from app.trading.infrastructure.debate_port import save_debate_transcript

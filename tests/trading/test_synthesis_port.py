@@ -15,7 +15,10 @@ import pytest
 
 import app.trading.infrastructure.synthesis_port as port
 from app.trading.domain.debate import DebateClaim, DebateTurn, DebateTurnPayload
-from app.trading.domain.decision_memo import ResearchManagerPayload, RiskJudgePayload, Verdict, EvidenceQuality
+from app.trading.domain.decision_memo import (
+    EvidenceQuality,
+    Verdict,
+)
 from app.trading.domain.fundamentals_report import FundamentalsReport
 from app.trading.domain.risk import RiskLedgerEntry
 

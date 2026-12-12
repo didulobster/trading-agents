@@ -9,8 +9,16 @@ from __future__ import annotations
 from datetime import date
 
 from app.trading.domain.financial_facts import AnnualFacts, Fact
-from app.trading.domain.valuation import ValuationReport, build_valuation_report, pricing_dates
-from app.trading.infrastructure.financial_facts_port import annual_facts, fetch_companyfacts, latest_shares
+from app.trading.domain.valuation import (
+    ValuationReport,
+    build_valuation_report,
+    pricing_dates,
+)
+from app.trading.infrastructure.financial_facts_port import (
+    annual_facts,
+    fetch_companyfacts,
+    latest_shares,
+)
 from app.trading.infrastructure.price_data_port import get_closes_on
 
 

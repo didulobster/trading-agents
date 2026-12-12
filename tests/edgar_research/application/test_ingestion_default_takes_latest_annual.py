@@ -11,8 +11,8 @@ and FY2024 RPO, as data gaps.
 """
 
 import asyncio
-from types import SimpleNamespace
 from datetime import date
+from types import SimpleNamespace
 
 from app.edgar_research.application.ingestion_service import IngestionService
 from app.edgar_research.domain.listed_security import ListedSecurity

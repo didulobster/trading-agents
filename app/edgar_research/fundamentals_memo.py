@@ -11,7 +11,11 @@ from typing import Callable
 
 from app.edgar_research.agent.prompts import ANALYST_SYSTEM_PROMPT
 from app.edgar_research.agent.researcher import AGENT_MODEL, run_agent
-from app.edgar_research.agent.tools import get_delegated_usage, get_session_log, tool_usage_by_model
+from app.edgar_research.agent.tools import (
+    get_delegated_usage,
+    get_session_log,
+    tool_usage_by_model,
+)
 from app.shared.cost import UsageSummary, compute_cost
 from app.shared.token_usage import TokenUsage
 
@@ -66,9 +70,7 @@ async def write_fundamentals_memo(
         f"report what is missing as a data gap rather than reasoning from "
         f"memory about it."
     )
-    check = None
-    if stop_check is not None:
-        check = lambda usage: stop_check(Spend(AGENT_MODEL, usage, _spend_so_far(usage)))
+    check = _with_spend(stop_check) if stop_check else None
     text, usage = await run_agent(task, ANALYST_SYSTEM_PROMPT, stop_check=check, as_of=as_of)
     return FundamentalsMemo(
         text=text,
@@ -77,6 +79,17 @@ async def write_fundamentals_memo(
         tool_usage=tool_usage_by_model(get_delegated_usage(), AGENT_MODEL),
         provenance=get_session_log(),
     )
+
+
+def _with_spend(
+    stop_check: Callable[[Spend], str | None],
+) -> Callable[[UsageSummary], str | None]:
+    """Adapt a Spend-based stop check to the agent's per-turn usage callback."""
+
+    def check(usage: UsageSummary) -> str | None:
+        return stop_check(Spend(AGENT_MODEL, usage, _spend_so_far(usage)))
+
+    return check
 
 
 def _spend_so_far(usage: UsageSummary) -> float:

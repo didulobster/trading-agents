@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 
+
 @dataclass(frozen=True)
 class ParsedSection:
     """A section extracted from a filing, ready for chunking."""

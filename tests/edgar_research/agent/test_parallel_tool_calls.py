@@ -54,11 +54,13 @@ async def test_waves_are_faster_than_one_at_a_time(running, monkeypatch):
     loop = asyncio.get_running_loop()
 
     monkeypatch.setattr(researcher, "TOOL_CONCURRENCY", 1)
-    t0 = loop.time(); await researcher._run_tool_calls(blocks, None, UsageSummary())
+    t0 = loop.time()
+    await researcher._run_tool_calls(blocks, None, UsageSummary())
     serial = loop.time() - t0
 
     monkeypatch.setattr(researcher, "TOOL_CONCURRENCY", 4)
-    t0 = loop.time(); await researcher._run_tool_calls(blocks, None, UsageSummary())
+    t0 = loop.time()
+    await researcher._run_tool_calls(blocks, None, UsageSummary())
     waved = loop.time() - t0
 
     assert waved < serial / 2
@@ -81,7 +83,8 @@ async def test_the_budget_is_rechecked_between_waves(running, monkeypatch):
     """Overshoot is bounded by one wave: once the check fires, every call not
     yet started is answered with the reason instead."""
     monkeypatch.setattr(researcher, "TOOL_CONCURRENCY", 2)
-    stop = lambda usage: "budget_exceeded" if running["order"] else None
+    def stop(usage):
+        return "budget_exceeded" if running["order"] else None
 
     results = await researcher._run_tool_calls([_block(i) for i in range(5)], stop, UsageSummary())
 
@@ -101,9 +104,10 @@ def anyio_backend():
 
 @pytest.mark.anyio
 async def test_decomposed_sub_queries_are_retrieved_concurrently_and_fused_by_agreement():
+    from datetime import date
+
     from app.edgar_research.application.query_decomposer import DecompositionResult
     from app.edgar_research.application.retrieval_service import RetrievalService
-    from datetime import date
     from app.edgar_research.domain.chunk import Chunk
     from app.edgar_research.infrastructure.repositories.chunk_repo import RetrievedChunk
 

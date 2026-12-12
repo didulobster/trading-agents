@@ -35,6 +35,7 @@ awkward. `interrupt_after` stops at a node boundary deterministically.
 from __future__ import annotations
 
 import asyncio
+import os
 import uuid
 from datetime import date
 from enum import Enum
@@ -42,8 +43,6 @@ from pathlib import Path
 from typing import get_args, get_origin, get_type_hints
 
 import pandas as pd
-import os
-
 import pytest
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from pydantic import BaseModel
@@ -53,7 +52,7 @@ import app.trading.application.nodes as nodes
 import app.trading.application.risk_nodes as risk_nodes
 from app.trading.application.risk_router import RISK_MAX_TURNS
 from app.trading.domain.debate import DebateClaim, DebateTurn, DebateTurnPayload
-from app.trading.domain.decision_memo import DecisionMemo, Verdict, EvidenceQuality
+from app.trading.domain.decision_memo import DecisionMemo, EvidenceQuality, Verdict
 from app.trading.domain.fundamentals_report import FundamentalsReport
 from app.trading.domain.news_digest import NewsDigest, NewsItem, SentimentSummary
 from app.trading.domain.risk import PERSONAS, RiskTurn, RiskTurnPayload
@@ -64,12 +63,12 @@ from app.trading.infrastructure.checkpointer import (
     build_checkpointer,
     build_serde,
 )
+from app.trading.infrastructure.graph import build_trading_graph
 
 # Read here rather than imported from the checkpointer: the module now reads
 # it through require_env, which RAISES when unset. This probe wants "is there
 # a database" — an absence, not an error.
 DB_URI = os.getenv("TRADING_CHECKPOINT_DB_URI")
-from app.trading.infrastructure.graph import build_trading_graph
 
 FIXTURE = Path(__file__).resolve().parents[2] / "tests/fixtures/avgo_ohlcv_sample.csv"
 
@@ -908,7 +907,13 @@ def test_valuation_report_survives_msgpack_roundtrip():
     report deserialized as a plain dict with no error, so only a resume broke."""
     from app.trading.domain.financial_facts import AnnualFacts, Fact
     from app.trading.domain.price_point import PricePoint
-    from app.trading.domain.valuation import Multiple, MultipleName, ValuationBand, ValuationReport, build_valuation_report
+    from app.trading.domain.valuation import (
+        Multiple,
+        MultipleName,
+        ValuationBand,
+        ValuationReport,
+        build_valuation_report,
+    )
 
     def fact(v):
         return Fact(tag="T", value=v, accession="A", filed=date(2025, 7, 30))

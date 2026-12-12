@@ -15,13 +15,12 @@ from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
-from app.shared.cost import UsageSummary
 import app.trading.application.nodes as nodes
 import app.trading.infrastructure.fundamentals_port as port
+from app.edgar_research.fundamentals_memo import Spend
+from app.shared.cost import UsageSummary
 from app.trading.domain.budget import CostEvent, RunBudget
 from app.trading.domain.decision_memo import Verdict
-from app.edgar_research.fundamentals_memo import Spend
-
 from tests.trading.test_risk_verdict_sampling import (
     _memo,
     _state,

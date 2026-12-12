@@ -1,5 +1,7 @@
 from app.edgar_research.domain.listed_security import ListedSecurity
+
 from .db import cursor, get_connection
+
 
 class ListedSecurityRepository:
     """Persistence for ListedSecurity."""

@@ -12,7 +12,10 @@ look like ['Part II', 'Item 9A', 'Controls and Procedures'].
 
 from __future__ import annotations
 
-from app.edgar_research.infrastructure.queries.corpus_status import _item_sort_key, _ITEM_LABEL
+from app.edgar_research.infrastructure.queries.corpus_status import (
+    _ITEM_LABEL,
+    _item_sort_key,
+)
 
 
 def test_item_labels_are_recognised():

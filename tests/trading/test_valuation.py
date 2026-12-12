@@ -21,9 +21,9 @@ import pytest
 
 from app.trading.domain.financial_facts import AnnualFacts, Fact
 from app.trading.domain.price_point import PricePoint
+from app.trading.domain.valuation import MultipleName as M
+from app.trading.domain.valuation import ValuationBand as B
 from app.trading.domain.valuation import (
-    MultipleName as M,
-    ValuationBand as B,
     band_for,
     build_valuation_report,
     overall_band,

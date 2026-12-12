@@ -15,11 +15,11 @@ from datetime import date
 
 import pytest
 
-from app.trading.domain.budget import CostEvent, RunBudget, total_spend
-from app.trading.domain.fundamentals_report import FundamentalsReport
 from app.shared.token_usage import (
     TokenUsage,
 )
+from app.trading.domain.budget import CostEvent, RunBudget, total_spend
+from app.trading.domain.fundamentals_report import FundamentalsReport
 
 
 @pytest.mark.anyio

@@ -8,14 +8,13 @@ the caveat computation (`_news_caveats`, `_debate_caveats`, `_risk_caveats`),
 same split as the risk/debate ports vs. their nodes.
 """
 import logging
-
-import httpx
 from collections import Counter
 from datetime import date, datetime, timezone
 
+import httpx
+
 from app.shared.config import require_env
 from app.shared.llm import get_client
-
 from app.trading.application import risk_nodes
 from app.trading.application.guards import check_run_guards, require_as_of
 from app.trading.application.risk_ledger import (
@@ -23,6 +22,7 @@ from app.trading.application.risk_ledger import (
     unexpected_missing_scores,
 )
 from app.trading.application.risk_router import RISK_MAX_TURNS
+from app.trading.application.technical_indicators import compute_indicators
 from app.trading.domain.budget import NodeBudgetExceeded, RunTermination
 from app.trading.domain.decision_memo import Verdict
 from app.trading.domain.errors import VendorError
@@ -35,11 +35,17 @@ from app.trading.domain.news_digest import (
 from app.trading.domain.risk import PERSONAS
 from app.trading.domain.technical_report import TechnicalReport
 from app.trading.domain.trading_state import ANALYST_OUTPUTS, TradingState
+from app.trading.infrastructure.decision_memo_port import (
+    save_aborted_run_memo,
+    save_failed_decision_memo,
+)
 from app.trading.infrastructure.fundamentals_port import get_fundamentals_report
-from app.trading.infrastructure.news_data_port import fetch_company_news, filter_and_dedup
+from app.trading.infrastructure.news_data_port import (
+    fetch_company_news,
+    filter_and_dedup,
+)
 from app.trading.infrastructure.news_digest_port import build_digest
 from app.trading.infrastructure.price_data_port import get_price_history
-from app.trading.application.technical_indicators import compute_indicators
 from app.trading.infrastructure.synthesis_port import (
     MemoVerificationError,
     SynthesisFabricationError,
@@ -48,11 +54,10 @@ from app.trading.infrastructure.synthesis_port import (
     verdict_agreement,
     verify_decision_memo,
 )
-from app.trading.infrastructure.decision_memo_port import (
-    save_aborted_run_memo,
-    save_failed_decision_memo,
+from app.trading.infrastructure.technical_interpreter_port import (
+    interpret_indicators,
+    save_technical_report,
 )
-from app.trading.infrastructure.technical_interpreter_port import interpret_indicators, save_technical_report
 from app.trading.infrastructure.valuation_port import get_valuation_report
 
 # Phase 6 exit-criteria fix (2026-08-26, code review): post-fix measurement

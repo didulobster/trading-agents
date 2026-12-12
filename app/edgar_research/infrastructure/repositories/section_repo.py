@@ -1,6 +1,6 @@
 from app.edgar_research.domain.section import Section
-from .db import cursor, get_connection
 
+from .db import cursor, get_connection
 
 
 class SectionRepository:

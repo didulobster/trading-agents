@@ -8,22 +8,21 @@ from app.shared.config import load_env
 
 load_env()
 
-from contextlib import asynccontextmanager  # noqa: E402
 import logging  # noqa: E402
 import os  # noqa: E402
+from contextlib import asynccontextmanager  # noqa: E402
 
 from fastapi import FastAPI  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 
-from app.trading.infrastructure.checkpointer import build_checkpointer  # noqa: E402
-from app.trading.infrastructure.graph import build_trading_graph  # noqa: E402
-from app.trading.interface.api import router as trading_router  # noqa: E402
 from app.edgar_research.api import router as edgar_research_router  # noqa: E402
 from app.edgar_research.application.embedding_service import EmbeddingService  # noqa: E402
 from app.edgar_research.application.query_decomposer import QueryDecomposer  # noqa: E402
 from app.edgar_research.infrastructure.build_info import build_info, describe  # noqa: E402
-from app.edgar_research.infrastructure.repositories.db import init_pool, close_pool  # noqa: E402
-
+from app.edgar_research.infrastructure.repositories.db import close_pool, init_pool  # noqa: E402
+from app.trading.infrastructure.checkpointer import build_checkpointer  # noqa: E402
+from app.trading.infrastructure.graph import build_trading_graph  # noqa: E402
+from app.trading.interface.api import router as trading_router  # noqa: E402
 
 logging.basicConfig(level=logging.INFO)
 

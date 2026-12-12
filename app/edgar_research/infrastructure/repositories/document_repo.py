@@ -1,5 +1,7 @@
 from app.edgar_research.domain.document import Document
+
 from .db import cursor, get_connection
+
 
 class DocumentRepository:
     async def insert(self, document: Document) -> Document:

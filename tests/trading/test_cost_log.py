@@ -156,7 +156,6 @@ def test_the_path_follows_the_repo_not_the_working_directory(monkeypatch, tmp_pa
     anywhere but the repo root wrote a log the disk reconciliation in
     log_run_summary never read — and that reconciliation is what catches
     spend a crashed node never returned to state."""
-    import os
     from app.shared.cost_log_path import cost_log_dir
 
     monkeypatch.delenv("COST_LOG_DIR", raising=False)

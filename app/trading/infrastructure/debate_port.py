@@ -39,14 +39,8 @@ import os
 from pathlib import Path
 from typing import Any
 
-# create_with_temperature_fallback lives with the clients now, so the query
-# decomposer can use it too; re-exported for risk_port and synthesis_port.
-from app.trading.infrastructure.structured_call import (
-    assert_within_budget,
-    call_with_schema_retry,
-    force_crash,
-    inline_refs,
-)
+from app.shared.cost import UsageSummary, log_cost
+
 # create_with_temperature_fallback is re-exported on purpose: risk_port and
 # the determinism scripts import it from here, and several tests patch it
 # at this name. It reads as unused to a naive import scan; it is not — the
@@ -57,9 +51,7 @@ from app.shared.llm import (  # noqa: F401
     get_client,
 )
 from app.shared.llm.models import model_for, warn_if_unpriced
-
 from app.shared.vault import save_output
-from app.shared.cost import UsageSummary, log_cost
 from app.trading.domain.debate import (
     DebateTurn,
     DebateTurnPayload,
@@ -74,6 +66,15 @@ from app.trading.infrastructure.evidence import (
     quotable_texts,
     quote_is_backed,
     unbacked_figures,
+)
+
+# create_with_temperature_fallback lives with the clients now, so the query
+# decomposer can use it too; re-exported for risk_port and synthesis_port.
+from app.trading.infrastructure.structured_call import (
+    assert_within_budget,
+    call_with_schema_retry,
+    force_crash,
+    inline_refs,
 )
 
 # The project-wide model from .env (LLM_CLAUDE_MODEL), same as every other

@@ -18,9 +18,9 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from app.shared import vault
-import app.trading.interface.runner as runner
 import app.main as main
+import app.trading.interface.runner as runner
+from app.shared import vault
 from app.trading.domain.budget import RunBudget, RunTermination
 from app.trading.domain.decision_memo import DecisionMemo, EvidenceQuality, Verdict
 

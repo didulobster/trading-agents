@@ -12,11 +12,12 @@ import logging
 import sys
 from datetime import date
 
-from app.shared.vault import vault_run
 from app.shared.ticker import ticker_arg
+from app.shared.vault import vault_run
 from app.trading.infrastructure.checkpointer import build_checkpointer
 from app.trading.infrastructure.graph import ALL_ANALYSTS, build_trading_graph
 from app.trading.infrastructure.run_log import capture_terminal_log
+
 # The run lifecycle lives in runner.py so the API cannot drift from it. The
 # private names stay importable from here for the tests that pin them.
 from app.trading.interface.runner import (  # noqa: F401
@@ -26,9 +27,9 @@ from app.trading.interface.runner import (  # noqa: F401
     _describe_stale_budget,
     _humanize,
     default_thread_id,
-    save_vault_artifacts as _save_vault_artifacts,
     start_or_resume,
 )
+from app.trading.interface.runner import save_vault_artifacts as _save_vault_artifacts
 
 
 async def run(

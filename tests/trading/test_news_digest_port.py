@@ -14,7 +14,6 @@ from datetime import date
 
 import pytest
 
-from app.shared.cost import UsageSummary
 from app.trading.domain.errors import VendorError
 from app.trading.infrastructure import news_digest_port
 from app.trading.infrastructure.news_digest_port import (

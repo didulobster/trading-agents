@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from datetime import date, datetime
 
+
 @dataclass(frozen=True)
 class CorpusSummaryRow:
     ticker: str
