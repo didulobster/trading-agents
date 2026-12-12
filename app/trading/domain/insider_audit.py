@@ -1,15 +1,24 @@
 """The insider report as text, with every trade traceable to its Form 4.
 
-Each trade names its filed date and accession, so it can be found on SEC's
-site; shares and prices are printed as filed. Buys and discretionary sales
-carry their footnotes (decision D14); each filing's remarks appear once.
+One line per trade, i.e. per filing and kind (decision D19); it names its filed
+date and accession, so it can be found on SEC's site. A one-row trade prints
+shares and price as filed; a trade of several rows prints total shares, the
+average price and the range of the rows' prices. Buys and discretionary sales
+carry their footnotes (D14), those differing only in their figures shown once
+(D20); each filing's remarks appear once.
 """
 
 from __future__ import annotations
 
+import re
+
 from app.trading.domain.insider import InsiderReport, InsiderTrade, TradeKind, headline, money
 
-ROW_FORMAT = "trade date | insider (role) | kind | shares @ price = value | share of holding | filed, accession"
+ROW_FORMAT = (
+    "trade date(s) | insider (role) | kind | shares @ price = value | share of holding | "
+    "filed, accession"
+)
+FIGURES = re.compile(r"\d[\d,.]*")
 
 
 def render_insider(report: InsiderReport) -> str:
@@ -29,17 +38,35 @@ def render_insider(report: InsiderReport) -> str:
 
 
 def _row(trade: InsiderTrade) -> str:
-    t = trade.transaction
-    price = "no price" if t.price is None else f"${_number(t.price)}"
+    first = trade.first
+    dates = (
+        str(trade.first_date)
+        if trade.first_date == trade.last_date
+        else f"{trade.first_date} to {trade.last_date}"
+    )
     value = "value unknown" if trade.value is None else money(trade.value)
     return (
-        f"  {t.trade_date} | {t.owner} ({t.role}) | {trade.kind} | "
-        f"{_number(t.shares)} @ {price} = {value} | {_share(trade.share_of_holding)} | "
-        f"filed {t.filed}, {t.accession}"
+        f"  {dates} | {first.owner} ({first.role}) | {trade.kind} | "
+        f"{_number(trade.shares)} @ {_price(trade)} = {value} | {_share(trade)} | "
+        f"filed {first.filed}, {first.accession}"
     )
 
 
-def _share(share: float | None) -> str:
+def _price(trade: InsiderTrade) -> str:
+    """As filed for one row; for several, the average and the rows' range."""
+    if len(trade.rows) == 1:
+        price = trade.first.price
+        return "no price" if price is None else f"${_number(price)}"
+    prices = [r.price for r in trade.rows if r.price is not None]
+    average = "no price" if trade.average_price is None else f"avg ${trade.average_price:,.2f}"
+    span = f"${_number(min(prices))} to ${_number(max(prices))}, " if prices else ""
+    return f"{average} ({span}{len(trade.rows)} rows)"
+
+
+def _share(trade: InsiderTrade) -> str:
+    share = trade.share_of_holding
+    if trade.mixed_holdings:
+        return "mixed holdings"
     if share is None:
         return "holding before unknown"
     return "<0.1% of holding" if share < 0.001 else f"{share:.1%} of holding"
@@ -48,12 +75,26 @@ def _share(share: float | None) -> str:
 def _notes(trade: InsiderTrade, remarked: set[str]) -> list[str]:
     """Footnotes for all but plan sales; the filing's remarks the first time
     one of its trades is shown."""
-    t = trade.transaction
-    notes = [] if trade.kind is TradeKind.PLAN_SELL else [f"    Footnote: {f}" for f in t.footnotes]
-    if t.remarks and t.accession not in remarked:
-        remarked.add(t.accession)
-        notes.append(f"    Remarks: {t.remarks}")
+    first = trade.first
+    notes = [] if trade.kind is TradeKind.PLAN_SELL else _footnotes(trade)
+    if first.remarks and first.accession not in remarked:
+        remarked.add(first.accession)
+        notes.append(f"    Remarks: {first.remarks}")
     return notes
+
+
+def _footnotes(trade: InsiderTrade) -> list[str]:
+    """Each wording once: footnotes that differ only in their figures (e.g. one
+    price range per row) are shown by their first, with how many there were."""
+    variants: dict[str, list[str]] = {}
+    for note in dict.fromkeys(f for r in trade.rows for f in r.footnotes):
+        variants.setdefault(FIGURES.sub("#", note), []).append(note)
+    return [
+        f"    Footnote: {notes[0]}"
+        if len(notes) == 1
+        else f"    Footnote (x{len(notes)}, figures differ): {notes[0]}"
+        for notes in variants.values()
+    ]
 
 
 def _number(value: float) -> str:

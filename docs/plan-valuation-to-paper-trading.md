@@ -11,7 +11,7 @@ Steps 3–5 are outlined; each gets its own design session before it starts.
 | Step | What | Status |
 |---|---|---|
 | 1 | Valuation report, own-history benchmark | Done (PRs #201–#207) |
-| 2 | Insider transactions (Form 4) | Agreed (D13–D18); plan written |
+| 2 | Insider transactions (Form 4) | In progress: 2.1–2.5 merged; D19–D21 added after the 2.6 live check |
 | 3 | Trader: a transaction proposal the risk panel reviews | Outline |
 | 4 | Track record: score verdicts at 1/3/6 months, replay past dates | Outline |
 | 5 | Paper-trading execution, human approves each order | Outline |
@@ -242,8 +242,11 @@ the reporting person's direction" and was filed 8 months after the trade.
 | D14 | Each buy and each discretionary sale is shown with its footnote text. No filtering on footnote wording: phrasing varies by filer, and a reader can judge "broker initiated". |
 | D15 | Lookback: Form 4s **filed** in the 12 months up to and including `as_of`. The trade date is shown but never decides inclusion, so a late filing stays invisible until it was public. |
 | D16 | Its own analyst, `insider`, built like valuation: no LLM, no cost, runs after `valuation`, its own evidence-pack section, citable as `evidence_ref "insider"`, gaps into `data_gaps`. |
-| D17 | Facts only: a headline of counts and dollar totals, then one row per insider trade. No BUYING / SELLING label; whether one predicts anything is for step 4. |
+| D17 | Facts only: a headline of counts and dollar totals, then one line per insider trade (a trade is one filing's rows of one kind, D19). No BUYING / SELLING label; whether one predicts anything is for step 4. |
 | D18 | Source: the SEC submissions list (`data.sec.gov/submissions/CIK##########.json`, older pages when the window needs them) for Form 4 accessions, then each filing's XML. Same User-Agent as step 1. About 150 requests for MSFT, paced under SEC's limit. |
+| D19 | *Added 2026-12-12 after the step 2.6 live check.* An insider trade is **one filing's rows of one kind** (discretionary buy, discretionary sell, plan buy, plan sell), not one row. Filers such as AVGO list one sale as up to 26 rows, one per price bracket: 271 rows were 31 filings, and counting rows made AVGO's headline say 214 discretionary sells where there were 25. The line shows the trade dates, total shares, the average price and the rows' price range. |
+| D20 | *Added with D19.* Within a trade, footnotes that differ only in their figures (typically one price-range footnote per row) are shown once, marked with how many there were. Every distinct wording is still shown, so D14's no-filtering rule holds. AVGO's section went from ~45K tokens to ~4.6K with D19 and D20. |
+| D21 | *Added with D19.* A trade whose rows draw on more than one holding (e.g. several trusts) shows "mixed holdings" instead of a share of holding: a figure across holdings would be wrong. Rows are one holding when the first row's holding before, less (or plus) every row's shares, is the last row's holding after, within one share. 4 of 105 trades on the four live-check tickers. |
 
 Settled while writing, to check in the PR:
 
@@ -256,14 +259,16 @@ Settled while writing, to check in the PR:
 
 | Field | Meaning |
 |---|---|
-| Value | shares × price per share, as reported |
-| Share of holding | shares traded ÷ shares held before the trade (held after + sold, or held after − bought) |
+| Value | the rows' shares × price per share, as reported, summed |
+| Average price | value ÷ total shares |
+| Share of holding | total shares traded ÷ shares held before the first row (its held after + sold, or held after − bought); none for mixed holdings (D21) |
 | Role | Director, or the officer title as filed; both when both |
 | Plan | the 10b5-1 checkbox (`aff10b5One`) is ticked |
 
-**Headline**, MSFT as of 2026-12-12: "2 discretionary buys ($3.4M) by 2 insiders; 10 discretionary
-sells ($27.2M) by 5 insiders; 19 plan sells ($72.1M) by 2 insiders; 142 other
-transactions (grants, tax withholding, gifts, exercises)."
+**Headline**, MSFT as of 2026-12-12: "2 discretionary buys ($3.4M) by 2 insiders; 9 discretionary
+sells ($27.2M) by 5 insiders; 4 plan sells ($72.1M) by 2 insiders; 142 other
+transactions (grants, tax withholding, gifts, exercises)." (Counted per filing, D19; per row
+it was 10 and 19 sells.)
 
 ### Increments
 

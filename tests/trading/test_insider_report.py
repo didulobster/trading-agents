@@ -1,7 +1,10 @@
-"""The insider report: classification, derived figures and headline, on rows
-built by hand. Figures in comments are worked out by hand."""
+"""The insider report: classification, grouping, derived figures and headline,
+on rows built by hand. Figures in comments are worked out by hand.
+
+Each row is its own filing unless a test gives rows the same accession."""
 
 from datetime import date
+from itertools import count
 from typing import Any
 
 import pytest
@@ -18,6 +21,8 @@ from app.trading.domain.insider import (
 )
 
 AS_OF = date(2026, 12, 12)
+FILING = "0000000000-26-999999"
+_accessions = count(1)
 
 
 def _row(
@@ -30,7 +35,7 @@ def _row(
     **kw,
 ) -> InsiderTransaction:
     fields: dict[str, Any] = dict(
-        accession="0000000000-26-000001",
+        accession=f"0000000000-26-{next(_accessions):06d}",
         filed=date(2026, 6, 2),
         owner=owner,
         role="Director",
@@ -75,21 +80,70 @@ def test_a_derivative_sale_is_not_an_insider_trade():
     assert is_insider_trade(_row(code="S")) and is_insider_trade(_row(code="P"))
 
 
+def test_rows_of_one_filing_and_kind_are_one_trade():
+    rows = [
+        _row(shares=100, price=10, after=900, accession=FILING, trade_date=date(2026, 6, 1)),
+        _row(shares=300, price=20, after=600, accession=FILING, trade_date=date(2026, 6, 2)),
+    ]
+    (trade,) = _report(rows).trades
+
+    # 100 x 10 + 300 x 20 = 7,000 for 400 shares: average 17.5.
+    assert (trade.shares, trade.value, trade.average_price) == (400, 7000, 17.5)
+    assert (trade.first_date, trade.last_date) == (date(2026, 6, 1), date(2026, 6, 2))
+    assert trade.rows == tuple(rows)
+
+
+def test_a_buy_and_a_sale_in_one_filing_are_two_trades():
+    rows = [_row(code="P", accession=FILING), _row(code="S", accession=FILING)]
+    kinds = [t.kind for t in _report(rows).trades]
+    assert sorted(kinds) == [TradeKind.DISCRETIONARY_BUY, TradeKind.DISCRETIONARY_SELL]
+
+
 def test_share_of_a_sale_is_against_the_holding_before_it():
     # Althoff, 2026-06-01: sold 15,500, held 110,477.434 after, so 125,977.434 before.
-    assert share_of_holding(_row(code="S", shares=15500, after=110477.434)) == pytest.approx(
+    assert share_of_holding([_row(code="S", shares=15500, after=110477.434)]) == pytest.approx(
         0.12304, abs=1e-5
     )
 
 
 def test_share_of_a_buy_is_against_the_holding_before_it():
     # 100 bought, 400 held after: 300 before, a third.
-    assert share_of_holding(_row(code="P", shares=100, after=400)) == pytest.approx(1 / 3)
+    assert share_of_holding([_row(code="P", shares=100, after=400)]) == pytest.approx(1 / 3)
+
+
+def test_share_of_several_rows_is_against_the_holding_before_the_first():
+    # 1,000 before; sold 100 then 200, leaving 900 then 700: 300 of 1,000.
+    rows = [_row(shares=100, after=900), _row(shares=200, after=700)]
+    assert share_of_holding(rows) == pytest.approx(0.3)
 
 
 def test_share_of_holding_is_unknown_without_a_holding_before():
-    assert share_of_holding(_row(code="P", shares=100, after=100)) is None
-    assert share_of_holding(_row(after=None)) is None
+    assert share_of_holding([_row(code="P", shares=100, after=100)]) is None
+    assert share_of_holding([_row(after=None)]) is None
+
+
+def test_rows_from_different_holdings_are_mixed_with_no_share():
+    # Sold 100 leaving 900, then 50 from a trust holding 5,000: not one run of shares.
+    rows = [
+        _row(shares=100, after=900, accession=FILING),
+        _row(shares=50, after=4950, accession=FILING),
+    ]
+    (trade,) = _report(rows).trades
+    assert (trade.mixed_holdings, trade.share_of_holding) == (True, None)
+
+
+def test_a_holding_rounded_by_the_filer_is_still_one_holding():
+    rows = [
+        _row(shares=100.4, after=900, accession=FILING),
+        _row(shares=200, after=700.4, accession=FILING),
+    ]
+    (trade,) = _report(rows).trades
+    assert not trade.mixed_holdings and trade.share_of_holding is not None
+
+
+def test_an_unreported_holding_is_unknown_not_mixed():
+    (trade,) = _report([_row(after=None)]).trades
+    assert (trade.mixed_holdings, trade.share_of_holding) == (False, None)
 
 
 def test_value_is_shares_times_price():
@@ -97,12 +151,13 @@ def test_value_is_shares_times_price():
     assert trade.value == 1125.0
 
 
-def test_a_trade_without_a_price_has_no_value_and_a_gap():
-    report = _report([_row(price=None, accession="0000000000-26-000009")])
+def test_a_trade_with_a_row_without_a_price_has_no_value_and_a_gap():
+    rows = [_row(price=None, accession=FILING), _row(price=10, accession=FILING)]
+    report = _report(rows)
 
-    assert report.trades[0].value is None
+    assert (report.trades[0].value, report.trades[0].average_price) == (None, None)
     assert report.gaps == [
-        "Doe Jane discretionary sell of 2026-06-01 (0000000000-26-000009): no price, value unknown"
+        f"Doe Jane discretionary sell of 2026-06-01 ({FILING}): a row has no price, value unknown"
     ]
 
 
@@ -111,8 +166,19 @@ def test_headline_totals_the_trades_that_have_a_price():
     assert "2 discretionary sells ($1.0K) by 1 insider" in headline(report)
 
 
+def test_headline_counts_trades_not_rows():
+    rows = [_row(accession=FILING) for _ in range(18)]
+    assert headline(_report(rows)).startswith("0 discretionary buys; 1 discretionary sell ($18.0K)")
+
+
 def test_other_rows_are_counted_not_listed():
-    rows = [_row(code="S"), _row(code="F"), _row(code="A"), _row(code="S", derivative=True)]
+    rows = [
+        _row(code="S", accession=FILING),
+        _row(code="S", accession=FILING),
+        _row(code="F"),
+        _row(code="A"),
+        _row(code="S", derivative=True),
+    ]
     report = _report(rows)
 
     assert len(report.trades) == 1
@@ -121,7 +187,12 @@ def test_other_rows_are_counted_not_listed():
 
 def test_trades_are_listed_newest_trade_first():
     old, new = _row(trade_date=date(2026, 1, 5)), _row(trade_date=date(2026, 9, 5))
-    assert [t.transaction for t in _report([old, new]).trades] == [new, old]
+    span = [
+        _row(trade_date=date(2025, 12, 1), accession=FILING),
+        _row(trade_date=date(2026, 5, 1), accession=FILING),
+    ]
+    order = [t.rows for t in _report([old, *span, new]).trades]
+    assert order == [(new,), tuple(span), (old,)]
 
 
 def test_headline_counts_dollars_and_distinct_insiders():
