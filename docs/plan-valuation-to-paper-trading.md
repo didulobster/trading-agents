@@ -5,12 +5,13 @@
 **paper-trading execution with a human approving each order**. Not shared, not advice.
 
 **Status (2026-12-12).** Step 1 done: every check below passed (record in
-`docs/valuation-live-check-2026-12-12.md`). Steps 2–5 are outlined; each gets its own design session before it starts.
+`docs/valuation-live-check-2026-12-12.md`). Step 2 agreed in detail.
+Steps 3–5 are outlined; each gets its own design session before it starts.
 
 | Step | What | Status |
 |---|---|---|
 | 1 | Valuation report, own-history benchmark | Done (PRs #201–#207) |
-| 2 | Insider transactions (Form 4) | Outline |
+| 2 | Insider transactions (Form 4) | Agreed (D13–D18); plan written |
 | 3 | Trader: a transaction proposal the risk panel reviews | Outline |
 | 4 | Track record: score verdicts at 1/3/6 months, replay past dates | Outline |
 | 5 | Paper-trading execution, human approves each order | Outline |
@@ -223,15 +224,91 @@ Whether CHEAP *predicts* anything is not judged here; that is step 4.
 
 ---
 
-## Steps 2–5 (outline)
+## Step 2 — Insider transactions
+
+Terms (`app/trading/CONTEXT.md`): **Insider report**, **Insider trade**,
+**Discretionary trade**, **Plan trade**.
+
+Agreed 2026-12-12 after a look at MSFT's Form 4s for the 12 months to 2026-12-12:
+149 filings, of which 29 open-market sales (19 under a 10b5-1 plan) and 2 purchases;
+the rest grants, tax withholding and gifts. One purchase was "broker initiated without
+the reporting person's direction" and was filed 8 months after the trade.
+
+### Decisions
+
+| # | Decision |
+|---|---|
+| D13 | Only open-market purchases (code P) and sales (code S) are insider trades. Sales and purchases are split into discretionary and plan (the Form 4's 10b5-1 checkbox). Grants, tax withholding, gifts, option exercises and derivative transactions are counted on one line, never treated as a signal. |
+| D14 | Each buy and each discretionary sale is shown with its footnote text. No filtering on footnote wording: phrasing varies by filer, and a reader can judge "broker initiated". |
+| D15 | Lookback: Form 4s **filed** in the 12 months up to and including `as_of`. The trade date is shown but never decides inclusion, so a late filing stays invisible until it was public. |
+| D16 | Its own analyst, `insider`, built like valuation: no LLM, no cost, runs after `valuation`, its own evidence-pack section, citable as `evidence_ref "insider"`, gaps into `data_gaps`. |
+| D17 | Facts only: a headline of counts and dollar totals, then one row per insider trade. No BUYING / SELLING label; whether one predicts anything is for step 4. |
+| D18 | Source: the SEC submissions list (`data.sec.gov/submissions/CIK##########.json`, older pages when the window needs them) for Form 4 accessions, then each filing's XML. Same User-Agent as step 1. About 150 requests for MSFT, paced under SEC's limit. |
+
+Settled while writing, to check in the PR:
+
+- **Form 4/A is ignored** in v1, as 10-K/A is in step 1; the report counts how many
+  were skipped (MSFT: 3 in five years).
+- **A row with no price** (rare for P and S) has no dollar value and adds a data gap;
+  its shares still count.
+
+### Definitions
+
+| Field | Meaning |
+|---|---|
+| Value | shares × price per share, as reported |
+| Share of holding | shares traded ÷ shares held before the trade (held after + sold, or held after − bought) |
+| Role | Director, or the officer title as filed; both when both |
+| Plan | the 10b5-1 checkbox (`aff10b5One`) is ticked |
+
+**Headline**, MSFT as of 2026-12-12: "2 discretionary buys ($3.4M) by 2 insiders; 10 discretionary
+sells ($27.2M) by 5 insiders; 19 plan sells ($72.1M) by 2 insiders; 142 other
+transactions (grants, tax withholding, gifts, exercises)."
+
+### Increments
+
+Every increment is free (no LLM) until 2.8.
+
+1. **Filing list.** Form 4 accessions filed in the window, from the submissions list
+   and its older pages. Unit tests on a saved JSON fixture, including a window that
+   reaches past "recent".
+2. **Form 4 parser.** XML → one `InsiderTransaction` per non-derivative row: person,
+   role, trade date, code, shares, price, shares held after, plan flag, footnotes,
+   accession, filed date. Fixtures saved from real MSFT filings: Smith's broker-initiated
+   buy, a plan sale, a discretionary sale, tax withholding, a director grant.
+3. **Domain.** `InsiderReport` and pure functions: classify, headline, share of holding.
+   Hand-computed tests.
+4. **Look-ahead test.** `as_of` 2025-12-11 excludes Smith's filing (filed 2025-12-12,
+   traded 2025-04-23); `as_of` 2025-12-12 includes it.
+5. **Audit trail.** The pack section text: headline, then each row with its accession
+   and filed date, so any row can be found on SEC's site.
+6. **Live check, 4 tickers** (MSFT, AVGO, ACN, NFLX). Note parse failures, filings with
+   several owners, rows without a price.
+7. **Wire into the pipeline.** Node after `valuation`, `insider` section in
+   `evidence.py`, `evidence_ref "insider"`, gaps → `data_gaps`. Tests.
+8. **One paid run** (~$0.23, asked first). Judges that bull, bear and synthesis cite the
+   insider report correctly.
+
+### How step 2 is judged
+
+| Check | Pass when |
+|---|---|
+| Rows | The user checks one ticker by hand: every row matches its Form 4 on SEC's site |
+| Classification | Every P and S lands in discretionary or plan as its checkbox says; nothing else counts |
+| Point in time | No filing dated after `as_of`; look-ahead test passes |
+| Pipeline | The paid run cites the report correctly, checked by hand against the checkpointed report |
+
+Whether insider trades predict returns is not judged here; that is step 4.
+
+### PRs
+
+- One PR per increment, each merged on the user's yes before the next starts.
+
+---
+
+## Steps 3–5 (outline)
 
 Each opens with its own design session; the open questions below are where it starts.
-
-### Step 2 — Insider transactions
-
-Form 4 filings, also free from EDGAR. Open questions: which transactions count
-(open-market buys and sells only, or grants and option exercises too), the lookback
-window, and whether it is a section of the valuation report or its own analyst report.
 
 ### Step 3 — Trader
 
