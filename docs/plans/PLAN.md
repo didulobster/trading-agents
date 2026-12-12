@@ -9,15 +9,16 @@ Written to `docs/PROCESS.md`'s Planning and Implementing sections on 2026-12-12 
 below, each building on the last. Every success criterion is a checkbox, ticked only
 with the evidence beside it.
 
-**Status (2026-12-12).** Step 1 done: every criterion ticked (record in
-`docs/valuation-live-check-2026-12-12.md`). Step 2: 2.1–2.9 done; open is only whether an
-unquoted report passes the Pipeline check. Steps 3–5 are outlined;
+**Status (2026-12-13).** Step 1 done: every criterion ticked (record in
+`docs/valuation-live-check-2026-12-12.md`). Step 2 done: every criterion ticked, the
+Pipeline check accepted with a caveat carried to step 4 (record in
+`docs/insider-live-check-2026-12-12.md`). Steps 3–5 are outlined;
 each gets its own design session, which writes its detailed criteria, before it starts.
 
 | Step | What | Status |
 |---|---|---|
 | 1 | Valuation report, own-history benchmark | Done (PRs #201–#208) |
-| 2 | Insider transactions (Form 4) | In progress: 2.1–2.7 done (PRs #210–#212, #226–#230), 2.8 run twice, 2.9 done; 1 criterion open |
+| 2 | Insider transactions (Form 4) | Done (PRs #209–#212, #226–#234) |
 | 3 | Trader: a transaction proposal the risk panel reviews | Outline |
 | 4 | Track record: score verdicts at 1/3/6 months, replay past dates | Outline |
 | 5 | Paper-trading execution, human approves each order | Outline |
@@ -392,7 +393,8 @@ cite the insider report correctly.
       loaded from the checkpoint: one statement in two runs (ACN's bull: "recent
       director and CEO purchases"), correct; ACN's insider gap reached the memo as stated
 - [ ] A claim cites `insider` with a quote that matches the report. **Not exercised:** 0
-      of 58 debate claims and 0 of 10 risk factors cited it
+      of 58 debate claims and 0 of 10 risk factors cited it. Waived by the user on
+      2026-12-13 and carried to step 4 (see Pipeline below)
 - [x] Results written up in `docs/insider-live-check-2026-12-12.md`
 
 **2.9 Hand-check fixes** (D22–D25, from the user's check of MSFT on 2026-12-13). Undirected
@@ -427,9 +429,11 @@ trades, share of every holding, the trades' own price range, and trades to check
       `test_a_footnote_saying_the_insider_did_not_decide_makes_the_trade_undirected`,
       `test_other_codes_are_not_insider_trades`).
 - [x] **Point in time.** No filing dated after `as_of`; the look-ahead tests (2.4) pass.
-- [ ] **Pipeline.** The paid run cites the report correctly, checked by hand against
-      the checkpointed report (2.8). Open: in two runs nothing was cited wrongly, but
-      nothing quoted the report either. The user decides whether that passes.
+- [x] **Pipeline.** The paid run cites the report correctly, checked by hand against
+      the checkpointed report (2.8). Accepted by the user on 2026-12-13 **with a
+      caveat**: in two runs nothing said about insiders was wrong and the report's gap
+      reached the memo, but no claim quoted the report, so a quoted insider figure has
+      never been checked. Both runs also came before 2.9. Carried to step 4.
 - [x] **Tax-cover sales decided.** Undirected (D22), agreed 2026-12-13: AVGO's 9
       tax-cover sales ($115.4M) are no longer counted as discretionary.
 
@@ -470,6 +474,9 @@ anything given run-to-run variance and API cost, and the bar step 5 has to clear
 
 - [ ] Design session held; increments and criteria written here
 - [ ] Every decision memo is logged with its date and price
+- [ ] Step 2's caveat: the first claims in step 4's runs that cite `insider` are checked
+      by hand against their checkpointed reports, and how often debaters cite it is
+      counted
 - [ ] A replay of a past date sees nothing filed or priced after it (look-ahead test)
 - [ ] Verdicts scored at 1, 3 and 6 months against the benchmark, with the bar for
       step 5 agreed before the scores are read
