@@ -98,7 +98,9 @@ async def graceful_abort_node(state: TradingState) -> dict:
         # run-level budget may well be intact, so it is not re-derived here.
         terminated_by = RunTermination.NODE_BUDGET_EXCEEDED
     else:
-        terminated_by = check_run_guards(events, state["budget"], datetime.now(timezone.utc))
+        budget = state.get("budget")
+        now = datetime.now(timezone.utc)
+        terminated_by = check_run_guards(events, budget, now) if budget is not None else None
     if terminated_by is None:
         # Only reachable if a guard edge routed here without the guard
         # actually tripping — a wiring bug, named here rather than silently
@@ -261,7 +263,8 @@ async def sentiment_node(state: TradingState) -> dict:
     nothing was actually about the company — and neither is
     neutrality-with-evidence. `excluded_by_relevance` is what tells them
     apart downstream."""
-    digest: NewsDigest = state["news_digest"]
+    digest = state.get("news_digest")
+    assert digest is not None  # set by news_node, the step before this one
 
     # A checkpoint written before a NewsItem field was added deserializes with
     # the outer NewsDigest intact but its items left as plain dicts — pydantic
@@ -711,7 +714,7 @@ async def synthesizer_node(state: TradingState) -> dict:
     # independent risk panel with its own factor ids, so verifying the
     # chosen memo against a DIFFERENT trial's ledger would misreport real
     # citations as unresolved — the context has to travel with its memo.
-    contexts: list[tuple[dict, list]] = []
+    contexts: list[tuple[TradingState, list]] = []
     dropped: list[str] = []
     # Samples that failed with any other error — see the except below.
     errored: list[str] = []
@@ -757,7 +760,7 @@ async def synthesizer_node(state: TradingState) -> dict:
                 sample_turns, sample_cost_events = await _sample_additional_risk_panel(state)
                 all_cost_events.extend(sample_cost_events)
                 sample_ledger = build_risk_ledger(sample_turns)
-                sample_state = {**state, "risk_turns": sample_turns}
+                sample_state: TradingState = {**state, "risk_turns": sample_turns}
                 sample_client = client
             memo = await run_synthesis(
                 sample_state,
