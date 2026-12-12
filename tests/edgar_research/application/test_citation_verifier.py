@@ -1,4 +1,4 @@
-from app.edgar_research.application.citation_verifier import verify_answer
+from app.edgar_research.application.citation_verifier import _split_retried_rejected, verify_answer
 from app.edgar_research.application.memo_verifier import verify_memo
 
 
@@ -395,3 +395,8 @@ def test_a_figure_not_in_the_instructions_is_still_flagged():
     answer = "EMEA margin fell 150 bp, and revenue was $4,317 million."
     report = verify_answer(answer, {0: "EMEA margin fell 150 basis points."}, instructions=_RUBRIC)
     assert [f.value for f in report.unverified] == ["4,317"]
+
+
+def test_a_rejected_calc_without_a_numeric_value_is_skipped():
+    rejected = [{"expr": "a"}, {"value": None}, {"value": "n/a"}, {"value": 5.0}]
+    assert _split_retried_rejected(rejected, []) == [{"value": 5.0}]

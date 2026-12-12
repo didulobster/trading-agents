@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from collections.abc import Sequence
 
 from app.edgar_research.application.date_hints import narrow_by_date_hints
 from app.edgar_research.application.query_decomposer import (
@@ -19,7 +20,7 @@ from .repeats import collapse_repeats
 logger = logging.getLogger(__name__)
 
 
-def _fuse_across_queries(per_query: list[list[RetrievedChunk]], k: int) -> list[RetrievedChunk]:
+def _fuse_across_queries(per_query: Sequence[list[RetrievedChunk]], k: int) -> list[RetrievedChunk]:
     """Fuse several sub-queries' result lists into one ranking.
 
     Scores are SUMMED across sub-queries, not maxed. Each list is already

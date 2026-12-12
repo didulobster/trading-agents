@@ -231,14 +231,16 @@ async def ask(req: AskRequest, request: Request, response: Response) -> AskRespo
     chunks, decomposition = await retrieval.retrieve_full(req.question, k=req.k, filters=filters)
     result = await answer_question(question=req.question, chunks=chunks, model=claude_model)
     # BOTH calls: the decomposer's rewrite is billed just like the answer.
+    assert retrieval.decomposer is not None  # _retrieval always builds one
     _report_usage(
         response, (claude_model, result.usage), (retrieval.decomposer.model, decomposition.usage)
     )
 
-    report = verify_answer(
-        result.answer,
-        {c.chunk.id: c.chunk.content for c in chunks},
-    )
+    chunk_texts = {}
+    for c in chunks:
+        assert c.chunk.id is not None
+        chunk_texts[c.chunk.id] = c.chunk.content
+    report = verify_answer(result.answer, chunk_texts)
     logging.info(report.summary())
 
     return AskResponse(

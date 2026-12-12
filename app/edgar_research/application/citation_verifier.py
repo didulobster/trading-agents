@@ -253,8 +253,8 @@ def _split_retried_rejected(
     out = []
     for r in rejected or []:
         try:
-            rv = float(r.get("value"))
-        except (TypeError, ValueError):
+            rv = float(r["value"])
+        except (KeyError, TypeError, ValueError):
             continue
         tol = _rejected_match_tolerance(rv)
         if any(abs(rv - cv) <= tol for cv in computed):
