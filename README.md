@@ -263,7 +263,7 @@ that held was that the value must have literally appeared in a tool output durin
 
 ```bash
 npm install            # once: installs the pre-commit hook (.githooks/)
-npm run check          # ruff + pytest, no database (see docs/PROCESS.md)
+npm run check          # ruff + pytest at 80% coverage, no database (docs/PROCESS.md)
 uv run pytest -q -rs   # everything, including tests marked db
 ```
 
