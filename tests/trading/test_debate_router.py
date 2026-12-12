@@ -14,6 +14,8 @@ claim and worth writing down as such.
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 
 from app.trading.application.debate_router import (
@@ -46,7 +48,7 @@ def _stub_turn(index: int, productive: bool = True) -> DebateTurn:
 
 
 def _state(n: int, productive: bool = True, **extra) -> dict:
-    state = {"debate_turns": [_stub_turn(i, productive) for i in range(n)]}
+    state: dict[str, Any] = {"debate_turns": [_stub_turn(i, productive) for i in range(n)]}
     # evidence present unless a test says otherwise, so the no-evidence
     # short-circuit doesn't quietly answer questions about the cap
     state.setdefault("fundamentals_report", object())

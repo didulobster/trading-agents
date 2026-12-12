@@ -6,6 +6,8 @@ This is what closes Phase 6 exit criterion 1 — no live run required.
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 
 from app.trading.application.risk_router import (
@@ -41,7 +43,7 @@ def _risk_turn(index: int) -> RiskTurn:
 
 
 def _state(n: int, with_debate: bool = True, **extra) -> dict:
-    state = {"risk_turns": [_risk_turn(i) for i in range(n)]}
+    state: dict[str, Any] = {"risk_turns": [_risk_turn(i) for i in range(n)]}
     if with_debate:
         state["debate_turns"] = [_debate_turn(0)]
     state.update(extra)
