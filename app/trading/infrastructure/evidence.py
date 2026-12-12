@@ -13,6 +13,7 @@ import re
 from app.trading.application.technical_indicators import derive_relations
 from app.trading.domain.news_digest import AGGREGATED_RELEVANCE
 from app.trading.domain.trading_state import ANALYST_OUTPUTS
+from app.trading.domain.valuation_audit import render_valuation
 
 
 # ---------------------------------------------------------------------------
@@ -146,6 +147,7 @@ def report_texts(state) -> dict[str, str]:
     """
     fundamentals = state.get("fundamentals_report")
     technical = state.get("technical_report")
+    valuation = state.get("valuation_report")
     digest = state.get("news_digest")
     sentiment = state.get("sentiment_summary")
     return {
@@ -159,6 +161,7 @@ def report_texts(state) -> dict[str, str]:
             if technical is not None
             else _not_run("technical")
         ),
+        "valuation": render_valuation(valuation) if valuation is not None else _not_run("valuation"),
         "news": _render_news(digest) if digest is not None else _not_run("news"),
         "sentiment": (
             _render_sentiment(sentiment)

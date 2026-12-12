@@ -28,7 +28,7 @@ PERSONAS: tuple[Persona, ...] = ("neutral", "aggressive", "conservative")
 
 Horizon = Literal["days", "weeks", "quarters", "years"]
 
-EvidenceRef = Literal["fundamentals", "technical", "news", "sentiment", "debate", "none"]
+EvidenceRef = Literal["fundamentals", "technical", "valuation", "news", "sentiment", "debate", "none"]
 
 # Same fix as domain/debate.py's _BLANK_SENTINELS, same reason: the model
 # cannot reliably emit an empty string inside a tool call — asked for one it

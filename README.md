@@ -30,6 +30,7 @@ project: most of the code is not "call the model", it is **checking what the mod
         │  ANALYSTS (run in order)  │
         │  fundamentals ─ EDGAR RAG │
         │  technical    ─ prices    │
+        │  valuation    ─ SEC XBRL  │
         │  news → sentiment         │
         └─────────────┬─────────────┘
         ┌─────────────▼─────────────┐

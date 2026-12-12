@@ -8,9 +8,12 @@ the caveat computation (`_news_caveats`, `_debate_caveats`, `_risk_caveats`),
 same split as the risk/debate ports vs. their nodes.
 """
 import logging
+
+import httpx
 from collections import Counter
 from datetime import date, datetime, timezone
 
+from app.shared.config import require_env
 from app.shared.llm import get_client
 
 from app.trading.application import risk_nodes
@@ -50,6 +53,7 @@ from app.trading.infrastructure.decision_memo_port import (
     save_failed_decision_memo,
 )
 from app.trading.infrastructure.technical_interpreter_port import interpret_indicators, save_technical_report
+from app.trading.infrastructure.valuation_port import get_valuation_report
 
 # Phase 6 exit-criteria fix (2026-08-26, code review): post-fix measurement
 # on two tickers (AVGO, ASML) showed the risk panel's verdict genuinely
@@ -175,6 +179,23 @@ async def technical_node(state: TradingState) -> dict:
     vault_path = save_technical_report(report, cost_usd=cost_usd)
     print(f"[technical] saved report to {vault_path}")
     return {"technical_report": report, "cost_events": [cost_event]}
+
+
+async def valuation_node(state: TradingState) -> dict:
+    """The valuation report: no LLM, so no cost events. A vendor failure
+    degrades to `analyst_failures` like the technical leg, for the same
+    reason: an SEC or Yahoo outage says nothing about the other reports."""
+    ticker = state["ticker"]
+    as_of = require_as_of(state, "valuation")
+    print(f"[valuation] running for {ticker} as of {as_of}")
+    try:
+        report = await get_valuation_report(ticker, as_of, require_env("EDGAR_USER_AGENT"))
+    except (VendorError, httpx.HTTPError) as exc:
+        print(f"[valuation] FAILED, continuing without it: {exc}")
+        logger.warning("valuation analyst failed for %s: %s", ticker, exc)
+        return {"analyst_failures": [f"valuation: {exc}"]}
+    print(f"[valuation] band {report.band or 'none'}, {len(report.gaps)} gap(s)")
+    return {"valuation_report": report}
 
 
 async def news_node(state: TradingState) -> dict:
@@ -332,6 +353,12 @@ def _fundamentals_caveats(state: TradingState) -> list[str]:
         f"nothing filed after it — but the model's own prior knowledge is "
         f"not bounded, and may include how the period turned out"
     ]
+
+
+def _valuation_caveats(state: TradingState) -> list[str]:
+    """Every multiple the valuation report could not compute, and why."""
+    report = state.get("valuation_report")
+    return [f"valuation: {gap}" for gap in report.gaps] if report is not None else []
 
 
 def _news_caveats(state: TradingState) -> tuple[list[str], list[str]]:
@@ -650,6 +677,7 @@ async def synthesizer_node(state: TradingState) -> dict:
     base_gaps = (
         _missing_analyst_gaps(missing, state.get("analyst_failures") or [])
         + fundamentals_gaps
+        + _valuation_caveats(state)
         + news_gaps
         + debate_gaps
         + risk_gaps
