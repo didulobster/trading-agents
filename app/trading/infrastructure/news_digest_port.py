@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, get_args
 
 from app.shared.cost import UsageSummary, log_cost
 from app.shared.llm import LLMClient, get_client
@@ -15,6 +15,8 @@ from app.trading.domain.news_digest import (
     AGGREGATED_RELEVANCE,
     NewsDigest,
     NewsItem,
+    Relevance,
+    Sentiment,
     SentimentSummary,
 )
 from app.trading.domain.sanitize import EXTERNAL_TEXT_FRAMING, sanitize_external_text
@@ -39,8 +41,9 @@ NEWS_BUDGET_USD = 0.20
 # low enough not to arrive as one burst against the account's rate limit.
 MAX_CONCURRENT_BATCHES = 5
 
-VALID_SENTIMENTS = {"positive", "negative", "neutral"}
-VALID_RELEVANCE = {"primary", "mentioned", "unrelated"}
+# Model output -> the domain's label, keyed by the domain's own Literal values.
+SENTIMENTS: dict[str, Sentiment] = {s: s for s in get_args(Sentiment)}
+RELEVANCES: dict[str, Relevance] = {r: r for r in get_args(Relevance)}
 
 # Design rule: the model receives numbered articles and returns only
 # {index, summary, sentiment}. Python joins the result back onto the trusted
@@ -239,9 +242,10 @@ def _join(
             issues.append(f"missing index {i}: {art.get('headline', '')[:60]!r}")
             continue
 
-        sentiment = str(obj.get("sentiment", "")).strip().lower()
-        if sentiment not in VALID_SENTIMENTS:
-            issues.append(f"index {i}: invalid sentiment {sentiment!r} -> neutral")
+        raw_sentiment = str(obj.get("sentiment", "")).strip().lower()
+        sentiment = SENTIMENTS.get(raw_sentiment)
+        if sentiment is None:
+            issues.append(f"index {i}: invalid sentiment {raw_sentiment!r} -> neutral")
             sentiment = "neutral"
 
         # Degrades to "mentioned", the middle value, rather than either
@@ -249,9 +253,10 @@ def _join(
         # over a formatting slip, and "primary" would admit possible noise.
         # "mentioned" keeps the item in the digest for audit while holding it
         # out of a primary-only aggregate, and the issue makes it visible.
-        relevance = str(obj.get("relevance", "")).strip().lower()
-        if relevance not in VALID_RELEVANCE:
-            issues.append(f"index {i}: invalid relevance {relevance!r} -> mentioned")
+        raw_relevance = str(obj.get("relevance", "")).strip().lower()
+        relevance = RELEVANCES.get(raw_relevance)
+        if relevance is None:
+            issues.append(f"index {i}: invalid relevance {raw_relevance!r} -> mentioned")
             relevance = "mentioned"
 
         items.append(

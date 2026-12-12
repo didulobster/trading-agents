@@ -228,7 +228,7 @@ FULL_PRECISION_INDICATORS = TechnicalIndicators(
 )
 
 
-def _mock_model_response(monkeypatch, text: str) -> None:
+def _mock_model_response(monkeypatch, text: str, cache_tokens: int | None = 0) -> None:
     """Stand in for the LLM client with a canned response, and neutralize
     log_cost so tests don't append to the real docs/cost-log.jsonl.
 
@@ -245,8 +245,8 @@ def _mock_model_response(monkeypatch, text: str) -> None:
                 content=[SimpleNamespace(type="text", text=text)],
                 usage=SimpleNamespace(
                     input_tokens=100,
-                    cache_creation_input_tokens=0,
-                    cache_read_input_tokens=0,
+                    cache_creation_input_tokens=cache_tokens,
+                    cache_read_input_tokens=cache_tokens,
                     output_tokens=80,
                 ),
             )
@@ -265,6 +265,18 @@ def test_cost_is_logged_at_the_technical_model(monkeypatch):
     asyncio.run(interpret_indicators("AVGO", FULL_PRECISION_INDICATORS))
 
     assert models == [port.TECHNICAL_MODEL]
+
+
+def test_cache_counts_reported_as_none_are_logged_as_zero(monkeypatch):
+    """The SDK types both cache counts as optional. None reaching
+    compute_cost would raise on None * price after the call was paid for."""
+    _mock_model_response(monkeypatch, "RSI at around 62.", cache_tokens=None)
+    usages = []
+    monkeypatch.setattr(port, "log_cost", lambda *a, **k: usages.append(a[2]))
+
+    asyncio.run(interpret_indicators("AVGO", FULL_PRECISION_INDICATORS))
+
+    assert (usages[0].cache_write_tokens, usages[0].cache_read_tokens) == (0, 0)
 
 
 def test_normal_interpretation_produces_no_flags(monkeypatch):

@@ -234,4 +234,6 @@ def inline_refs(schema: dict) -> dict:
             return [walk(v) for v in node]
         return node
 
-    return walk(schema)
+    result = walk(schema)
+    assert isinstance(result, dict)  # a dict walks to a dict
+    return result

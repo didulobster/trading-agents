@@ -65,6 +65,7 @@ async def run(
         }[outcome.status]
     )
     result = outcome.result
+    assert result is not None  # None only when refused, handled above
 
     fundamentals = result.get("fundamentals_report")
     if fundamentals is not None:

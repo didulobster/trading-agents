@@ -1,4 +1,5 @@
 import functools
+from collections.abc import Hashable
 from datetime import datetime, timezone
 
 from langgraph.graph import END, START, StateGraph
@@ -184,7 +185,7 @@ def build_trading_graph(checkpointer, interrupt_after=None, analysts=None):
     # map including the never-taken same-side branch — if it ever fires,
     # the result is a visible loop the alternation assert in debate_nodes
     # then names precisely, not a KeyError deep in LangGraph routing.
-    debate_route_map = {
+    debate_route_map: dict[Hashable, str] = {
         "bull": "bull_turn",
         "bear": "bear_turn",
         "done": debate_tail[0][0],
@@ -199,7 +200,7 @@ def build_trading_graph(checkpointer, interrupt_after=None, analysts=None):
     # Same shape one cycle up: debate_close is the risk panel's conditional
     # entry point, and every risk node carries the full three-way route map
     # plus "done".
-    risk_route_map = {
+    risk_route_map: dict[Hashable, str] = {
         "neutral": "neutral_turn",
         "aggressive": "aggressive_turn",
         "conservative": "conservative_turn",

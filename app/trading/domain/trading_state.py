@@ -1,6 +1,6 @@
 import operator
 from datetime import date
-from typing import Annotated, TypedDict
+from typing import Annotated, Required, TypedDict
 
 from app.trading.domain.budget import CostEvent, RunBudget, RunTermination
 from app.trading.domain.debate import DebateTurn
@@ -23,11 +23,11 @@ ANALYST_OUTPUTS = {
 
 
 class TradingState(TypedDict, total=False):
-    ticker: str
+    ticker: Required[str]
     # Analysis date — the upper bound for ALL point-in-time data. Set once at
     # graph entry (CLI --as-of), never computed inside a node: a node calling
     # date.today() internally makes probe-date runs impossible to verify.
-    as_of_date: date
+    as_of_date: Required[date]
 
     # Identifies this run's cost-log lines. Set once at the CLI boundary
     # (same rule as as_of_date) so every cost_event and the run_summary line

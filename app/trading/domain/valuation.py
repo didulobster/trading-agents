@@ -197,33 +197,28 @@ def _multiples_at(
 
 
 def _fcf_yield(y: AnnualFacts, market_cap: float) -> tuple[float | None, str | None]:
-    missing = _missing(
-        ("operating cash flow", y.operating_cash_flow),
-        ("capital expenditure", y.capital_expenditure),
-    )
-    if missing:
-        return None, missing
-    return (y.operating_cash_flow.value - y.capital_expenditure.value) / market_cap, None
+    ocf, capex = y.operating_cash_flow, y.capital_expenditure
+    if ocf is None or capex is None:
+        return None, _missing(("operating cash flow", ocf), ("capital expenditure", capex))
+    return (ocf.value - capex.value) / market_cap, None
 
 
 def _ev_ebit(y: AnnualFacts, market_cap: float) -> tuple[float | None, str | None]:
-    missing = _missing(
-        ("total debt", y.total_debt), ("cash", y.cash), ("operating income", y.operating_income)
-    )
-    if missing:
-        return None, missing
-    if y.operating_income.value <= 0:
+    debt, cash, ebit = y.total_debt, y.cash, y.operating_income
+    if debt is None or cash is None or ebit is None:
+        return None, _missing(("total debt", debt), ("cash", cash), ("operating income", ebit))
+    if ebit.value <= 0:
         return None, "operating income is zero or negative"
-    return (market_cap + y.total_debt.value - y.cash.value) / y.operating_income.value, None
+    return (market_cap + debt.value - cash.value) / ebit.value, None
 
 
 def _pe(y: AnnualFacts, market_cap: float) -> tuple[float | None, str | None]:
-    missing = _missing(("net income", y.net_income))
-    if missing:
-        return None, missing
-    if y.net_income.value <= 0:
+    net_income = y.net_income
+    if net_income is None:
+        return None, _missing(("net income", net_income))
+    if net_income.value <= 0:
         return None, "net income is zero or negative"
-    return market_cap / y.net_income.value, None
+    return market_cap / net_income.value, None
 
 
 def _missing(*figures: tuple[str, Fact | None]) -> str | None:

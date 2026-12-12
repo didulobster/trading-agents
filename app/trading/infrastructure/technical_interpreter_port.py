@@ -75,8 +75,8 @@ async def interpret_indicators(
     usage = UsageSummary()
     u = response.usage
     usage.input_tokens = u.input_tokens
-    usage.cache_write_tokens = u.cache_creation_input_tokens
-    usage.cache_read_tokens = u.cache_read_input_tokens
+    usage.cache_write_tokens = u.cache_creation_input_tokens or 0
+    usage.cache_read_tokens = u.cache_read_input_tokens or 0
     usage.output_tokens = u.output_tokens
     event_id = new_event_id("technical")
     cost = log_cost(

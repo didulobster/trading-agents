@@ -251,7 +251,7 @@ def save_vault_artifacts(result: dict, run_log: str) -> list:
     sentiment = result.get("sentiment_summary")
     has_sentiment = digest is not None and sentiment is not None
 
-    if has_sentiment:
+    if digest is not None and sentiment is not None:
         saved.append(
             save_sentiment_report(
                 digest,
