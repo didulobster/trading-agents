@@ -22,3 +22,11 @@ def test_the_hook_runs_a_script_package_json_defines():
 
 def test_the_hook_is_executable():
     assert os.access(HOOK, os.X_OK)
+
+
+def test_the_hook_runs_the_format_lint_and_unit_test_checks():
+    """PROCESS.md: format, lint, type and unit tests. Type joins when pyright
+    is clean (docs/STATUS.md)."""
+    for command in ("ruff format --check .", "ruff check .", 'pytest -q -m "not db"'):
+        assert command in SCRIPTS["check:commit"]
+        assert command in SCRIPTS["check"]

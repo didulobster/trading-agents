@@ -263,7 +263,7 @@ that held was that the value must have literally appeared in a tool output durin
 
 ```bash
 npm install            # once: installs the pre-commit hook (.githooks/)
-npm run check          # ruff + pytest at 80% coverage, no database (docs/PROCESS.md)
+npm run check          # ruff format + lint, pytest at 80% coverage, no database (docs/PROCESS.md)
 uv run pytest -q -rs   # everything, including tests marked db
 ```
 
@@ -281,7 +281,7 @@ reads the checkpoint back. Skipped, they read as passing, so **CI runs them agai
 pgvector service** (`.github/workflows/tests.yml`).
 
 Tests marked `db` are the only ones allowed to reach Postgres; `npm run check` deselects them.
-CI also runs `uv run ruff check .` (rules in `pyproject.toml`). Pyright is configured
+CI also runs `uv run ruff format --check .` and `uv run ruff check .` (settings in `pyproject.toml`). Pyright is configured
 there too (`uv run pyright`) but is not yet enforced: the tree still has type errors.
 
 The pure-function design is what makes this affordable: routers, guards and domain rules
