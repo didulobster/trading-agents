@@ -112,22 +112,30 @@ def _dates_used(report):
     )
 
 
+def _present[T](value: T | None) -> T:
+    assert value is not None
+    return value
+
+
 def test_one_day_before_a_10k_is_filed_the_report_uses_the_previous_year(monkeypatch):
     report = _run(monkeypatch, DAY_BEFORE)
 
     assert [y.accession for y in report.years] == ["A24", "A23"]
+    assert report.years[0].net_income is not None
     assert report.years[0].net_income.value == 88
 
 
 def test_one_day_before_the_current_share_count_is_the_10q_not_the_coming_10k(monkeypatch):
     report = _run(monkeypatch, DAY_BEFORE)
 
+    assert report.shares is not None
     assert (report.shares.accession, report.shares.value) == ("Q25", 7_420)
 
 
 def test_one_day_before_the_price_is_that_day_close_not_the_filing_day(monkeypatch):
     report = _run(monkeypatch, DAY_BEFORE)
 
+    assert report.price is not None
     assert (report.price.traded, report.price.close) == (DAY_BEFORE, 510.0)
 
 
@@ -141,7 +149,8 @@ def test_past_years_are_priced_at_the_same_lag_after_their_filing(monkeypatch):
     """DAY_BEFORE is 364 days after A24 was filed; A23 + 364 days = 2024-07-25."""
     report = _run(monkeypatch, DAY_BEFORE)
 
-    assert {end: (p.traded, p.close) for end, p in report.year_prices.items()} == {
+    prices = {end: _present(p) for end, p in report.year_prices.items()}
+    assert {end: (p.traded, p.close) for end, p in prices.items()} == {
         date(2023, 6, 30): (date(2024, 7, 25), 400.0),
     }
 
@@ -150,8 +159,10 @@ def test_on_the_filing_day_itself_the_new_10k_is_used(monkeypatch):
     report = _run(monkeypatch, A25_FILED)
 
     assert [y.accession for y in report.years] == ["A25", "A24", "A23"]
+    assert report.shares is not None and report.price is not None
     assert (report.shares.accession, report.price.close) == ("A25", 520.0)
-    assert {end: p.close for end, p in report.year_prices.items()} == {
+    prices = {end: _present(p) for end, p in report.year_prices.items()}
+    assert {end: p.close for end, p in prices.items()} == {
         date(2024, 6, 30): 420.0,
         date(2023, 6, 30): 330.0,
     }

@@ -116,7 +116,9 @@ def test_no_10k_renders_the_gap_instead_of_figures():
 def _evaluate(rows: list[list[str]], cell: str) -> float:
     """Evaluate a cell the way a spreadsheet would, for the plain arithmetic
     formulas the sheet uses (cell references and + - * /)."""
-    col, line = re.fullmatch(r"([A-Z]+)(\d+)", cell).groups()
+    match = re.fullmatch(r"([A-Z]+)(\d+)", cell)
+    assert match, cell
+    col, line = match.groups()
     index = sum((ord(c) - 64) * 26**i for i, c in enumerate(reversed(col))) - 1
     raw = rows[int(line) - 1][index]
     if not raw.startswith("="):

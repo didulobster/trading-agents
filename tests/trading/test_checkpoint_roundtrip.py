@@ -44,6 +44,7 @@ from typing import get_args, get_origin, get_type_hints
 
 import pandas as pd
 import pytest
+from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from pydantic import BaseModel
 
@@ -162,6 +163,7 @@ def test_full_trading_state_survives_msgpack_roundtrip():
     serde = build_serde()
     state: TradingState = {
         "ticker": "ACN",
+        "as_of_date": date(2026, 8, 19),
         "fundamentals_report": FundamentalsReport(
             ticker="ACN",
             summary="# Memo",
@@ -621,7 +623,7 @@ def test_technical_report_survives_interrupt_and_a_fresh_checkpointer(monkeypatc
     """
     _stub_expensive_nodes(monkeypatch, tmp_path)
     thread_id = f"test-checkpoint-roundtrip-{uuid.uuid4()}"
-    config = {"configurable": {"thread_id": thread_id}}
+    config: RunnableConfig = {"configurable": {"thread_id": thread_id}}
 
     async def phase_1():
         async with build_checkpointer() as checkpointer:
@@ -677,7 +679,7 @@ def test_news_digest_survives_interrupt_and_a_fresh_checkpointer(monkeypatch, tm
     the degraded-to-dict form an unregistered type comes back as."""
     _stub_expensive_nodes(monkeypatch, tmp_path)
     thread_id = f"test-news-checkpoint-roundtrip-{uuid.uuid4()}"
-    config = {"configurable": {"thread_id": thread_id}}
+    config: RunnableConfig = {"configurable": {"thread_id": thread_id}}
 
     async def phase_1():
         async with build_checkpointer() as checkpointer:
@@ -736,7 +738,7 @@ def test_debate_transcript_survives_interrupt_and_a_fresh_checkpointer(monkeypat
     """
     _stub_expensive_nodes(monkeypatch, tmp_path)
     thread_id = f"test-debate-checkpoint-roundtrip-{uuid.uuid4()}"
-    config = {"configurable": {"thread_id": thread_id}}
+    config: RunnableConfig = {"configurable": {"thread_id": thread_id}}
 
     async def phase_1():
         async with build_checkpointer() as checkpointer:
@@ -807,7 +809,7 @@ def test_risk_transcript_survives_interrupt_and_a_fresh_checkpointer(monkeypatch
     """
     _stub_expensive_nodes(monkeypatch, tmp_path)
     thread_id = f"test-risk-checkpoint-roundtrip-{uuid.uuid4()}"
-    config = {"configurable": {"thread_id": thread_id}}
+    config: RunnableConfig = {"configurable": {"thread_id": thread_id}}
 
     async def phase_1():
         async with build_checkpointer() as checkpointer:

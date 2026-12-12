@@ -86,6 +86,7 @@ async def test_a_new_run_starts_with_everything_the_nodes_require(summaries):
 
     assert outcome.status == "started"
     [(inputs, config)] = graph.invocations
+    assert inputs is not None  # a start, not a resume
     assert inputs["ticker"] == "ACN"
     assert inputs["as_of_date"] == AS_OF
     assert inputs["run_id"] == "trading-ACN"
@@ -120,6 +121,7 @@ async def test_a_resume_past_its_deadline_is_refused_before_spending(summaries):
     outcome = await runner.start_or_resume(graph, "ACN", "trading-ACN", AS_OF)
 
     assert outcome.status == "refused"
+    assert outcome.refusal is not None
     assert "REFUSING TO RESUME" in outcome.refusal
     assert graph.invocations == []
 
@@ -194,6 +196,7 @@ def test_the_api_seeds_a_new_run_like_the_cli(client, monkeypatch):
     assert body["thread_id"] == "trading-ACN"
     assert body["decision_memo"]["verdict"] == "hold"
     [(inputs, config)] = graph.invocations
+    assert inputs is not None  # a start, not a resume
     assert inputs["ticker"] == "ACN"
     assert inputs["as_of_date"] == date.today()
     assert inputs["run_id"] == "trading-ACN"
@@ -218,6 +221,7 @@ def test_the_api_passes_as_of_date_and_budget_through(client, monkeypatch):
 
     assert resp.status_code == 200, resp.text
     [(inputs, _)] = graph.invocations
+    assert inputs is not None  # a start, not a resume
     assert inputs["as_of_date"] == AS_OF
     assert inputs["budget"].max_usd == 0.4
     assert inputs["run_id"] == "trading-ACN-api"

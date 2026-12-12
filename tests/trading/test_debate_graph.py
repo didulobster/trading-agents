@@ -14,7 +14,9 @@ import uuid
 from datetime import date
 
 import pytest
+from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.types import StateSnapshot
 
 import app.trading.application.debate_nodes as debate_nodes
 import app.trading.application.nodes as nodes
@@ -118,12 +120,12 @@ def _stub_fundamentals(monkeypatch):
 
 
 async def _run(graph, ticker="ACN"):
-    config = {"configurable": {"thread_id": f"debate-graph-{uuid.uuid4()}"}}
+    config: RunnableConfig = {"configurable": {"thread_id": f"debate-graph-{uuid.uuid4()}"}}
     result = await graph.ainvoke({"ticker": ticker, "as_of_date": AS_OF}, config=config)
     return result, config
 
 
-async def _history(graph, config) -> list:
+async def _history(graph, config) -> list[StateSnapshot]:
     return [state async for state in graph.aget_state_history(config)]
 
 
@@ -338,7 +340,7 @@ async def test_the_run_checkpoints_after_every_turn(monkeypatch):
 
     # History is newest-first, so the first snapshot seen at each transcript
     # length is the one that closed that super-step.
-    by_length: dict[int, object] = {}
+    by_length: dict[int, StateSnapshot] = {}
     for state in await _history(graph, config):
         by_length.setdefault(len(state.values.get("debate_turns") or []), state)
 
@@ -362,7 +364,7 @@ async def test_an_interrupt_mid_cycle_resumes_at_the_turn_in_flight(monkeypatch)
     _stub_synthesis(monkeypatch)
     saver = InMemorySaver()
     graph = build_trading_graph(saver, interrupt_after=["bull_turn"], analysts=["fundamentals"])
-    config = {"configurable": {"thread_id": f"debate-interrupt-{uuid.uuid4()}"}}
+    config: RunnableConfig = {"configurable": {"thread_id": f"debate-interrupt-{uuid.uuid4()}"}}
 
     await graph.ainvoke({"ticker": "ACN", "as_of_date": AS_OF}, config=config)
     snapshot = await graph.aget_state(config)

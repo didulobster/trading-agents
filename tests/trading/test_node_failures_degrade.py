@@ -22,6 +22,7 @@ from app.shared import vault
 from app.trading.domain.budget import NodeBudgetExceeded, RunTermination
 from app.trading.domain.decision_memo import Verdict
 from app.trading.infrastructure.graph import build_trading_graph
+from tests.trading.states import partial_state
 from tests.trading.test_debate_graph import (
     _run,
     _stub_debate,
@@ -225,7 +226,7 @@ async def test_a_vendor_outage_degrades_the_technical_leg_instead_of_ending_the_
 
     monkeypatch.setattr(nodes, "get_price_history", boom)
 
-    out = await nodes.technical_node({"ticker": "FIG", "as_of_date": date(2026, 3, 1)})
+    out = await nodes.technical_node(partial_state(ticker="FIG", as_of_date=date(2026, 3, 1)))
 
     assert out == {
         "analyst_failures": ["technical: No price data for FIG from yfinance or Finnhub"]

@@ -29,12 +29,14 @@ WEEK = _bars({"2023-12-13": 108.97, "2023-12-14": 110.65, "2023-12-15": 112.97})
 
 def test_takes_the_close_on_a_trading_day():
     point = pdp._close_on(WEEK, NO_SPLITS, date(2023, 12, 14))
+    assert point is not None
 
     assert (point.traded, point.close) == (date(2023, 12, 14), 110.65)
 
 
 def test_a_closed_market_day_takes_the_last_close_before_it_and_says_which():
     point = pdp._close_on(WEEK, NO_SPLITS, date(2023, 12, 17))  # a Sunday
+    assert point is not None
 
     assert (point.requested, point.traded) == (date(2023, 12, 17), date(2023, 12, 15))
 
@@ -43,6 +45,7 @@ def test_a_later_split_is_multiplied_back_in():
     """AVGO, 2023-12-14: Yahoo gives 110.65 after its 10-for-1 split of
     2024-07-15; the close that printed that day was 1,106.50."""
     point = pdp._close_on(WEEK, _splits({"2024-07-15": 10.0}), date(2023, 12, 14))
+    assert point is not None
 
     assert point.close == pytest.approx(1_106.5)
 
@@ -51,12 +54,14 @@ def test_a_split_on_the_trading_day_itself_is_already_in_that_close():
     bars = _bars({"2024-07-15": 160.0})
 
     point = pdp._close_on(bars, _splits({"2024-07-15": 10.0}), date(2024, 7, 15))
+    assert point is not None
 
     assert point.close == 160.0
 
 
 def test_every_later_split_is_applied():
     point = pdp._close_on(WEEK, _splits({"2024-01-10": 2.0, "2025-06-02": 3.0}), date(2023, 12, 14))
+    assert point is not None
 
     assert point.close == pytest.approx(110.65 * 6)
 
@@ -92,7 +97,9 @@ def test_fetch_asks_for_closes_not_adjusted_for_dividends(monkeypatch):
     closes = asyncio.run(pdp.get_closes_on("TICK", [date(2023, 12, 14)], as_of=date(2023, 12, 14)))
 
     assert fake.calls[0]["auto_adjust"] is False
-    assert closes[date(2023, 12, 14)].close == 110.65
+    point = closes[date(2023, 12, 14)]
+    assert point is not None
+    assert point.close == 110.65
 
 
 def test_no_bars_at_all_is_a_vendor_error(monkeypatch):

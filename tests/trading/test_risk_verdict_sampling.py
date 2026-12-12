@@ -20,6 +20,7 @@ happens and the sample-to-sample content is fully controlled.
 from __future__ import annotations
 
 from datetime import date
+from typing import cast
 
 import pytest
 
@@ -28,10 +29,12 @@ import app.trading.application.risk_nodes as risk_nodes
 from app.trading.domain.decision_memo import DecisionMemo, EvidenceQuality, Verdict
 from app.trading.domain.risk import (
     PERSONAS,
+    Persona,
     RiskFactor,
     RiskTurn,
     RiskTurnPayload,
 )
+from app.trading.domain.trading_state import TradingState
 from app.trading.infrastructure.synthesis_port import (
     MemoVerificationError,
     SynthesisFabricationError,
@@ -52,7 +55,7 @@ PRODUCTION_SAMPLES = nodes.RISK_VERDICT_SAMPLES
 AS_OF = date(2026, 8, 22)
 
 
-def _turn(turn_index: int, persona: str, *, propose: bool = False) -> RiskTurn:
+def _turn(turn_index: int, persona: Persona, *, propose: bool = False) -> RiskTurn:
     """One risk turn. `propose=True` on turn 0 only, matching how a real
     panel's slate is built — enough for `build_risk_ledger` to return a
     non-empty ledger, which is what makes `synthesizer_node` decide there
@@ -84,15 +87,15 @@ def _panel() -> list[RiskTurn]:
     return [_turn(i, PERSONAS[i % len(PERSONAS)], propose=(i == 0)) for i in range(9)]
 
 
-def _state(**over) -> dict:
-    state = {"ticker": "ACN", "as_of_date": AS_OF, "risk_turns": _panel()}
-    state.update(over)
-    return state
+def _state(**over) -> TradingState:
+    return cast(
+        TradingState, {"ticker": "ACN", "as_of_date": AS_OF, "risk_turns": _panel(), **over}
+    )
 
 
 def _memo(
     ticker: str,
-    verdict: Verdict | str,
+    verdict: Verdict,
     *,
     tag: str,
     data_gaps=None,

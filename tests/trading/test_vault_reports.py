@@ -9,16 +9,23 @@ from __future__ import annotations
 
 import json
 from datetime import date
+from typing import Any
 
 from app.trading.domain.decision_memo import DecisionMemo, EvidenceQuality, Verdict
-from app.trading.domain.news_digest import NewsDigest, NewsItem, SentimentSummary
+from app.trading.domain.news_digest import (
+    NewsDigest,
+    NewsItem,
+    Relevance,
+    Sentiment,
+    SentimentSummary,
+)
 from app.trading.infrastructure.decision_memo_port import _format_memo_markdown
 from app.trading.infrastructure.news_digest_port import _format_sentiment_markdown
 
 AS_OF = date(2026, 8, 22)
 
 
-def _item(headline: str, sentiment: str, relevance: str) -> NewsItem:
+def _item(headline: str, sentiment: Sentiment, relevance: Relevance) -> NewsItem:
     return NewsItem(
         headline=headline,
         published_date=AS_OF,
@@ -137,7 +144,7 @@ def test_headline_pipes_do_not_break_the_excluded_table():
 
 
 def _memo(**over) -> DecisionMemo:
-    base = dict(
+    base: dict[str, Any] = dict(
         ticker="AVGO",
         bull_case="STUB",
         bear_case="STUB",

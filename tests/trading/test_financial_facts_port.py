@@ -97,6 +97,7 @@ def test_a_10k_filed_after_as_of_is_invisible():
 def test_a_year_keeps_its_originally_reported_figure_not_a_later_restatement():
     fy24 = ffp.annual_facts(COMPANYFACTS, AFTER_BOTH)[1]
 
+    assert fy24.net_income is not None
     assert fy24.net_income.value == 88
     assert fy24.net_income.accession == "A24"
 
@@ -104,12 +105,14 @@ def test_a_year_keeps_its_originally_reported_figure_not_a_later_restatement():
 def test_a_quarter_tagged_in_a_10k_is_not_taken_for_the_year():
     fy25 = ffp.annual_facts(COMPANYFACTS, AFTER_BOTH)[0]
 
+    assert fy25.net_income is not None
     assert fy25.net_income.value == 101
 
 
 def test_reads_instants_at_the_period_end_not_the_comparative():
     fy24 = ffp.annual_facts(COMPANYFACTS, AFTER_BOTH)[1]
 
+    assert fy24.cash is not None
     assert fy24.cash.value == 18
 
 
@@ -117,7 +120,9 @@ def test_falls_back_to_the_next_tag_and_records_which_one_it_used():
     (fy24,) = ffp.annual_facts(COMPANYFACTS, date(2025, 1, 1))
     fy25 = ffp.annual_facts(COMPANYFACTS, AFTER_BOTH)[0]
 
+    assert fy24.capital_expenditure is not None
     assert fy24.capital_expenditure.tag == "PaymentsToAcquirePropertyPlantAndEquipment"
+    assert fy25.capital_expenditure is not None
     assert fy25.capital_expenditure.tag == "PaymentsToAcquireProductiveAssets"
     assert fy25.capital_expenditure.value == 64
 
@@ -131,6 +136,8 @@ def test_a_figure_the_filing_never_tagged_is_none():
 def test_each_year_carries_the_share_count_from_its_own_cover_page():
     fy25, fy24 = ffp.annual_facts(COMPANYFACTS, AFTER_BOTH)
 
+    assert fy25.shares_outstanding is not None
+    assert fy24.shares_outstanding is not None
     assert (fy25.shares_outstanding.value, fy24.shares_outstanding.value) == (7_430, 7_400)
 
 
@@ -147,12 +154,14 @@ def test_a_filer_without_us_gaap_facts_has_no_annual_facts():
 def test_latest_shares_takes_the_newest_cover_page_including_a_10q():
     shares = ffp.latest_shares(COMPANYFACTS, AFTER_BOTH, since=date(2025, 7, 30))
 
+    assert shares is not None
     assert (shares.value, shares.accession) == (7_440, "Q26")
 
 
 def test_latest_shares_is_bounded_at_as_of():
     shares = ffp.latest_shares(COMPANYFACTS, date(2025, 10, 28), since=date(2025, 7, 30))
 
+    assert shares is not None
     assert shares.accession == "A25"
 
 
@@ -183,6 +192,7 @@ def test_debt_reported_in_two_parts_is_summed_and_names_both_tags():
 
     debt = ffp.annual_facts(facts, AFTER_BOTH.replace(year=2026))[0].total_debt
 
+    assert debt is not None
     assert (debt.value, debt.tag) == (14_463, "LongTermDebtNoncurrent+ShortTermBorrowings")
 
 
@@ -198,6 +208,7 @@ def test_a_single_total_debt_tag_wins_over_the_parts():
 
     debt = ffp.annual_facts(facts, AFTER_BOTH.replace(year=2026))[0].total_debt
 
+    assert debt is not None
     assert (debt.value, debt.tag) == (40_294, "LongTermDebt")
 
 
@@ -208,6 +219,7 @@ def test_non_current_debt_alone_is_used_when_no_current_part_is_tagged():
 
     debt = ffp.annual_facts(facts, AFTER_BOTH.replace(year=2026))[0].total_debt
 
+    assert debt is not None
     assert (debt.value, debt.tag) == (9_999, "LongTermDebtAndCapitalLeaseObligations")
 
 
@@ -217,6 +229,7 @@ def test_net_income_falls_back_to_profit_loss():
 
     ni = ffp.annual_facts(facts, AFTER_BOTH.replace(year=2026))[0].net_income
 
+    assert ni is not None
     assert (ni.value, ni.tag) == (23_126, "ProfitLoss")
 
 
@@ -237,4 +250,5 @@ def test_shares_fall_back_to_the_years_diluted_average_not_the_quarters():
 
     shares = ffp.annual_facts(facts, AFTER_BOTH.replace(year=2026))[0].shares_outstanding
 
+    assert shares is not None
     assert (shares.value, shares.tag) == (617, "WeightedAverageNumberOfDilutedSharesOutstanding")

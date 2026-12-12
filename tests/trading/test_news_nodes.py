@@ -14,7 +14,15 @@ import pytest
 
 import app.trading.application.nodes as nodes
 from app.trading.domain.decision_memo import DecisionMemo, EvidenceQuality, Verdict
-from app.trading.domain.news_digest import NewsDigest, NewsItem, SentimentSummary
+from app.trading.domain.news_digest import (
+    NewsDigest,
+    NewsItem,
+    Relevance,
+    Sentiment,
+    SentimentSummary,
+)
+from app.trading.domain.trading_state import TradingState
+from tests.trading.states import partial_state
 
 AS_OF = date(2025, 3, 15)
 
@@ -53,7 +61,9 @@ def _stub_synthesis(monkeypatch):
     monkeypatch.setattr(nodes, "run_synthesis", fake_run_synthesis)
 
 
-def _item(pub: date, sentiment: str = "neutral", relevance: str = "primary") -> NewsItem:
+def _item(
+    pub: date, sentiment: Sentiment = "neutral", relevance: Relevance = "primary"
+) -> NewsItem:
     return NewsItem(
         headline=f"story on {pub}",
         published_date=pub,
@@ -65,7 +75,7 @@ def _item(pub: date, sentiment: str = "neutral", relevance: str = "primary") -> 
     )
 
 
-def _patch_ports(monkeypatch, raw, items, issues=None, cost=0.01):
+def _patch_ports(monkeypatch, raw, items, issues=None, cost: float | None = 0.01):
     async def fake_fetch(ticker, as_of, lookback_days=14):
         return raw, as_of - timedelta(days=lookback_days)
 
@@ -79,7 +89,7 @@ def _patch_ports(monkeypatch, raw, items, issues=None, cost=0.01):
 @pytest.mark.anyio
 async def test_news_node_refuses_to_run_without_as_of_date():
     with pytest.raises(ValueError, match="as_of_date missing"):
-        await nodes.news_node({"ticker": "ACN"})
+        await nodes.news_node(partial_state(ticker="ACN"))
 
 
 # ---------------------------------------------------------------------------
@@ -91,7 +101,7 @@ async def test_news_node_refuses_to_run_without_as_of_date():
 async def test_quiet_ticker_yields_empty_digest_without_error(monkeypatch):
     _patch_ports(monkeypatch, raw=[], items=[], cost=None)
 
-    update = await nodes.news_node({"ticker": "ACN", "as_of_date": AS_OF})
+    update = await nodes.news_node(partial_state(ticker="ACN", as_of_date=AS_OF))
 
     digest = update["news_digest"]
     assert isinstance(digest, NewsDigest)
@@ -133,7 +143,7 @@ async def test_news_node_builds_digest_with_provenance_counts(monkeypatch):
         issues=["missing index 9"],
     )
 
-    update = await nodes.news_node({"ticker": "ACN", "as_of_date": AS_OF})
+    update = await nodes.news_node(partial_state(ticker="ACN", as_of_date=AS_OF))
 
     digest = update["news_digest"]
     assert digest.raw_article_count == 3
@@ -159,7 +169,7 @@ async def test_post_dated_item_in_digest_raises_lookahead_leak(monkeypatch):
     )
 
     with pytest.raises(AssertionError, match="Lookahead leak"):
-        await nodes.news_node({"ticker": "ACN", "as_of_date": AS_OF})
+        await nodes.news_node(partial_state(ticker="ACN", as_of_date=AS_OF))
 
 
 # ---------------------------------------------------------------------------
@@ -191,7 +201,7 @@ async def test_sentiment_node_aggregates_counts_and_net_score():
         _item(AS_OF - timedelta(days=4), "neutral"),
     ]
 
-    update = await nodes.sentiment_node({"news_digest": _digest(items)})
+    update = await nodes.sentiment_node(partial_state(news_digest=_digest(items)))
 
     s = update["sentiment_summary"]
     assert (s.positive, s.negative, s.neutral) == (3, 1, 1)
@@ -216,7 +226,7 @@ async def test_sentiment_node_counts_only_primary_relevance():
         _item(AS_OF - timedelta(days=5), "negative", "unrelated"),
     ]
 
-    update = await nodes.sentiment_node({"news_digest": _digest(items)})
+    update = await nodes.sentiment_node(partial_state(news_digest=_digest(items)))
 
     s = update["sentiment_summary"]
     assert (s.positive, s.negative, s.neutral) == (2, 0, 0)
@@ -252,7 +262,7 @@ async def test_stale_checkpoint_items_fail_loudly_not_as_attribute_error():
     )
 
     with pytest.raises(TypeError, match="predates a NewsItem schema change"):
-        await nodes.sentiment_node({"news_digest": degraded})
+        await nodes.sentiment_node(partial_state(news_digest=degraded))
 
 
 @pytest.mark.anyio
@@ -261,9 +271,9 @@ async def test_all_articles_filtered_out_is_distinguishable_from_no_news():
     excluded_by_relevance separates 'nothing was about this company' from
     'there was no news', and they justify different confidence."""
     noisy = await nodes.sentiment_node(
-        {"news_digest": _digest([_item(AS_OF, "positive", "unrelated")] * 5)}
+        partial_state(news_digest=_digest([_item(AS_OF, "positive", "unrelated")] * 5))
     )
-    quiet = await nodes.sentiment_node({"news_digest": _digest([])})
+    quiet = await nodes.sentiment_node(partial_state(news_digest=_digest([])))
 
     assert noisy["sentiment_summary"].article_count == 0
     assert noisy["sentiment_summary"].net_score == 0.0
@@ -278,7 +288,7 @@ async def test_all_articles_filtered_out_is_distinguishable_from_no_news():
 async def test_sentiment_node_handles_empty_digest_as_valid():
     """Test 5's second half: absence of news is a valid result. net_score
     is 0.0 with article_count 0 — not neutrality-with-evidence."""
-    update = await nodes.sentiment_node({"news_digest": _digest([])})
+    update = await nodes.sentiment_node(partial_state(news_digest=_digest([])))
 
     s = update["sentiment_summary"]
     assert s.article_count == 0
@@ -292,14 +302,14 @@ async def test_sentiment_node_handles_empty_digest_as_valid():
 # ---------------------------------------------------------------------------
 
 
-def _synth_state(**over) -> dict:
+def _synth_state(**over) -> TradingState:
     digest = _digest([_item(AS_OF, "positive")])
-    state = {
-        "ticker": "ACN",
-        "as_of_date": AS_OF,
-        "news_digest": digest,
-        "news_digest_issues": [],
-        "sentiment_summary": SentimentSummary(
+    fields = dict(
+        ticker="ACN",
+        as_of_date=AS_OF,
+        news_digest=digest,
+        news_digest_issues=[],
+        sentiment_summary=SentimentSummary(
             ticker="ACN",
             as_of_date=AS_OF,
             positive=8,
@@ -309,9 +319,8 @@ def _synth_state(**over) -> dict:
             article_count=12,
             excluded_by_relevance=40,
         ),
-    }
-    state.update(over)
-    return state
+    )
+    return partial_state(**(fields | over))
 
 
 @pytest.mark.anyio
@@ -342,11 +351,11 @@ async def test_memo_is_dated_by_the_run_not_the_wall_clock():
 
 @pytest.mark.anyio
 async def test_synthesizer_refuses_to_date_a_memo_without_as_of():
-    state = _synth_state()
+    state = dict(_synth_state())
     del state["as_of_date"]
 
     with pytest.raises(ValueError, match="refusing to run the synthesizer"):
-        await nodes.synthesizer_node(state)
+        await nodes.synthesizer_node(partial_state(**state))
 
 
 @pytest.mark.anyio

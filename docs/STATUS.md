@@ -25,14 +25,15 @@ Built so far:
 
 Still to do, in order:
 
-- [ ] pyright clean and added to the check, one package per PR. 238 errors left
-      (basic mode, 2026-12-12):
+- [ ] pyright clean and added to the check, one package per PR. The tree is clean
+      (basic mode, 2026-12-12); adding it to the hook, `npm run check` and CI is next:
       - [x] `app/shared`, `tests/shared`, top-level `tests/*.py`
       - [x] `tests/edgar_research` (63)
       - [x] `app/trading` (96)
       - [x] `app/edgar_research` (159)
-      - [ ] `tests/trading` (238: up from 204 because `TradingState` now requires
-            `ticker` and `as_of_date`, and node tests pass partial states)
+      - [x] `tests/trading` (238: up from 204 because `TradingState` now requires
+            `ticker` and `as_of_date`; node tests build partial states with
+            `tests/trading/states.py`'s `partial_state()`)
       Test fakes are typed with `cast()` at the injection site and `UNUSED = cast(Any,
       None)` for dependencies a test never touches; app code gets real fixes.
       A saved entity's `int | None` id is narrowed with an assert where it is used.
