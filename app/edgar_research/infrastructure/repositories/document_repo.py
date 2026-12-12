@@ -26,6 +26,7 @@ class DocumentRepository:
                 )
                 row = await cur.fetchone()
                 await conn.commit()
+        assert row is not None  # RETURNING always yields the written row
         return document.model_copy(
             update={
                 "id": row["id"],
