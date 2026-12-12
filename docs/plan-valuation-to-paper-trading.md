@@ -61,6 +61,12 @@ A zero or negative denominator makes the multiple "not meaningful".
 EXPENSIVE if ≥ 1.2 × median, else FAIR. FCF yield runs the other way: CHEAP if ≥ 1.2 ×
 median, EXPENSIVE if ≤ 0.8 × median.
 **Overall band**: majority of the usable multiples; fewer than 2 usable → insufficient data.
+No majority (e.g. CHEAP + FAIR, or one of each) → FAIR: disagreeing multiples single
+out neither side.
+
+A multiple gets a band only with at least 2 usable past years (3 fiscal years in all,
+matching D3) and a positive historical median. FCF yield can be negative and stays in
+the median; a negative current yield against a positive median reads EXPENSIVE.
 
 ### Point-in-time rule
 
