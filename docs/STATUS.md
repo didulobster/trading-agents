@@ -38,6 +38,7 @@ Built so far:
       and the web server (the user's choice, 2026-12-12). `check:context` and
       `check:server` import every module, and every module those import, in an
       isolated environment with only that group (`scripts/check_imports.py`).
-      `pypdf` is in `server` but nothing imports it.
+      `tests/test_declared_dependencies.py` fails on a declared dependency nothing
+      uses; it caught `pypdf`, which was removed.
 
 Every check PROCESS.md lists is built.
