@@ -20,6 +20,7 @@ from app.edgar_research.infrastructure.edgar.client import EdgarClient
 from app.edgar_research.infrastructure.edgar.ticker_resolver import TickerResolver
 from app.edgar_research.infrastructure.parsing.filing_parser import parse_filing
 from app.edgar_research.infrastructure.queries.models import (
+    CorpusSummaryRow,
     FilingDetail,
     FilingIssue,
     IncompleteFiling,
@@ -235,7 +236,7 @@ async def _corpus_status(ticker: str | None, verbose: bool) -> None:
         await close_pool()
 
 
-def _print_summary_table(rows: list[dict]) -> None:
+def _print_summary_table(rows: list[CorpusSummaryRow]) -> None:
     from datetime import datetime
 
     typer.echo(f"\nCorpus status — {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")
