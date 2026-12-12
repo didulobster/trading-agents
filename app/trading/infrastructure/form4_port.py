@@ -47,9 +47,9 @@ def filing_url(cik: int, filing: Form4Filing) -> str:
 def parse_form4(xml: str, filing: Form4Filing) -> list[InsiderTransaction]:
     root = ET.fromstring(xml)
     owners = root.findall("reportingOwner")
-    owner = " / ".join(o.findtext("reportingOwnerId/rptOwnerName") for o in owners)
-    role = " / ".join(_role(o.find("reportingOwnerRelationship")) for o in owners)
-    footnotes = {f.get("id"): f.text.strip() for f in root.iter("footnote")}
+    owner = " / ".join(_text(o, "reportingOwnerId/rptOwnerName") for o in owners)
+    role = " / ".join(_role(_find(o, "reportingOwnerRelationship")) for o in owners)
+    footnotes = {f.attrib["id"]: (f.text or "").strip() for f in root.iter("footnote")}
     checkbox = root.findtext("aff10b5One")
     plan = None if checkbox is None else _flag(checkbox)
     remarks = (root.findtext("remarks") or "").strip() or None
@@ -59,10 +59,10 @@ def parse_form4(xml: str, filing: Form4Filing) -> list[InsiderTransaction]:
             filed=filing.filed,
             owner=owner,
             role=role,
-            trade_date=date.fromisoformat(row.findtext("transactionDate/value")),
-            code=row.findtext("transactionCoding/transactionCode"),
+            trade_date=date.fromisoformat(_text(row, "transactionDate/value")),
+            code=_text(row, "transactionCoding/transactionCode"),
             derivative=derivative,
-            shares=float(row.findtext("transactionAmounts/transactionShares/value")),
+            shares=float(_text(row, "transactionAmounts/transactionShares/value")),
             price=_number(row.findtext("transactionAmounts/transactionPricePerShare/value")),
             shares_after=_number(
                 row.findtext("postTransactionAmounts/sharesOwnedFollowingTransaction/value")
@@ -101,4 +101,20 @@ def _number(text: str | None) -> float | None:
 
 def _footnote_ids(row: ET.Element) -> list[str]:
     """The row's footnote ids, in order, each once."""
-    return list(dict.fromkeys(f.get("id") for f in row.iter("footnoteId")))
+    return list(dict.fromkeys(f.attrib["id"] for f in row.iter("footnoteId")))
+
+
+def _find(element: ET.Element, path: str) -> ET.Element:
+    """An element the Form 4 schema requires."""
+    found = element.find(path)
+    if found is None:
+        raise ValueError(f"Form 4 is missing required {path}")
+    return found
+
+
+def _text(element: ET.Element, path: str) -> str:
+    """The text of a field the Form 4 schema requires."""
+    text = element.findtext(path)
+    if text is None:
+        raise ValueError(f"Form 4 is missing required {path}")
+    return text

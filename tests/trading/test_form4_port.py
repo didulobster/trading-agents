@@ -12,6 +12,8 @@
 from datetime import date
 from pathlib import Path
 
+import pytest
+
 from app.trading.domain.insider import Form4Filing
 from app.trading.infrastructure import form4_port as port
 
@@ -122,3 +124,12 @@ def test_the_url_reads_the_raw_xml_not_the_rendered_page():
     assert port.filing_url(789019, FILING) == (
         "https://www.sec.gov/Archives/edgar/data/789019/000078901926000232/form4.xml"
     )
+
+
+def test_a_filing_missing_a_required_field_names_it():
+    """The schema requires the owner's name. Without it the parse failed with
+    "sequence item 0: expected str instance, NoneType found"."""
+    xml = (FIXTURES / "discretionary-sale.xml").read_text()
+
+    with pytest.raises(ValueError, match="reportingOwnerId/rptOwnerName"):
+        _rows("", xml.replace("<rptOwnerName>Althoff Judson</rptOwnerName>", ""))
