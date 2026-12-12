@@ -42,3 +42,17 @@ Built so far:
       uses; it caught `pypdf`, which was removed.
 
 Every check PROCESS.md lists is built.
+
+## Plan (`docs/plans/PLAN.md`)
+
+From fundamentals to paper trading, in five steps. Each criterion is ticked in the plan
+with its evidence.
+
+- [x] Step 1, valuation report: done, every criterion ticked (PRs #201–#208)
+- [ ] Step 2, insider transactions: 2.1–2.7 done (PRs #210–#212, #226–#230). Open:
+      - [ ] 2.8, one paid run (~$0.25), awaiting approval
+      - [ ] the user's hand check of one ticker's rows against SEC
+      - [ ] the tax-cover decision (keep D13, or change it)
+- [ ] Step 3, trader: outline; needs a design session
+- [ ] Step 4, track record: outline; needs a design session
+- [ ] Step 5, paper-trading execution: outline; needs a design session

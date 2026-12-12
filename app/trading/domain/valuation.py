@@ -2,7 +2,7 @@
 
 Pure: every input is passed in, nothing is fetched. Terms are defined in
 app/trading/CONTEXT.md (Valuation report, Valuation band); formulas and band
-rules in docs/plan-valuation-to-paper-trading.md, Step 1.
+rules in docs/plans/PLAN.md, Step 1.
 
 "Current" multiples take the latest 10-K's figures at the `as_of` close.
 "History" takes each earlier 10-K's figures at the close the same number of

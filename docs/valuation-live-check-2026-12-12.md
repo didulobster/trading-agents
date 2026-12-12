@@ -1,6 +1,6 @@
 # Valuation live check, 2026-12-12
 
-Steps 1.6 and 1.8 of `docs/plan-valuation-to-paper-trading.md`. `as_of` 2026-12-12; check sheets
+Steps 1.6 and 1.8 of `docs/plans/PLAN.md`. `as_of` 2026-12-12; check sheets
 written by `scripts/build_valuation_check_sheet.py` to `data/valuation-check/` (not
 tracked; rerun the script to rebuild them).
 

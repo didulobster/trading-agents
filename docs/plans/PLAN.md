@@ -4,14 +4,20 @@
 (analysts → bull/bear debate → trader → risk team → manager → execution), that ends in
 **paper-trading execution with a human approving each order**. Not shared, not advice.
 
-**Status (2026-12-12).** Step 1 done: every check below passed (record in
-`docs/valuation-live-check-2026-12-12.md`). Step 2 agreed in detail.
-Steps 3–5 are outlined; each gets its own design session before it starts.
+Written to `docs/PROCESS.md`'s Planning and Implementing sections on 2026-12-12 (it was
+`docs/plan-valuation-to-paper-trading.md`, PRs #200 and #209). Five phases, called steps
+below, each building on the last. Every success criterion is a checkbox, ticked only
+with the evidence beside it.
+
+**Status (2026-12-12).** Step 1 done: every criterion ticked (record in
+`docs/valuation-live-check-2026-12-12.md`). Step 2: 2.1–2.7 done; open are the paid run
+(2.8), the hand check of rows, and the tax-cover decision. Steps 3–5 are outlined;
+each gets its own design session, which writes its detailed criteria, before it starts.
 
 | Step | What | Status |
 |---|---|---|
-| 1 | Valuation report, own-history benchmark | Done (PRs #201–#207) |
-| 2 | Insider transactions (Form 4) | In progress: 2.1–2.7 done (live check: `docs/insider-live-check-2026-12-12.md`; D19–D21 added after it); 2.8, one paid run, next |
+| 1 | Valuation report, own-history benchmark | Done (PRs #201–#208) |
+| 2 | Insider transactions (Form 4) | In progress: 2.1–2.7 done (PRs #210–#212, #226–#230); 3 criteria open |
 | 3 | Trader: a transaction proposal the risk panel reviews | Outline |
 | 4 | Track record: score verdicts at 1/3/6 months, replay past dates | Outline |
 | 5 | Paper-trading execution, human approves each order | Outline |
@@ -19,7 +25,10 @@ Steps 3–5 are outlined; each gets its own design session before it starts.
 Out of scope: social-media sentiment.
 
 Each step: small increments, free checks first, at most one paid run, approved before
-it is spent, one PR per increment.
+it is spent, one PR per increment, each merged on the user's yes before the next starts.
+
+Every free test named below runs with `uv run pytest -m "not db" <file>`; the counts are
+from 2026-12-12.
 
 ---
 
@@ -179,48 +188,87 @@ the method. Last-twelve-months figures remain a possible later step.
 A run dated `as_of` uses only facts whose filed date is on or before `as_of`, and only
 prices on or before `as_of`. Same rule as `get_price_history` and `filed_before`.
 
-### Increments
+### Increments and success criteria
 
-Every increment is free (no LLM) until 1.7.
+Every increment is free (no LLM) until 1.8.
 
-1. **Facts port.** Fetch companyfacts; pick each concept's value from the latest 10-K
-   filed on or before `as_of`, plus the previous 5 fiscal years. Unit tests on a saved
-   JSON fixture.
-2. **Prices at given dates.** Closing price on `as_of` and on each historical filing
-   date, bounded at `as_of`. (Today's `get_price_history` only covers 400 days.)
-3. **Domain.** `ValuationReport` type and pure functions: multiples, median, band.
-   Unit tests with hand-computed values, including the not-meaningful and
-   insufficient-data cases.
-4. **Look-ahead test.** `as_of` one day before a 10-K's filed date must use the
-   previous year's figures.
-5. **Audit trail and check sheet.** The report shows each input with its tag,
-   accession and filed date, and each price with its date and source. A script writes
-   one CSV per ticker with the multiples as spreadsheet formulas.
-6. **Live check, 4 tickers** (MSFT, AVGO, ACN, NFLX). Fix tag lists where needed.
-   Compare each multiple with one outside source (e.g. Yahoo); gaps over 25% are
-   flagged with a written explanation (definition difference, or bug), not failed.
-7. **Wire into the pipeline.** Node after `technical`, `valuation` section in
-   `evidence.py`, insufficient data → `data_gaps`. Tests.
-8. **One paid run** (~$0.14, asked first). Judges only that bull, bear and synthesis
-   cite the valuation report's figures correctly and the grounding check flags none.
+**1.1 Facts port** (PR #201). Fetch companyfacts; pick each concept's value from the
+latest 10-K filed on or before `as_of`, plus the previous 5 fiscal years.
+
+- [x] `tests/trading/test_financial_facts_port.py` passes on a saved companyfacts JSON
+      fixture (18 tests)
+
+**1.2 Prices at given dates** (PR #202). Closing price on `as_of` and on each historical
+filing date, bounded at `as_of`. (`get_price_history` only covers 400 days.)
+
+- [x] `tests/trading/test_price_data_port.py` passes, including no price after `as_of`
+      (15 tests)
+
+**1.3 Domain** (PR #203). `ValuationReport` type and pure functions: multiples, median,
+band.
+
+- [x] `tests/trading/test_valuation.py` passes with hand-computed values, including the
+      not-meaningful and insufficient-data cases, D9 and D10 (24 tests)
+
+**1.4 Look-ahead test** (PR #204).
+
+- [x] `tests/trading/test_valuation_lookahead.py` passes (6 tests): one day before a
+      10-K's filed date the report uses the previous year's figures; on the filing day,
+      the new 10-K; nothing in the report is dated after `as_of`; past years priced at
+      the same lag (D12)
+
+**1.5 Audit trail and check sheet** (PR #205). The report shows each input with its tag,
+accession and filed date, and each price with its date and source.
+
+- [x] `tests/trading/test_valuation_audit.py` passes (23 tests)
+- [x] `uv run python -m scripts.build_valuation_check_sheet MSFT AVGO ACN NFLX --as-of
+      2026-12-12` writes one CSV per ticker to `data/valuation-check/`, with the multiples
+      as spreadsheet formulas beside the report's values
+
+**1.6 Live check, 4 tickers** (MSFT, AVGO, ACN, NFLX; PR #206). Fix tag lists where
+needed.
+
+- [x] All four tickers have every input for all six years, with no gaps (after the
+      total-debt, `ProfitLoss` and D11 fixes)
+- [x] Market cap, EV and P/E compared with Yahoo on the same day; each gap over 25%
+      (AVGO and NFLX P/E) has a written explanation
+      (`docs/valuation-live-check-2026-12-12.md`)
+
+**1.7 Wire into the pipeline** (PR #207). Node after `technical`, `valuation` section in
+`evidence.py`, insufficient data → `data_gaps`.
+
+- [x] `tests/trading/test_valuation_node.py` passes (11 tests)
+- [x] `test_valuation_report_survives_msgpack_roundtrip` in
+      `tests/trading/test_checkpoint_roundtrip.py` passes
+
+**1.8 One paid run** (~$0.14 planned, asked first; PR #208). Judges only that bull, bear
+and synthesis cite the valuation report's figures correctly and the grounding check
+flags none.
+
+- [x] Approved before it ran; cost $0.226 against a $0.60 cap (MSFT, `as_of`
+      2026-12-12, thread `valuation-check-msft-2026-12-12-retry`)
+- [x] Bull, bear and synthesis each cite a pack row that matches the report loaded from
+      the run's checkpoint, checked by hand
+- [x] The debate's grounding check flags 0 figures
 
 ### How step 1 is judged
 
-| Check | Pass when |
-|---|---|
-| Inputs | The user checks one ticker by hand: every input matches its 10-K exactly |
-| Arithmetic | The check-sheet formulas reproduce the report's multiples |
-| Point in time | No input is dated after `as_of`; look-ahead test passes |
-| Outside comparison | Every gap over 25% has a written explanation |
-| Pipeline | The paid run cites the report correctly, with no grounding flags |
+- [x] **Inputs.** The user checks one ticker by hand: every input matches its 10-K
+      exactly. Done 2026-12-12 on MSFT FY2026 against 10-K `0001193125-26-323660`.
+- [x] **Arithmetic.** The check-sheet formulas reproduce the report's multiples. On
+      2026-12-12 the formulas in all four CSVs were evaluated: 72 multiples (4 tickers ×
+      6 years × 3), all equal to the report's values.
+- [x] **Point in time.** No input is dated after `as_of`; the look-ahead tests (1.4) pass.
+- [x] **Outside comparison.** Every gap over 25% has a written explanation (1.6).
+- [x] **Pipeline.** The paid run cites the report correctly, with no grounding flags
+      (1.8).
 
 Whether CHEAP *predicts* anything is not judged here; that is step 4.
 
 ### PRs
 
-- A: increments 1–6 (no pipeline change)
-- B: increment 7
-- C: increment 8 findings, if any change follows (none did; result recorded in the live-check doc)
+One per increment, #201–#208. No code change followed the paid run; its result is in
+the live-check doc.
 
 ---
 
@@ -270,50 +318,98 @@ sells ($27.2M) by 5 insiders; 4 plan sells ($72.1M) by 2 insiders; 142 other
 transactions (grants, tax withholding, gifts, exercises)." (Counted per filing, D19; per row
 it was 10 and 19 sells.)
 
-### Increments
+### Increments and success criteria
 
 Every increment is free (no LLM) until 2.8.
 
-1. **Filing list.** Form 4 accessions filed in the window, from the submissions list
-   and its older pages. Unit tests on a saved JSON fixture, including a window that
-   reaches past "recent".
-2. **Form 4 parser.** XML → one `InsiderTransaction` per non-derivative row: person,
-   role, trade date, code, shares, price, shares held after, plan flag, footnotes,
-   accession, filed date. Fixtures saved from real MSFT filings: Smith's broker-initiated
-   buy, a plan sale, a discretionary sale, tax withholding, a director grant.
-3. **Domain.** `InsiderReport` and pure functions: classify, headline, share of holding.
-   Hand-computed tests.
-4. **Look-ahead test.** `as_of` 2025-12-11 excludes Smith's filing (filed 2025-12-12,
-   traded 2025-04-23); `as_of` 2025-12-12 includes it.
-5. **Audit trail.** The pack section text: headline, then each row with its accession
-   and filed date, so any row can be found on SEC's site.
-6. **Live check, 4 tickers** (MSFT, AVGO, ACN, NFLX). Note parse failures, filings with
-   several owners, rows without a price.
-7. **Wire into the pipeline.** Node after `valuation`, `insider` section in
-   `evidence.py`, `evidence_ref "insider"`, gaps → `data_gaps`. Tests.
-8. **One paid run** (~$0.23, asked first). Judges that bull, bear and synthesis cite the
-   insider report correctly.
+**2.1 Filing list** (PR #210). Form 4 accessions filed in the window, from the
+submissions list and its older pages.
+
+- [x] `tests/trading/test_insider_filings_port.py` passes on pages in the submissions
+      API's shape, including a window that reaches past "recent" and 4/A kept apart
+      (6 tests)
+
+**2.2 Form 4 parser** (PR #211). XML → one `InsiderTransaction` per non-derivative row:
+person, role, trade date, code, shares, price, shares held after, plan flag, footnotes,
+accession, filed date.
+
+- [x] `tests/trading/test_form4_port.py` passes (13 tests) on fixtures saved from real
+      MSFT filings in `tests/trading/fixtures/form4/`: Smith's broker-initiated buy, a
+      plan sale, a discretionary sale, tax withholding, a director award, and a
+      holding-only filing
+
+**2.3 Domain** (PR #212; regrouped per filing in PR #228, D19–D21). `InsiderReport` and
+pure functions: classify, headline, share of holding.
+
+- [x] `tests/trading/test_insider_report.py` passes with hand-computed values (36 tests)
+- [x] `uv run python -m scripts.show_insider_report MSFT --as-of 2026-12-12` prints the
+      MSFT headline above, word for word (rerun 2026-12-12)
+
+**2.4 Look-ahead test** (PR #226).
+
+- [x] `tests/trading/test_insider_lookahead.py` passes (3 tests): `as_of` 2025-12-11
+      excludes Smith's filing (filed 2025-12-12, traded 2025-04-23); `as_of` 2025-12-12
+      includes it; nothing in the report was filed after `as_of`
+- [x] Live: `show_insider_report MSFT --as-of 2025-12-11` shows "0 discretionary buys"
+      (rerun 2026-12-12)
+
+**2.5 Audit trail** (PR #227). The pack section text: headline, then each trade with its
+accession and filed date, so any row can be found on SEC's site.
+
+- [x] `tests/trading/test_insider_audit.py` passes (14 tests)
+
+**2.6 Live check, 4 tickers** (MSFT, AVGO, ACN, NFLX; PR #229). Note parse failures,
+filings with several owners, rows without a price.
+
+- [x] All four noted in `docs/insider-live-check-2026-12-12.md`: 0 parse failures, 0
+      filings with several owners, 0 P/S rows without a price
+- [x] Every section fits a pack: about 1.6K to 4.6K tokens after D19–D21 (AVGO was ~45K)
+
+**2.7 Wire into the pipeline** (PR #230). Node after `valuation`, `insider` section in
+`evidence.py`, `evidence_ref "insider"`, gaps → `data_gaps`.
+
+- [x] `tests/trading/test_insider_node.py` passes (12 tests)
+- [x] `test_insider_report_survives_msgpack_roundtrip` and
+      `test_every_domain_type_reachable_from_trading_state_is_registered` pass
+- [x] Live, no LLM: the MSFT node gave 15 trades, 0 gaps, and the pack order
+      fundamentals → technical → valuation → insider → news
+
+**2.8 One paid run** (~$0.25 per run, asked first). Judges that bull, bear and synthesis
+cite the insider report correctly.
+
+- [ ] Approved before it runs; cost within the cap agreed then
+- [ ] Every insider claim by bull, bear and synthesis matches the `InsiderReport`
+      loaded from the run's checkpoint, checked by hand
+- [ ] Result written up in `docs/insider-live-check-2026-12-12.md`
 
 ### How step 2 is judged
 
-| Check | Pass when |
-|---|---|
-| Rows | The user checks one ticker by hand: every row matches its Form 4 on SEC's site |
-| Classification | Every P and S lands in discretionary or plan as its checkbox says; nothing else counts |
-| Point in time | No filing dated after `as_of`; look-ahead test passes |
-| Pipeline | The paid run cites the report correctly, checked by hand against the checkpointed report |
+- [ ] **Rows.** The user checks one ticker by hand: every row matches its Form 4 on
+      SEC's site (how: "Checking rows by hand" in the live-check doc). Not done yet.
+- [x] **Classification.** Every P and S lands in discretionary or plan as its checkbox
+      says; nothing else counts (`test_the_10b5_1_box_decides_plan_or_discretionary`,
+      `test_other_codes_are_not_insider_trades`).
+- [x] **Point in time.** No filing dated after `as_of`; the look-ahead tests (2.4) pass.
+- [ ] **Pipeline.** The paid run cites the report correctly, checked by hand against
+      the checkpointed report (2.8).
+- [ ] **Tax-cover sales decided.** AVGO files tax-cover sales as code S, so D13 counts
+      $115.5M of them as discretionary. The user keeps D13 as it is, or changes it (see
+      the live-check doc).
 
 Whether insider trades predict returns is not judged here; that is step 4.
 
 ### PRs
 
-- One PR per increment, each merged on the user's yes before the next starts.
+One per increment, each merged on the user's yes before the next starts: #210–#212,
+#226–#230 (#228 is D19–D21).
 
 ---
 
 ## Steps 3–5 (outline)
 
 Each opens with its own design session; the open questions below are where it starts.
+That session splits the step into increments and writes each one's detailed success
+criteria here. The criteria listed now follow from what is already agreed.
 
 ### Step 3 — Trader
 
@@ -323,12 +419,23 @@ Open questions: the sizing rule (fixed fraction, volatility-scaled), where the
 proposal's numbers come from (Python from the reports, not the model), and how the
 manager rejects or amends it.
 
+- [ ] Design session held; increments and criteria written here
+- [ ] Every run's memo carries a transaction proposal with side, size, entry, stop-loss
+      and horizon, each traceable to the report it came from
+- [ ] The risk panel's turns cite the proposal
+
 ### Step 4 — Track record
 
 Log every decision memo with its date and price; score it against the price at 1, 3
 and 6 months, relative to a benchmark index. Replay past dates using the existing
 point-in-time bounds. Open questions: the benchmark, how many runs make the result mean
 anything given run-to-run variance and API cost, and the bar step 5 has to clear.
+
+- [ ] Design session held; increments and criteria written here
+- [ ] Every decision memo is logged with its date and price
+- [ ] A replay of a past date sees nothing filed or priced after it (look-ahead test)
+- [ ] Verdicts scored at 1, 3 and 6 months against the benchmark, with the bar for
+      step 5 agreed before the scores are read
 
 ### Step 5 — Paper-trading execution
 
@@ -339,3 +446,9 @@ moving past paper money.
 
 Step 5 starts only after step 4 shows the verdicts beat the benchmark often enough to
 matter.
+
+- [ ] Step 4's bar is cleared
+- [ ] Design session held; increments and criteria written here
+- [ ] No order reaches the broker without the user's approval: a test sends an
+      unapproved order and the broker fake receives nothing
+- [ ] Orders go to a paper account only; no live-account credentials are configured

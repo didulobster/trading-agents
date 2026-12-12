@@ -2,7 +2,7 @@
 
 Pure: every input is passed in, nothing is fetched. Terms are defined in
 app/trading/CONTEXT.md (Insider report, Insider trade, Discretionary trade,
-Plan trade); rules in docs/plan-valuation-to-paper-trading.md, Step 2.
+Plan trade); rules in docs/plans/PLAN.md, Step 2.
 
 Only open-market purchases (P) and sales (S) of non-derivative securities are
 insider trades (decision D13); every other row is counted, never classified.
