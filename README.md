@@ -263,7 +263,7 @@ that held was that the value must have literally appeared in a tool output durin
 
 ```bash
 npm install            # once: installs the pre-commit hook (.githooks/)
-npm run check          # ruff format + lint, pytest at 80% coverage, no database (docs/PROCESS.md)
+npm run check          # ruff format + lint, pyright, pytest at 80% coverage, no database (docs/PROCESS.md)
 uv run pytest -q -rs   # everything, including tests marked db
 ```
 
@@ -281,8 +281,7 @@ reads the checkpoint back. Skipped, they read as passing, so **CI runs them agai
 pgvector service** (`.github/workflows/tests.yml`).
 
 Tests marked `db` are the only ones allowed to reach Postgres; `npm run check` deselects them.
-CI also runs `uv run ruff format --check .` and `uv run ruff check .` (settings in `pyproject.toml`). Pyright is configured
-there too (`uv run pyright`) but is not yet enforced: the tree still has type errors.
+CI also runs `uv run ruff format --check .`, `uv run ruff check .` and `uv run pyright` (settings in `pyproject.toml`).
 
 The pure-function design is what makes this affordable: routers, guards and domain rules
 are exhaustively testable in milliseconds at zero API cost.
@@ -306,7 +305,7 @@ app/
     interface/               CLI, run lifecycle, /trading/analyze (api.py)
   shared/                    shared kernel: llm/ (provider routing, model table, pricing),
                              config, cost log path, token usage
-.github/workflows/tests.yml   CI: ruff, and pytest against a real pgvector service
+.github/workflows/tests.yml   CI: ruff, pyright, and pytest against a real pgvector service
 .env.example                 every variable, commented
 scripts/                     trading validation batteries and probes
 tests/

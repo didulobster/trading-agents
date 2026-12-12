@@ -25,9 +25,14 @@ def test_the_hook_is_executable():
     assert os.access(HOOK, os.X_OK)
 
 
-def test_the_hook_runs_the_format_lint_and_unit_test_checks():
-    """PROCESS.md: format, lint, type and unit tests. Type joins when pyright
-    is clean (docs/STATUS.md)."""
-    for command in ("ruff format --check .", "ruff check .", 'pytest -q -m "not db"'):
+def test_the_hook_runs_the_format_lint_type_and_unit_test_checks():
+    """PROCESS.md: format, lint, type and unit tests, in the hook and in npm run check."""
+    for command in ("ruff format --check .", "ruff check .", "pyright", 'pytest -q -m "not db"'):
         assert command in SCRIPTS["check:commit"]
         assert command in SCRIPTS["check"]
+
+
+def test_ci_runs_the_same_static_checks():
+    workflow = (ROOT / ".github" / "workflows" / "tests.yml").read_text()
+    for command in ("uv run ruff format --check .", "uv run ruff check .", "uv run pyright"):
+        assert f"run: {command}\n" in workflow
