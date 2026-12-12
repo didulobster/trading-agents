@@ -40,6 +40,8 @@ Terms (`app/trading/CONTEXT.md`): **Valuation report**, **Valuation band**
 | D6 | Enters the evidence pack as a `valuation` section; runs after `technical`. Synthesis rules unchanged. |
 | D7 | Fetch lives in trading (`app/trading/infrastructure/financial_facts_port.py`), reusing the shared SEC User-Agent. `CONTEXT-MAP.md`'s single trading → EDGAR edge is untouched. |
 | D8 | Each concept has a short, ordered list of XBRL tags to try. None found → that multiple is "not meaningful", with a data gap. |
+| D9 | When no band has a majority among the multiples, the overall band is FAIR. See [D9 note](#d9-multiples-that-disagree-give-fair). |
+| D10 | A multiple gets a band only with ≥2 usable past years and a positive historical median. See [D10 note](#d10-a-band-needs-two-past-years-and-a-positive-median). |
 
 ### Definitions
 
@@ -60,13 +62,66 @@ A zero or negative denominator makes the multiple "not meaningful".
 **Band per multiple.** For EV/EBIT and P/E: CHEAP if current ≤ 0.8 × median,
 EXPENSIVE if ≥ 1.2 × median, else FAIR. FCF yield runs the other way: CHEAP if ≥ 1.2 ×
 median, EXPENSIVE if ≤ 0.8 × median.
-**Overall band**: majority of the usable multiples; fewer than 2 usable → insufficient data.
-No majority (e.g. CHEAP + FAIR, or one of each) → FAIR: disagreeing multiples single
-out neither side.
+**Overall band**: majority of the usable multiples; fewer than 2 usable → insufficient
+data; no majority → FAIR (D9). A multiple needs ≥2 usable past years and a positive
+median for a band (D10).
 
-A multiple gets a band only with at least 2 usable past years (3 fiscal years in all,
-matching D3) and a positive historical median. FCF yield can be negative and stays in
-the median; a negative current yield against a positive median reads EXPENSIVE.
+### Decision notes
+
+Both were decided on 2026-12-12 while building step 1.3 (PR #203); the plan had left
+them open.
+
+#### D9: multiples that disagree give FAIR
+
+**Situation.** The overall band is the majority of the usable multiples, but the
+multiples can split: CHEAP + FAIR with only two usable (say P/E is out because of a
+loss), or CHEAP + FAIR + EXPENSIVE with all three.
+
+**Options considered.**
+
+| Option | Why not |
+|---|---|
+| **FAIR** (chosen) | — |
+| A fourth band, MIXED | More precise, but a new term for the glossary and for every debater and judge to handle, before there is any evidence that split cases behave differently from FAIR ones |
+| Pick a side anyway, e.g. let FCF yield break ties | Calls the stock cheap or expensive on one multiple out of three, with an arbitrary order of priority |
+| No overall band | Treats a disagreement as missing data, but nothing is missing: every multiple was computed |
+
+**Why FAIR.** A CHEAP or EXPENSIVE band claims the stock stands out from its own
+history. When the multiples disagree, it doesn't clearly stand out, so the band makes
+the weaker claim. The per-multiple bands stay in the report, so the debaters still see
+the split.
+
+**Consequence.** FAIR now means two things: the multiples agree on FAIR, or they
+disagree. One CHEAP plus one FAIR also gives FAIR.
+
+**Revisit** in step 4, if split cases turn out to have different later returns than
+agreed-FAIR cases; that would justify MIXED.
+
+#### D10: a band needs two past years and a positive median
+
+**Two usable past years.** With one, the "median" is a single year, so one unusual
+year (a one-off charge, a pandemic year) would decide the band. Two is the least that
+gives a middle value, and with the current year makes three fiscal years, matching D3.
+
+| Option | Why not |
+|---|---|
+| 1 past year | One year decides the band |
+| **2 past years** (chosen) | — |
+| 3 or more | Shuts out younger filers. Changes nothing for MSFT, AVGO, ACN or NFLX, which have five |
+
+Weak spot: with exactly two past years the median is their average, so the band is
+less reliable for short histories. Each multiple's `history` shows how many years were
+usable.
+
+**Positive median.** The ±20% band is a ratio of current to median. With a zero median
+it divides by zero; with a negative one the ratio flips sign and CHEAP would read as
+EXPENSIVE. Only FCF yield can hit this, since P/E and EV/EBIT already exclude losses.
+An absolute-difference rule for FCF yield was rejected for v1: a second band rule to
+maintain for a rare case.
+
+**Negative FCF years stay in the median.** Dropping cash-burning years would make the
+history look better than it was. So a company now burning cash, with positive FCF
+before, reads EXPENSIVE on FCF yield.
 
 ### Point-in-time rule
 

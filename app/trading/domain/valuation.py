@@ -7,7 +7,8 @@ rules in docs/plan-valuation-to-paper-trading.md, Step 1.
 "Current" multiples take the latest 10-K's figures at the `as_of` close.
 "History" takes each earlier 10-K's figures at the close on the day that
 10-K was filed, when they were first known. A multiple gets a band only with
-at least MIN_HISTORY usable past years, i.e. three fiscal years in all.
+at least MIN_HISTORY usable past years, i.e. three fiscal years in all, and a
+positive median (decision D10 in the plan).
 """
 
 from __future__ import annotations
@@ -105,8 +106,8 @@ def build_valuation_report(
 
 def overall_band(bands: list[ValuationBand | None]) -> ValuationBand | None:
     """The band most multiples agree on; FAIR when no band has a majority,
-    since disagreeing multiples single out neither side. None with fewer than
-    MIN_BANDS_FOR_OVERALL usable bands."""
+    since disagreeing multiples single out neither side (decision D9 in the
+    plan). None with fewer than MIN_BANDS_FOR_OVERALL usable bands."""
     usable = [b for b in bands if b is not None]
     if len(usable) < MIN_BANDS_FOR_OVERALL:
         return None
