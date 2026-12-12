@@ -4,12 +4,12 @@
 (analysts → bull/bear debate → trader → risk team → manager → execution), that ends in
 **paper-trading execution with a human approving each order**. Not shared, not advice.
 
-**Status (2026-12-12).** Step 1 agreed in detail and approved to build. Steps 2–5 are
-outlined; each gets its own design session before it starts.
+**Status (2026-12-12).** Step 1 done: every check below passed (record in
+`docs/valuation-live-check-2026-12-12.md`). Steps 2–5 are outlined; each gets its own design session before it starts.
 
 | Step | What | Status |
 |---|---|---|
-| 1 | Valuation report, own-history benchmark | Agreed, approved to build |
+| 1 | Valuation report, own-history benchmark | Done (PRs #201–#207) |
 | 2 | Insider transactions (Form 4) | Outline |
 | 3 | Trader: a transaction proposal the risk panel reviews | Outline |
 | 4 | Track record: score verdicts at 1/3/6 months, replay past dates | Outline |
@@ -219,7 +219,7 @@ Whether CHEAP *predicts* anything is not judged here; that is step 4.
 
 - A: increments 1–6 (no pipeline change)
 - B: increment 7
-- C: increment 8 findings, if any change follows
+- C: increment 8 findings, if any change follows (none did; result recorded in the live-check doc)
 
 ---
 

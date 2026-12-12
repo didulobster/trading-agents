@@ -1,6 +1,6 @@
 # Valuation live check, 2026-12-12
 
-Step 1.6 of `docs/plan-valuation-to-paper-trading.md`. `as_of` 2026-12-12; check sheets
+Steps 1.6 and 1.8 of `docs/plan-valuation-to-paper-trading.md`. `as_of` 2026-12-12; check sheets
 written by `scripts/build_valuation_check_sheet.py` to `data/valuation-check/` (not
 tracked; rerun the script to rebuild them).
 
@@ -70,3 +70,27 @@ twice its own median.
 Done by the user on 2026-12-12: MSFT FY2026, row 2 of
 `data/valuation-check/MSFT-2026-12-12.csv`, against 10-K `0001193125-26-323660`
 (filed 2026-07-29). Every input matched.
+
+## Paid pipeline run (step 1.8)
+
+One full run on MSFT, `as_of` 2026-12-12, thread `valuation-check-msft-2026-12-12-retry`:
+$0.226 against a $0.60 cap, about 9 minutes, verdict HOLD (5 of 5 samples). The valuation
+analyst reported CHEAP with no gaps: the same figures as the MSFT row above.
+
+| Who | Claim (evidence `valuation`) | Quoted pack row | Right? |
+|---|---|---|---|
+| Bull | CHEAP against its own history on EV/EBIT and P/E | `EV/EBIT: 21.2x \| 30.6x \| CHEAP` | Yes |
+| Bear | Mixed: FCF yield FAIR, EV/EBIT and P/E CHEAP | `FCF yield: 2.05% \| 2.18% \| FAIR` | Yes |
+| Synthesis | "Supportive on operating earnings but less compelling on cash flow" | both claims | Yes |
+
+Each quote was matched against the report loaded from the run's checkpoint (which came
+back as a `ValuationReport`, not a dict), and the medians recomputed by hand. The debate's
+grounding check flagged 0 figures; the risk panel's 8 guard flags are about risk triggers,
+none about valuation. Because that check reads date fragments as figures, the match above
+was done by hand rather than taken from it.
+
+**Passed.** No code change followed.
+
+The first attempt failed before valuation ran: an expired `OPENAI_API_KEY` (embeddings
+and the technical analyst). It cost about $0.01; its empty memo was deleted from the vault
+and the fundamentals cache, and the MSFT filings it left FAILED were re-ingested.
