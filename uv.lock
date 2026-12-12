@@ -495,7 +495,35 @@ wheels = [
 name = "edgar-rag-skeleton"
 version = "0.1.0"
 source = { virtual = "." }
-dependencies = [
+
+[package.dev-dependencies]
+context = [
+    { name = "alembic" },
+    { name = "anthropic" },
+    { name = "asyncpg" },
+    { name = "beautifulsoup4" },
+    { name = "fastapi", extra = ["standard"] },
+    { name = "httpx" },
+    { name = "lxml" },
+    { name = "openai" },
+    { name = "pgvector" },
+    { name = "psycopg", extra = ["binary", "pool"] },
+    { name = "psycopg-pool" },
+    { name = "pydantic" },
+    { name = "python-dotenv" },
+    { name = "pyyaml" },
+    { name = "sqlalchemy", extra = ["asyncio"] },
+    { name = "tiktoken" },
+    { name = "typer" },
+]
+dev = [
+    { name = "pandas-stubs" },
+    { name = "pyright" },
+    { name = "pytest" },
+    { name = "pytest-cov" },
+    { name = "ruff" },
+]
+server = [
     { name = "alembic" },
     { name = "anthropic" },
     { name = "asyncpg" },
@@ -507,6 +535,7 @@ dependencies = [
     { name = "langgraph-checkpoint-postgres" },
     { name = "lxml" },
     { name = "openai" },
+    { name = "pandas" },
     { name = "pandas-ta-classic" },
     { name = "pgvector" },
     { name = "psycopg", extra = ["binary", "pool"] },
@@ -514,6 +543,7 @@ dependencies = [
     { name = "pydantic" },
     { name = "pypdf" },
     { name = "python-dotenv" },
+    { name = "pyyaml" },
     { name = "sqlalchemy", extra = ["asyncio"] },
     { name = "tiktoken" },
     { name = "typer" },
@@ -521,17 +551,36 @@ dependencies = [
     { name = "yfinance" },
 ]
 
-[package.dev-dependencies]
-dev = [
-    { name = "pandas-stubs" },
-    { name = "pyright" },
-    { name = "pytest" },
-    { name = "pytest-cov" },
-    { name = "ruff" },
-]
-
 [package.metadata]
-requires-dist = [
+
+[package.metadata.requires-dev]
+context = [
+    { name = "alembic", specifier = ">=1.18.4" },
+    { name = "anthropic", specifier = ">=0.105.2" },
+    { name = "asyncpg", specifier = ">=0.31.0" },
+    { name = "beautifulsoup4", specifier = ">=4.14.2" },
+    { name = "fastapi", extras = ["standard"], specifier = "==0.115.6" },
+    { name = "httpx", specifier = "==0.28.1" },
+    { name = "lxml", specifier = ">=6.1.1" },
+    { name = "openai", specifier = ">=1.109.1" },
+    { name = "pgvector", specifier = ">=0.4.2" },
+    { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3.4" },
+    { name = "psycopg-pool", specifier = ">=3.3.1" },
+    { name = "pydantic", specifier = "==2.9.0" },
+    { name = "python-dotenv", specifier = "==1.0.0" },
+    { name = "pyyaml", specifier = ">=6.0.3" },
+    { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0.51" },
+    { name = "tiktoken", specifier = "==0.8.0" },
+    { name = "typer", specifier = "==0.26.7" },
+]
+dev = [
+    { name = "pandas-stubs", specifier = ">=3.1.2.261202" },
+    { name = "pyright", specifier = ">=1.1.414" },
+    { name = "pytest", specifier = ">=9.1.1" },
+    { name = "pytest-cov", specifier = ">=7.1.0" },
+    { name = "ruff", specifier = ">=0.17.7" },
+]
+server = [
     { name = "alembic", specifier = ">=1.18.4" },
     { name = "anthropic", specifier = ">=0.105.2" },
     { name = "asyncpg", specifier = ">=0.31.0" },
@@ -543,6 +592,7 @@ requires-dist = [
     { name = "langgraph-checkpoint-postgres", specifier = ">=3.0.5" },
     { name = "lxml", specifier = ">=6.1.1" },
     { name = "openai", specifier = ">=1.109.1" },
+    { name = "pandas", specifier = ">=3.0.5" },
     { name = "pandas-ta-classic", specifier = ">=0.6.52" },
     { name = "pgvector", specifier = ">=0.4.2" },
     { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3.4" },
@@ -550,20 +600,12 @@ requires-dist = [
     { name = "pydantic", specifier = "==2.9.0" },
     { name = "pypdf", specifier = "==5.0.0" },
     { name = "python-dotenv", specifier = "==1.0.0" },
+    { name = "pyyaml", specifier = ">=6.0.3" },
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0.51" },
     { name = "tiktoken", specifier = "==0.8.0" },
     { name = "typer", specifier = "==0.26.7" },
     { name = "uvicorn", extras = ["standard"], specifier = "==0.32.0" },
     { name = "yfinance", specifier = ">=1.6.0" },
-]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "pandas-stubs", specifier = ">=3.1.2.261202" },
-    { name = "pyright", specifier = ">=1.1.414" },
-    { name = "pytest", specifier = ">=9.1.1" },
-    { name = "pytest-cov", specifier = ">=7.1.0" },
-    { name = "ruff", specifier = ">=0.17.7" },
 ]
 
 [[package]]

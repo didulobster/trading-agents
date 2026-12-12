@@ -5,7 +5,7 @@ _Updated 2026-12-12._
 ## Checks (`docs/PROCESS.md`)
 
 `npm run check` runs the ruff format check and lint, pyright, then pytest without the `db`
-tests at 80% coverage of `app/`. Tests marked `db` need Postgres. CI runs them
+tests at 80% coverage of `app/`, then the two dependency-group checks. Tests marked `db` need Postgres. CI runs them
 against a pgvector service, and every other test has its database URLs pointed at
 a dead socket (`tests/conftest.py`).
 
@@ -33,7 +33,11 @@ Built so far:
       Test fakes are typed with `cast()` at the injection site and `UNUSED = cast(Any,
       None)` for dependencies a test never touches; app code gets real fixes.
       A saved entity's `int | None` id is narrowed with an assert where it is used.
+- [x] `context` and `server` dependency groups, in `npm run check` and CI. `context`
+      is EDGAR Research and the shared kernel; `server` includes it and adds Trading
+      and the web server (the user's choice, 2026-12-12). `check:context` and
+      `check:server` import every module, and every module those import, in an
+      isolated environment with only that group (`scripts/check_imports.py`).
+      `pypdf` is in `server` but nothing imports it.
 
-Still to do:
-
-- [ ] `server` and `context` dependency groups, `check:server`, `check:context`
+Every check PROCESS.md lists is built.

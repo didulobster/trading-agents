@@ -2,33 +2,43 @@
 name="edgar-rag-skeleton"
 version="0.1.0"
 requires-python = ">=3.13"
-dependencies = [
-    "fastapi[standard]==0.115.6",
-    "uvicorn[standard]==0.32.0",
-    "pydantic==2.9.0",
-    "psycopg[binary,pool]>=3.3.4",
-    "pgvector>=0.4.2",
-    "anthropic>=0.105.2",
-    "openai>=1.109.1",
-    "pypdf==5.0.0",
-    "python-dotenv==1.0.0",
-    "tiktoken==0.8.0",
-    "typer==0.26.7",
-    "httpx==0.28.1",
-    "beautifulsoup4>=4.14.2",
-    "lxml>=6.1.1",
-    "sqlalchemy[asyncio]>=2.0.51",
-    "alembic>=1.18.4",
-    "asyncpg>=0.31.0",
-    "langgraph>=1.0.10",
-    "langgraph-checkpoint-postgres>=3.0.5",
-    "psycopg-pool>=3.3.1",
-    "pandas-ta-classic>=0.6.52",
-    "yfinance>=1.6.0",
-    "finnhub-python>=2.4.29",
-]
+# Runtime dependencies live in the `server` and `context` groups below, so
+# each can be checked on its own (npm run check:server, check:context).
+dependencies = []
 
 [dependency-groups]
+# EDGAR Research and the shared kernel: everything app/edgar_research imports.
+context = [
+    "alembic>=1.18.4",
+    "anthropic>=0.105.2",
+    "asyncpg>=0.31.0",
+    "beautifulsoup4>=4.14.2",
+    "fastapi[standard]==0.115.6",
+    "httpx==0.28.1",
+    "lxml>=6.1.1",
+    "openai>=1.109.1",
+    "pgvector>=0.4.2",
+    "psycopg[binary,pool]>=3.3.4",
+    "psycopg-pool>=3.3.1",
+    "pydantic==2.9.0",
+    "python-dotenv==1.0.0",
+    "sqlalchemy[asyncio]>=2.0.51",
+    "tiktoken==0.8.0",
+    "typer==0.26.7",
+    "pyyaml>=6.0.3",
+]
+# The backend, app.main: EDGAR Research plus Trading and the web server.
+server = [
+    {include-group = "context"},
+    "finnhub-python>=2.4.29",
+    "langgraph>=1.0.10",
+    "langgraph-checkpoint-postgres>=3.0.5",
+    "pandas>=3.0.5",
+    "pandas-ta-classic>=0.6.52",
+    "pypdf==5.0.0",
+    "uvicorn[standard]==0.32.0",
+    "yfinance>=1.6.0",
+]
 dev = [
     "pandas-stubs>=3.1.2.261202",
     "pyright>=1.1.414",
@@ -36,6 +46,9 @@ dev = [
     "pytest-cov>=7.1.0",
     "ruff>=0.17.7",
 ]
+
+[tool.uv]
+default-groups = ["server", "dev"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
