@@ -16,17 +16,27 @@ import typer
 from app.edgar_research.application.embedding_service import EmbeddingService
 from app.edgar_research.application.ingestion_service import IngestionService
 from app.edgar_research.application.reembed import reembed_ticker
+from app.edgar_research.infrastructure.chunking.section_chunker import chunk_filing
 from app.edgar_research.infrastructure.edgar.client import EdgarClient
 from app.edgar_research.infrastructure.edgar.ticker_resolver import TickerResolver
-from app.edgar_research.infrastructure.chunking.section_chunker import chunk_filing
 from app.edgar_research.infrastructure.parsing.filing_parser import parse_filing
-from app.edgar_research.infrastructure.queries.models import FilingDetail, FilingIssue, IncompleteFiling
+from app.edgar_research.infrastructure.queries.models import (
+    FilingDetail,
+    FilingIssue,
+    IncompleteFiling,
+)
 from app.edgar_research.infrastructure.repositories.chunk_repo import ChunkRepository
 from app.edgar_research.infrastructure.repositories.db import close_pool, init_pool
-from app.edgar_research.infrastructure.repositories.document_repo import DocumentRepository
+from app.edgar_research.infrastructure.repositories.document_repo import (
+    DocumentRepository,
+)
 from app.edgar_research.infrastructure.repositories.filing_repo import FilingRepository
-from app.edgar_research.infrastructure.repositories.listed_security_repo import ListedSecurityRepository
-from app.edgar_research.infrastructure.repositories.section_repo import SectionRepository
+from app.edgar_research.infrastructure.repositories.listed_security_repo import (
+    ListedSecurityRepository,
+)
+from app.edgar_research.infrastructure.repositories.section_repo import (
+    SectionRepository,
+)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -184,8 +194,10 @@ async def _fetch(ticker: str, form_type: str, limit: int, since_year: int | None
             typer.echo(f"  cached at {path}  ({path.stat().st_size:,} bytes)")
 
 async def _corpus_status(ticker: str | None, verbose: bool) -> None:
-    from app.edgar_research.infrastructure.repositories.db import init_pool, close_pool
-    from app.edgar_research.infrastructure.queries.corpus_status import CorpusStatusQuery
+    from app.edgar_research.infrastructure.queries.corpus_status import (
+        CorpusStatusQuery,
+    )
+    from app.edgar_research.infrastructure.repositories.db import close_pool, init_pool
 
     await init_pool()
     try:

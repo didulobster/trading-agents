@@ -15,14 +15,13 @@ from __future__ import annotations
 import pytest
 from langgraph.checkpoint.memory import InMemorySaver
 
-from app.shared import vault
 import app.trading.application.debate_nodes as debate_nodes
 import app.trading.application.nodes as nodes
 import app.trading.application.risk_nodes as risk_nodes
+from app.shared import vault
 from app.trading.domain.budget import NodeBudgetExceeded, RunTermination
 from app.trading.domain.decision_memo import Verdict
 from app.trading.infrastructure.graph import build_trading_graph
-
 from tests.trading.test_debate_graph import (
     _run,
     _stub_debate,

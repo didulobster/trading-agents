@@ -23,22 +23,16 @@ import re
 from pathlib import Path
 from typing import Literal
 
-from app.trading.infrastructure.structured_call import (
-    assert_within_budget,
-    call_with_schema_retry,
-    force_crash,
-    inline_refs,
-)
+from app.shared.cost import UsageSummary, log_cost
 from app.shared.llm import LLMClient, get_client
 from app.shared.llm.models import model_for, warn_if_unpriced
-
 from app.shared.vault import save_output
-from app.shared.cost import UsageSummary, log_cost
-from app.trading.application.risk_ledger import build_risk_ledger, build_slate, contested_ids
+from app.trading.application.risk_ledger import (
+    build_risk_ledger,
+    build_slate,
+    contested_ids,
+)
 from app.trading.domain.debate import DebateTurn, canonical_claims
-from app.trading.domain.sanitize import EXTERNAL_TEXT_FRAMING
-from app.trading.domain.trading_state import ANALYST_OUTPUTS
-from app.trading.infrastructure.cost_log import new_event_id, record_cost_event
 from app.trading.domain.risk import (
     PERSONAS,
     Persona,
@@ -46,9 +40,14 @@ from app.trading.domain.risk import (
     RiskTurn,
     RiskTurnPayload,
 )
+from app.trading.domain.sanitize import EXTERNAL_TEXT_FRAMING
+from app.trading.domain.trading_state import ANALYST_OUTPUTS
+from app.trading.infrastructure.cost_log import new_event_id, record_cost_event
 from app.trading.infrastructure.debate_port import (
     create_with_temperature_fallback,
     reasoning_config,
+)
+from app.trading.infrastructure.debate_port import (
     render_transcript as render_debate_transcript,
 )
 from app.trading.infrastructure.evidence import (
@@ -56,6 +55,12 @@ from app.trading.infrastructure.evidence import (
     quote_is_backed,
     report_texts,
     unbacked_figures,
+)
+from app.trading.infrastructure.structured_call import (
+    assert_within_budget,
+    call_with_schema_retry,
+    force_crash,
+    inline_refs,
 )
 
 Phase = Literal["enumerate", "score", "adjudicate", "respond"]

@@ -27,19 +27,35 @@ import argparse
 import asyncio
 import logging
 import os
-from pathlib import Path
 import sys
+from datetime import date, datetime
+from pathlib import Path
 from typing import Callable
+
 import yaml
 
-from datetime import date, datetime
-from app.edgar_research.agent.prompts import ANALYST_SYSTEM_PROMPT, NEWS_ASSESSMENT_PROMPT
-from app.edgar_research.agent.tools import TOOLS, execute_tool, get_calc_results, get_calc_steps, get_delegated_usage, get_provenance_corpus, get_session_log, get_unretried_rejected_calcs, record_log_line, reset_run_provenance, tool_usage_by_model
+from app.edgar_research.agent.prompts import (
+    ANALYST_SYSTEM_PROMPT,
+    NEWS_ASSESSMENT_PROMPT,
+)
+from app.edgar_research.agent.tools import (
+    TOOLS,
+    execute_tool,
+    get_calc_results,
+    get_calc_steps,
+    get_delegated_usage,
+    get_provenance_corpus,
+    get_session_log,
+    get_unretried_rejected_calcs,
+    record_log_line,
+    reset_run_provenance,
+    tool_usage_by_model,
+)
 from app.edgar_research.application.memo_verifier import verify_memo
-from app.shared.llm import MODEL_PRICING, get_client
-from app.shared.llm.models import model_for
 from app.shared.config import require_env
 from app.shared.cost import UsageSummary, log_cost
+from app.shared.llm import MODEL_PRICING, get_client
+from app.shared.llm.models import model_for
 from app.shared.ticker import ticker_arg
 from app.shared.vault import save_output
 

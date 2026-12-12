@@ -1,8 +1,10 @@
-from app.edgar_research.domain.chunk import Chunk
-from .db import cursor, get_connection
-
 from dataclasses import dataclass
 from datetime import date
+
+from app.edgar_research.domain.chunk import Chunk
+
+from .db import cursor, get_connection
+
 
 @dataclass(frozen=True)
 class ChunkSearchFilters:

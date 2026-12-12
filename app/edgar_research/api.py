@@ -2,27 +2,29 @@
 status. Mounted by app/main.py."""
 
 import asyncio
-from dataclasses import asdict
-from datetime import date, timedelta
 import logging
 import os
+from dataclasses import asdict
+from datetime import date, timedelta
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.shared.api_key import SPENDS_MONEY
-from app.shared.config import require_env
-from app.shared.llm.models import model_for
-from app.shared.ticker import Ticker, normalize_ticker
-from app.shared.token_usage import USAGE_HEADER, TokenUsage, encode_usage_header
-from app.edgar_research.application.citations import format_citation_tag
+from app.edgar_research.application.answer_service import answer_question
 from app.edgar_research.application.citation_verifier import verify_answer
+from app.edgar_research.application.citations import format_citation_tag
 from app.edgar_research.application.embedding_service import EmbeddingService
-from app.edgar_research.application.extraction_service import FinancialMetrics, MetricsExtractor
+from app.edgar_research.application.extraction_service import (
+    FinancialMetrics,
+    MetricsExtractor,
+)
 from app.edgar_research.application.ingestion_service import IngestionService
 from app.edgar_research.application.query_decomposer import QueryDecomposer
-from app.edgar_research.application.retrieval_service import RetrievalService, _fuse_across_queries
+from app.edgar_research.application.retrieval_service import (
+    RetrievalService,
+    _fuse_across_queries,
+)
 from app.edgar_research.infrastructure.edgar.client import (
     ANNUAL_FORMS,
     ANNUAL_REPORTS_NEEDED,
@@ -31,16 +33,26 @@ from app.edgar_research.infrastructure.edgar.client import (
 )
 from app.edgar_research.infrastructure.edgar.ticker_resolver import TickerResolver
 from app.edgar_research.infrastructure.queries.corpus_status import CorpusStatusQuery
-from app.edgar_research.infrastructure.repositories.db import get_connection
 from app.edgar_research.infrastructure.repositories.chunk_repo import (
     ChunkRepository,
     ChunkSearchFilters,
 )
-from app.edgar_research.infrastructure.repositories.document_repo import DocumentRepository
+from app.edgar_research.infrastructure.repositories.db import get_connection
+from app.edgar_research.infrastructure.repositories.document_repo import (
+    DocumentRepository,
+)
 from app.edgar_research.infrastructure.repositories.filing_repo import FilingRepository
-from app.edgar_research.infrastructure.repositories.listed_security_repo import ListedSecurityRepository
-from app.edgar_research.infrastructure.repositories.section_repo import SectionRepository
-from app.edgar_research.application.answer_service import answer_question
+from app.edgar_research.infrastructure.repositories.listed_security_repo import (
+    ListedSecurityRepository,
+)
+from app.edgar_research.infrastructure.repositories.section_repo import (
+    SectionRepository,
+)
+from app.shared.api_key import SPENDS_MONEY
+from app.shared.config import require_env
+from app.shared.llm.models import model_for
+from app.shared.ticker import Ticker, normalize_ticker
+from app.shared.token_usage import USAGE_HEADER, TokenUsage, encode_usage_header
 
 router = APIRouter()
 claude_model = model_for("answer")

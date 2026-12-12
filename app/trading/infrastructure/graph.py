@@ -1,7 +1,7 @@
 import functools
 from datetime import datetime, timezone
 
-from langgraph.graph import StateGraph, START, END
+from langgraph.graph import END, START, StateGraph
 
 from app.trading.application.debate_nodes import (
     bear_turn_node,
@@ -13,11 +13,11 @@ from app.trading.application.guards import check_run_guards
 from app.trading.application.nodes import (
     fundamentals_node,
     graceful_abort_node,
-    technical_node,
-    valuation_node,
     news_node,
     sentiment_node,
     synthesizer_node,
+    technical_node,
+    valuation_node,
 )
 from app.trading.application.risk_nodes import (
     aggressive_turn_node,

@@ -42,14 +42,17 @@ import re
 from dataclasses import dataclass, field
 from itertools import combinations, product
 
+from app.edgar_research.application.number_matching import NUMBER_RE as _NUMBER_RE
+from app.edgar_research.application.number_matching import half_step as _half_step
 from app.edgar_research.application.number_matching import (
-    NUMBER_RE as _NUMBER_RE,
-    half_step as _half_step,
     matches_token as _matches_corpus_token,
+)
+from app.edgar_research.application.number_matching import (
     number_tokens as _corpus_number_tokens,
+)
+from app.edgar_research.application.number_matching import (
     number_variants as _number_variants,
 )
-
 
 # ---------------------------------------------------------------------------
 # What we pull out of an answer

@@ -12,8 +12,12 @@ on node completion.
 import pytest
 
 from app.edgar_research.agent import tools as tool_mod
-from app.edgar_research.agent.tools import TOOLS, _strictify, _validate_tool_inputs, execute_tool
-
+from app.edgar_research.agent.tools import (
+    TOOLS,
+    _strictify,
+    _validate_tool_inputs,
+    execute_tool,
+)
 
 # ---------------------------------------------------------------------------
 # The validator — recovery

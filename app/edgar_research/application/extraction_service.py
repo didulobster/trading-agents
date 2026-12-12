@@ -1,12 +1,12 @@
-from app.shared.token_usage import TokenUsage
 from datetime import date
 from typing import Literal
 
-from app.shared.llm import get_client
-from app.shared.llm.models import model_for
 from pydantic import BaseModel, field_validator
 
 from app.edgar_research.infrastructure.repositories.chunk_repo import RetrievedChunk
+from app.shared.llm import get_client
+from app.shared.llm.models import model_for
+from app.shared.token_usage import TokenUsage
 
 
 class FinancialMetrics(BaseModel):

@@ -30,8 +30,23 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "pyright>=1.1.414",
     "pytest>=9.1.1",
+    "ruff>=0.17.7",
 ]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
+
+[tool.pyright]
+include = ["app", "tests"]
+typeCheckingMode = "basic"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.ruff.lint.per-file-ignores]
+# Entry points call load_env() before importing modules that read settings.
+"app/edgar_research/cli.py" = ["E402"]
+"app/edgar_research/scripts/*" = ["E402"]
+"scripts/*" = ["E402"]

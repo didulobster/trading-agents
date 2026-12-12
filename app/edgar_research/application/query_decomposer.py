@@ -1,10 +1,10 @@
-from dataclasses import dataclass, field
 import logging
-
-from app.shared.token_usage import TokenUsage, response_text
 import re
+from dataclasses import dataclass, field
+
 from app.shared.llm import create_with_temperature_fallback, get_client
 from app.shared.llm.models import model_for
+from app.shared.token_usage import TokenUsage, response_text
 
 logger = logging.getLogger(__name__)
 
@@ -129,7 +129,7 @@ class QueryDecomposer:
         Full pipeline: detect, then rewrite if needed.
         Returns the original query unchanged if no rewrite is needed.
         """
-        rewrite_type = self.needs_rewrite(query);
+        rewrite_type = self.needs_rewrite(query)
         if rewrite_type is None:
             logger.debug("Query does not need rewriting: %s", query[:80])
             return DecompositionResult(

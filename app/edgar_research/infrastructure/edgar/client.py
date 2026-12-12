@@ -1,10 +1,11 @@
 # the HTTP client with rate limiting
 import asyncio
 import logging
-from pathlib import Path
 from datetime import date, datetime
+from pathlib import Path
 
 import httpx
+
 from .models import FilingSummary
 
 logger = logging.getLogger(__name__)

@@ -25,7 +25,6 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -88,7 +87,9 @@ def summarize(ranks: list[int | None]) -> dict[str, float]:
 
 
 def _filters(gold: GoldQuestion):
-    from app.edgar_research.infrastructure.repositories.chunk_repo import ChunkSearchFilters
+    from app.edgar_research.infrastructure.repositories.chunk_repo import (
+        ChunkSearchFilters,
+    )
 
     return ChunkSearchFilters(
         tickers=[gold.ticker],
@@ -108,7 +109,9 @@ async def _rank_all(
     from app.edgar_research.application.repeats import collapse_repeats
     from app.edgar_research.application.retrieval_service import RetrievalService
     from app.edgar_research.application.synonyms import with_filer_terms
-    from app.edgar_research.infrastructure.repositories.chunk_repo import ChunkRepository
+    from app.edgar_research.infrastructure.repositories.chunk_repo import (
+        ChunkRepository,
+    )
 
     repo = ChunkRepository()
     embedder = EmbeddingService()
@@ -172,7 +175,11 @@ def _print_report(golds: list[GoldQuestion], ranks: dict[str, dict[str, int | No
 
 async def _check_gold(golds: list[GoldQuestion]) -> int:
     """Every answer string must exist in the chunks the question filters to."""
-    from app.edgar_research.infrastructure.repositories.db import close_pool, cursor, init_pool
+    from app.edgar_research.infrastructure.repositories.db import (
+        close_pool,
+        cursor,
+        init_pool,
+    )
 
     await init_pool()
     missing = 0

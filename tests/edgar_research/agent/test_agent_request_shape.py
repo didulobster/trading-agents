@@ -164,9 +164,9 @@ def test_response_text_joins_every_text_block_not_just_the_first():
 
 @pytest.mark.anyio
 async def test_ask_returns_an_explicit_empty_answer_rather_than_a_500(monkeypatch):
+    import app.edgar_research.application.answer_service as answer_service
     from app.edgar_research.domain.chunk import Chunk
     from app.edgar_research.infrastructure.repositories.chunk_repo import RetrievedChunk
-    import app.edgar_research.application.answer_service as answer_service
 
     chunk = Chunk(
         id=1, section_id=1, content="Revenue was $64.9 billion.", chunk_index=0,

@@ -14,8 +14,6 @@ import os
 import time
 from datetime import date, datetime, timezone
 
-import pytest
-
 from app.trading.infrastructure.news_data_port import (
     MAX_ARTICLES,
     _to_utc_date,

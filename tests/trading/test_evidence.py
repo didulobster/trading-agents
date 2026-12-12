@@ -10,7 +10,6 @@ from app.trading.infrastructure.evidence import (
     unbacked_figures,
 )
 
-
 # ---------------------------------------------------------------------------
 # (b) Numeric fabrication guard
 # ---------------------------------------------------------------------------

@@ -14,12 +14,12 @@ from __future__ import annotations
 import json
 from datetime import date
 
+import httpx
 import pytest
+from anthropic import BadRequestError
 from pydantic import ValidationError
 
 import app.trading.infrastructure.debate_port as port
-from app.trading.domain.valuation import build_valuation_report
-from app.trading.infrastructure import evidence
 from app.trading.domain.debate import (
     DebateClaim,
     DebateTurn,
@@ -29,7 +29,8 @@ from app.trading.domain.debate import (
 from app.trading.domain.fundamentals_report import FundamentalsReport
 from app.trading.domain.news_digest import NewsDigest, NewsItem, SentimentSummary
 from app.trading.domain.technical_report import TechnicalIndicators, TechnicalReport
-
+from app.trading.domain.valuation import build_valuation_report
+from app.trading.infrastructure import evidence
 
 # ---------------------------------------------------------------------------
 # Fakes
@@ -1212,9 +1213,10 @@ def test_the_pack_layout_does_not_depend_on_which_legs_ran():
     cache never hits."""
     full = evidence.build_evidence_pack(_state())
     partial = evidence.build_evidence_pack({"ticker": "ACN"})
-    heads = lambda pack: [
-        line.split(":")[0] for line in pack.splitlines() if line[:1].isupper() and ":" in line
-    ][:5]
+    def heads(pack):
+        return [
+            line.split(":")[0] for line in pack.splitlines() if line[:1].isupper() and ":" in line
+        ][:5]
     assert heads(full)[:4] == heads(partial)[:4]
 
 
@@ -1249,7 +1251,7 @@ def test_cost_is_computed_at_the_debate_model_s_rate_not_the_researcher_s():
     TRADING_DEBATE_MODEL can point the debate somewhere else — and a Sonnet
     debate priced as Haiku is understated ~3x, which is exactly the wrong
     number for a budget assertion to wave through."""
-    from app.shared.cost import compute_cost, UsageSummary
+    from app.shared.cost import UsageSummary, compute_cost
 
     usage = UsageSummary()
     usage.input_tokens = 1_000_000
@@ -1325,9 +1327,6 @@ async def test_the_running_debate_cost_is_asserted_against_the_budget(monkeypatc
 # ("temperature is deprecated for this model"), while Haiku 4.5 accepts the
 # identical parameter. The fallback must retry once without it, not raise.
 # ---------------------------------------------------------------------------
-
-import httpx
-from anthropic import BadRequestError
 
 
 def _bad_request(message: str) -> BadRequestError:

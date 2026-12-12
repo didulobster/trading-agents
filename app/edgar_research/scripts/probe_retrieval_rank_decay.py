@@ -16,52 +16,76 @@ and on a majority of questions it carries filing sections nothing else
 retrieved -- which is exactly what a cross-section forensic checklist is
 looking for.
 """
-import asyncio, ast, re, statistics
+
+import ast
+import asyncio
+import re
+import statistics
 from pathlib import Path
+
 from app.shared.config import load_env
+
 load_env()
 from app.edgar_research.application.embedding_service import EmbeddingService
 from app.edgar_research.application.retrieval_service import RetrievalService
-from app.edgar_research.infrastructure.repositories.chunk_repo import ChunkRepository, ChunkSearchFilters
-from app.edgar_research.infrastructure.repositories.db import init_pool, close_pool
+from app.edgar_research.infrastructure.repositories.chunk_repo import (
+    ChunkRepository,
+    ChunkSearchFilters,
+)
+from app.edgar_research.infrastructure.repositories.db import close_pool, init_pool
 
 V = Path("/Users/wilsonsmacmini/Documents/Obsidian Vault/EDGAR-MEMO/memos")
+
 
 def questions(t):
     p = next(V.glob(f"{t}/20260827/*/{t}-fundamental-provenance.md"))
     out = []
-    for c in re.findall(r'\[tool call\] ask_edgar\((\{.*?\})\)\n', p.read_text(), re.S):
-        try: out.append(ast.literal_eval(c)["question"])
-        except Exception: pass
+    for c in re.findall(r"\[tool call\] ask_edgar\((\{.*?\})\)\n", p.read_text(), re.S):
+        try:
+            out.append(ast.literal_eval(c)["question"])
+        except Exception:
+            pass
     return out
+
 
 async def main():
     await init_pool()
     try:
-        r = RetrievalService(embedding_service=EmbeddingService(), chunk_repo=ChunkRepository())
+        r = RetrievalService(
+            embedding_service=EmbeddingService(), chunk_repo=ChunkRepository()
+        )
         by_rank = {i: [] for i in range(8)}
-        uniq_sections = 0; total_q = 0
+        uniq_sections = 0
+        total_q = 0
         for t in ("NFLX", "AVGO", "ACN"):
             for q in questions(t):
                 hits = await r.retrieve(q, k=8, filters=ChunkSearchFilters(tickers=[t]))
-                if len(hits) < 8: continue
+                if len(hits) < 8:
+                    continue
                 total_q += 1
-                for i, h in enumerate(hits): by_rank[i].append(h.similarity)
+                for i, h in enumerate(hits):
+                    by_rank[i].append(h.similarity)
                 top5 = {tuple(h.chunk.section_path) for h in hits[:5]}
                 tail = {tuple(h.chunk.section_path) for h in hits[5:]}
-                if tail - top5: uniq_sections += 1
+                if tail - top5:
+                    uniq_sections += 1
         print(f"{total_q} questions with a full k=8 result set\n")
         print(f"{'rank':>5}{'mean sim':>11}{'median':>10}")
         for i in range(8):
             v = by_rank[i]
-            print(f"{i+1:>5}{statistics.mean(v):>11.4f}{statistics.median(v):>10.4f}")
-        m5 = statistics.mean(by_rank[4]); m6 = statistics.mean(by_rank[5])
-        m1 = statistics.mean(by_rank[0]); m8 = statistics.mean(by_rank[7])
-        print(f"\nrank5 -> rank6 drop: {(m5-m6)/m5*100:.1f}%")
-        print(f"rank1 -> rank8 decay: {(m1-m8)/m1*100:.1f}%")
-        print(f"\nquestions where ranks 6-8 add a section_path not in ranks 1-5: "
-              f"{uniq_sections}/{total_q} ({uniq_sections/total_q*100:.0f}%)")
+            print(f"{i + 1:>5}{statistics.mean(v):>11.4f}{statistics.median(v):>10.4f}")
+        m5 = statistics.mean(by_rank[4])
+        m6 = statistics.mean(by_rank[5])
+        m1 = statistics.mean(by_rank[0])
+        m8 = statistics.mean(by_rank[7])
+        print(f"\nrank5 -> rank6 drop: {(m5 - m6) / m5 * 100:.1f}%")
+        print(f"rank1 -> rank8 decay: {(m1 - m8) / m1 * 100:.1f}%")
+        print(
+            f"\nquestions where ranks 6-8 add a section_path not in ranks 1-5: "
+            f"{uniq_sections}/{total_q} ({uniq_sections / total_q * 100:.0f}%)"
+        )
     finally:
         await close_pool()
+
 
 asyncio.run(main())

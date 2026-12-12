@@ -1,5 +1,6 @@
-import os
 import logging
+import os
+
 from openai import AsyncOpenAI
 
 from app.shared.config import require_env

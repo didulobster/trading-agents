@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from app.trading.domain.risk import PERSONAS, Persona, RiskLedgerEntry, RiskTurn
 
+
 def unexpected_missing_scores(entry: RiskLedgerEntry) -> list[Persona]:
     """`entry.missing_scores`, minus the absences the panel's own protocol
     requires.
@@ -114,7 +115,7 @@ def build_risk_ledger(risk_turns: list[RiskTurn]) -> list[RiskLedgerEntry]:
         entry.missing_scores = [p for p in PERSONAS if p not in entry.scores]
         if len(entry.scores) >= 2:
             severities = [s for s, _ in entry.scores.values()]
-            likelihoods = [l for _, l in entry.scores.values()]
+            likelihoods = [lk for _, lk in entry.scores.values()]
             entry.severity_spread = max(severities) - min(severities)
             entry.likelihood_spread = max(likelihoods) - min(likelihoods)
             entry.contested = (

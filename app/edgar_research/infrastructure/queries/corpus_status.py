@@ -2,7 +2,10 @@ import re
 from datetime import date
 
 from app.edgar_research.infrastructure.queries.models import (
-    CorpusSummaryRow, FilingDetail, FilingIssue, IncompleteFiling,
+    CorpusSummaryRow,
+    FilingDetail,
+    FilingIssue,
+    IncompleteFiling,
 )
 from app.edgar_research.infrastructure.repositories.db import get_connection
 

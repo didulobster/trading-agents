@@ -13,7 +13,7 @@ from datetime import date, timedelta
 import pytest
 
 import app.trading.application.nodes as nodes
-from app.trading.domain.decision_memo import DecisionMemo, Verdict, EvidenceQuality
+from app.trading.domain.decision_memo import DecisionMemo, EvidenceQuality, Verdict
 from app.trading.domain.news_digest import NewsDigest, NewsItem, SentimentSummary
 
 AS_OF = date(2025, 3, 15)

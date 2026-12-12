@@ -2,9 +2,9 @@ from contextlib import asynccontextmanager
 from typing import AsyncIterator
 
 import psycopg
+from pgvector.psycopg import register_vector_async
 from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool
-from pgvector.psycopg import register_vector_async
 
 from app.shared.config import require_env
 

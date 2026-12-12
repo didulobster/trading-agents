@@ -42,16 +42,9 @@ import re
 from collections import Counter
 from dataclasses import dataclass, field
 
-from app.trading.infrastructure.structured_call import (
-    assert_within_budget,
-    call_with_schema_retry,
-    force_crash,
-    inline_refs,
-)
+from app.shared.cost import UsageSummary, log_cost
 from app.shared.llm import LLMClient, get_client
 from app.shared.llm.models import model_for, warn_if_unpriced
-
-from app.shared.cost import UsageSummary, log_cost
 from app.trading.domain.budget import CostEvent
 from app.trading.domain.debate import DebateClaim, DebateTurn, canonical_claims
 from app.trading.domain.decision_memo import (
@@ -74,6 +67,12 @@ from app.trading.infrastructure.evidence import (
     build_evidence_pack,
     report_texts,
     unbacked_figures,
+)
+from app.trading.infrastructure.structured_call import (
+    assert_within_budget,
+    call_with_schema_retry,
+    force_crash,
+    inline_refs,
 )
 
 # Follows the project-wide model from .env (LLM_CLAUDE_MODEL), same override

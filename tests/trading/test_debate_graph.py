@@ -21,7 +21,7 @@ import app.trading.application.nodes as nodes
 import app.trading.application.risk_nodes as risk_nodes
 from app.trading.application.debate_router import MAX_ROUNDS, MAX_TURNS
 from app.trading.domain.debate import DebateClaim, DebateTurn, DebateTurnPayload
-from app.trading.domain.decision_memo import DecisionMemo, Verdict, EvidenceQuality
+from app.trading.domain.decision_memo import DecisionMemo, EvidenceQuality, Verdict
 from app.trading.domain.fundamentals_report import FundamentalsReport
 from app.trading.domain.risk import PERSONAS, RiskTurn, RiskTurnPayload
 from app.trading.infrastructure.graph import build_trading_graph

@@ -3,21 +3,20 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from app.shared.cost import UsageSummary, log_cost
 from app.shared.llm import get_client
 from app.shared.llm.models import model_for, warn_if_unpriced
-
-# Its own knob (TRADING_TECHNICAL_MODEL), defaulting to the
-# project-wide model — which is all this role had before.
-TECHNICAL_MODEL = model_for("technical")
-warn_if_unpriced(TECHNICAL_MODEL, "technical")
-
 from app.shared.vault import save_output
-from app.shared.cost import UsageSummary, log_cost
 from app.trading.application.technical_indicators import derive_relations
 from app.trading.domain.budget import CostEvent
 from app.trading.domain.technical_report import TechnicalIndicators, TechnicalReport
 from app.trading.infrastructure.cost_log import new_event_id, record_cost_event
 from app.trading.infrastructure.evidence import unmatched_by_tolerance
+
+# Its own knob (TRADING_TECHNICAL_MODEL), defaulting to the
+# project-wide model — which is all this role had before.
+TECHNICAL_MODEL = model_for("technical")
+warn_if_unpriced(TECHNICAL_MODEL, "technical")
 
 TECHNICAL_INTERPRETER_SYSTEM_PROMPT = """\
 You are a technical analysis interpreter. You will be given a set of already-computed

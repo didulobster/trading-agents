@@ -2,13 +2,17 @@ import asyncio
 import logging
 
 from app.edgar_research.application.date_hints import narrow_by_date_hints
-from app.edgar_research.application.query_decomposer import DecompositionResult, QueryDecomposer
+from app.edgar_research.application.query_decomposer import (
+    DecompositionResult,
+    QueryDecomposer,
+)
 from app.edgar_research.application.synonyms import with_filer_terms
 from app.edgar_research.infrastructure.repositories.chunk_repo import (
     ChunkRepository,
     ChunkSearchFilters,
     RetrievedChunk,
 )
+
 from .embedding_service import EmbeddingService
 from .repeats import collapse_repeats
 

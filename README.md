@@ -278,6 +278,9 @@ unregistered domain type serializes fine in-process and breaks only when another
 reads the checkpoint back. Skipped, they read as passing, so **CI runs them against a real
 pgvector service** (`.github/workflows/tests.yml`).
 
+CI also runs `uv run ruff check .` (rules in `pyproject.toml`). Pyright is configured
+there too (`uv run pyright`) but is not yet enforced: the tree still has type errors.
+
 The pure-function design is what makes this affordable: routers, guards and domain rules
 are exhaustively testable in milliseconds at zero API cost.
 
@@ -300,7 +303,7 @@ app/
     interface/               CLI, run lifecycle, /trading/analyze (api.py)
   shared/                    shared kernel: llm/ (provider routing, model table, pricing),
                              config, cost log path, token usage
-.github/workflows/tests.yml   CI: pytest against a real pgvector service
+.github/workflows/tests.yml   CI: ruff, and pytest against a real pgvector service
 .env.example                 every variable, commented
 scripts/                     trading validation batteries and probes
 tests/

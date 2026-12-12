@@ -16,9 +16,8 @@ from datetime import date
 import httpx
 from pydantic import ValidationError
 
-from app.shared.token_usage import USAGE_HEADER, TokenUsage, decode_usage_header
 from app.edgar_research.application.number_matching import value_in_text, value_spans
-
+from app.shared.token_usage import USAGE_HEADER, TokenUsage, decode_usage_header
 
 logger = logging.getLogger(__name__)
 

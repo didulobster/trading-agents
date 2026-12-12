@@ -15,7 +15,6 @@ from app.trading.domain.news_digest import AGGREGATED_RELEVANCE
 from app.trading.domain.trading_state import ANALYST_OUTPUTS
 from app.trading.domain.valuation_audit import render_valuation
 
-
 # ---------------------------------------------------------------------------
 # Evidence pack
 # ---------------------------------------------------------------------------

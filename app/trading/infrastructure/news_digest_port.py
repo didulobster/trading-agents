@@ -5,17 +5,10 @@ import json
 from pathlib import Path
 from typing import Any
 
-from app.trading.infrastructure.structured_call import assert_within_budget
+from app.shared.cost import UsageSummary, log_cost
 from app.shared.llm import LLMClient, get_client
 from app.shared.llm.models import model_for, warn_if_unpriced
-
-# Its own knob (TRADING_NEWS_DIGEST_MODEL), defaulting to the
-# project-wide model — which is all this role had before.
-NEWS_DIGEST_MODEL = model_for("news_digest")
-warn_if_unpriced(NEWS_DIGEST_MODEL, "news")
-
 from app.shared.vault import save_output
-from app.shared.cost import UsageSummary, log_cost
 from app.trading.domain.budget import CostEvent
 from app.trading.domain.errors import VendorError
 from app.trading.domain.news_digest import (
@@ -26,6 +19,12 @@ from app.trading.domain.news_digest import (
 )
 from app.trading.domain.sanitize import EXTERNAL_TEXT_FRAMING, sanitize_external_text
 from app.trading.infrastructure.cost_log import new_event_id, record_cost_event
+from app.trading.infrastructure.structured_call import assert_within_budget
+
+# Its own knob (TRADING_NEWS_DIGEST_MODEL), defaulting to the
+# project-wide model — which is all this role had before.
+NEWS_DIGEST_MODEL = model_for("news_digest")
+warn_if_unpriced(NEWS_DIGEST_MODEL, "news")
 
 BATCH_SIZE = 15
 # Sized against Haiku's output profile with no headroom, which is how a

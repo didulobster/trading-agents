@@ -2,6 +2,7 @@
 from dataclasses import dataclass, field
 from datetime import date
 
+
 @dataclass(frozen=True)
 class FilingSummary:
     """One filing as return by the submission endpoint. """

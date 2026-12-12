@@ -26,7 +26,8 @@ import json
 from dataclasses import dataclass, field
 from typing import Any
 
-from openai import AsyncOpenAI, BadRequestError as _OpenAIBadRequestError
+from openai import AsyncOpenAI
+from openai import BadRequestError as _OpenAIBadRequestError
 
 
 class LLMBadRequestError(Exception):

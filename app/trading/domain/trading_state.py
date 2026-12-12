@@ -1,6 +1,7 @@
 import operator
 from datetime import date
 from typing import Annotated, TypedDict
+
 from app.trading.domain.budget import CostEvent, RunBudget, RunTermination
 from app.trading.domain.debate import DebateTurn
 from app.trading.domain.decision_memo import DecisionMemo
