@@ -34,11 +34,13 @@ class FilingRepository:
                 )
                 row = await cur.fetchone()
                 await conn.commit()
-        return filing.model_copy(update={
-            "id": row["id"],
-            "created_at": row["created_at"],
-            "updated_at": row["updated_at"],
-        })
+        return filing.model_copy(
+            update={
+                "id": row["id"],
+                "created_at": row["created_at"],
+                "updated_at": row["updated_at"],
+            }
+        )
 
     async def mark_status(
         self,

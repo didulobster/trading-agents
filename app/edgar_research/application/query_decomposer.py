@@ -84,15 +84,18 @@ Rules:
 Original query: "{question}"
 Rewritten queries:"""
 
+
 @dataclass(frozen=True)
 class DecompositionResult:
     """Result of query decomposition."""
+
     original_query: str
     was_decomposed: bool
-    sub_queries: list[str]   # if not decomposed, contains [original_query]
+    sub_queries: list[str]  # if not decomposed, contains [original_query]
     # Zero on the regex-only path, which is the common case: `needs_rewrite`
     # returning None means no LLM call happened at all.
     usage: TokenUsage = field(default_factory=TokenUsage)
+
 
 class QueryDecomposer:
     """
@@ -116,7 +119,7 @@ class QueryDecomposer:
 
     def needs_rewrite(self, query: str) -> str | None:
         """Stage 1: cheap detection.
-            Returns 'decompose', 'expand', or None.
+        Returns 'decompose', 'expand', or None.
         """
         if _NEEDS_REWRITE_SIGNALS.search(query):
             return "decompose"
@@ -152,10 +155,12 @@ class QueryDecomposer:
             model=self._model,
             max_tokens=512,
             temperature=0,
-            messages=[{
-                "role": "user",
-                "content": prompt,
-            }],
+            messages=[
+                {
+                    "role": "user",
+                    "content": prompt,
+                }
+            ],
         )
         # Falls back to the original question below when this is empty,
         # which is the same path an unusable rewrite already took.
@@ -187,4 +192,4 @@ class QueryDecomposer:
             was_decomposed=True,
             sub_queries=sub_queries,
             usage=usage,
-        ) 
+        )

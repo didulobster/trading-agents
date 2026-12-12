@@ -74,6 +74,7 @@ def summaries(monkeypatch):
 # runner.start_or_resume
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.anyio
 async def test_a_new_run_starts_with_everything_the_nodes_require(summaries):
     graph = FakeGraph()
@@ -134,8 +135,12 @@ async def test_a_live_resume_continues_from_its_checkpoint_and_logs_its_summary(
     )
     checkpoint_as_of = date(2026, 8, 20)
     finished = {
-        "ticker": "ACN", "as_of_date": checkpoint_as_of, "run_id": "trading-ACN",
-        "budget": live, "cost_events": [], "decision_memo": _memo(),
+        "ticker": "ACN",
+        "as_of_date": checkpoint_as_of,
+        "run_id": "trading-ACN",
+        "budget": live,
+        "cost_events": [],
+        "decision_memo": _memo(),
     }
     graph = FakeGraph(
         values={"ticker": "ACN", "budget": live}, next_=("technical",), result=finished
@@ -145,7 +150,7 @@ async def test_a_live_resume_continues_from_its_checkpoint_and_logs_its_summary(
 
     assert outcome.status == "resumed"
     [(inputs, _)] = graph.invocations
-    assert inputs is None   # continue the checkpoint; never re-seed it
+    assert inputs is None  # continue the checkpoint; never re-seed it
     [summary] = summaries
     assert summary["resumed"] is True
     assert summary["run_id"] == "trading-ACN"
@@ -167,6 +172,7 @@ def test_a_subset_run_gets_its_own_default_thread():
 # ---------------------------------------------------------------------------
 # POST /trading/analyze
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture
 def client(monkeypatch, tmp_path, summaries):
@@ -199,10 +205,16 @@ def test_the_api_passes_as_of_date_and_budget_through(client, monkeypatch):
     graph = FakeGraph()
     monkeypatch.setattr(main.app.state, "trading_graph", graph, raising=False)
 
-    resp = client.post("/trading/analyze", json={
-        "ticker": "ACN", "as_of_date": "2026-08-28", "max_usd": 0.4,
-        "wall_clock_timeout_s": 900, "thread_id": "trading-ACN-api",
-    })
+    resp = client.post(
+        "/trading/analyze",
+        json={
+            "ticker": "ACN",
+            "as_of_date": "2026-08-28",
+            "max_usd": 0.4,
+            "wall_clock_timeout_s": 900,
+            "thread_id": "trading-ACN-api",
+        },
+    )
 
     assert resp.status_code == 200, resp.text
     [(inputs, _)] = graph.invocations

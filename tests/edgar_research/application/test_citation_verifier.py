@@ -10,11 +10,13 @@ def test_number_matching_unretried_rejected_calc_is_flagged_not_unverified():
     fabricated, its derivation just isn't backed by a passing tool call."""
     answer = "Free cash flow grew 26.2% year over year."
     corpus = {0: "Free cash flow grew 26.2% year over year, per the MD&A."}
-    rejected = [{
-        "value": 26.233,
-        "reason": "Rejected: fiscal-period mismatch",
-        "expression": "(10874.4 - 8614.518) / 8614.518 * 100",
-    }]
+    rejected = [
+        {
+            "value": 26.233,
+            "reason": "Rejected: fiscal-period mismatch",
+            "expression": "(10874.4 - 8614.518) / 8614.518 * 100",
+        }
+    ]
 
     report = verify_answer(answer, corpus, computed_values=[], rejected_calcs=rejected)
 
@@ -29,15 +31,15 @@ def test_number_matching_retried_calc_is_not_flagged():
     validated this run."""
     answer = "Free cash flow grew 26.2% year over year."
     corpus = {0: "Free cash flow grew 26.2% year over year, per the MD&A."}
-    rejected = [{
-        "value": 26.233,
-        "reason": "Rejected: fiscal-period mismatch",
-        "expression": "(10874.4 - 8614.518) / 8614.518 * 100",
-    }]
+    rejected = [
+        {
+            "value": 26.233,
+            "reason": "Rejected: fiscal-period mismatch",
+            "expression": "(10874.4 - 8614.518) / 8614.518 * 100",
+        }
+    ]
 
-    report = verify_answer(
-        answer, corpus, computed_values=[26.233], rejected_calcs=rejected
-    )
+    report = verify_answer(answer, corpus, computed_values=[26.233], rejected_calcs=rejected)
 
     assert report.flagged == []
 
@@ -54,11 +56,13 @@ def test_near_boundary_rounding_error_still_matches_rejected_calc():
     one wasn't — until matching became a numeric distance check."""
     answer = "Asia Pacific operating margin was 18.1% in FY2025."
     corpus = {0: answer}
-    rejected = [{
-        "value": 1810.0 / 9972.305 * 100,
-        "reason": "Rejected: no tool returned these figures during this run: 9972.305",
-        "expression": "1810.0 / 9972.305 * 100",
-    }]
+    rejected = [
+        {
+            "value": 1810.0 / 9972.305 * 100,
+            "reason": "Rejected: no tool returned these figures during this run: 9972.305",
+            "expression": "1810.0 / 9972.305 * 100",
+        }
+    ]
 
     report = verify_answer(answer, corpus, computed_values=[], rejected_calcs=rejected)
 
@@ -71,11 +75,13 @@ def test_unrelated_number_far_from_any_rejected_value_is_not_flagged():
     figures that simply aren't related to any rejected calculation."""
     answer = "Revenue was 64270 in FY2023."
     corpus = {0: answer}
-    rejected = [{
-        "value": 18.15,
-        "reason": "Rejected: fiscal-period mismatch",
-        "expression": "1810.0 / 9972.305 * 100",
-    }]
+    rejected = [
+        {
+            "value": 18.15,
+            "reason": "Rejected: fiscal-period mismatch",
+            "expression": "1810.0 / 9972.305 * 100",
+        }
+    ]
 
     report = verify_answer(answer, corpus, computed_values=[], rejected_calcs=rejected)
 
@@ -98,13 +104,15 @@ def test_fabricated_segment_figures_no_longer_hide_inside_bigger_numbers():
         "reflects lower business optimization costs in the region "
         "($44.6M in FY2025)."
     )
-    corpus = {0: (
-        "Total business optimization costs were $615 million in FY2025 "
-        "and $438 million in FY2024. Segment operating margins were 15%, "
-        "13%, and 18% respectively. A separate rollforward table shows "
-        "$3,420.5 thousand, $1,283.2 million, and $2,344.63 million for "
-        "unrelated line items."
-    )}
+    corpus = {
+        0: (
+            "Total business optimization costs were $615 million in FY2025 "
+            "and $438 million in FY2024. Segment operating margins were 15%, "
+            "13%, and 18% respectively. A separate rollforward table shows "
+            "$3,420.5 thousand, $1,283.2 million, and $2,344.63 million for "
+            "unrelated line items."
+        )
+    }
 
     report = verify_answer(answer, corpus, computed_values=[], rejected_calcs=[])
 
@@ -142,13 +150,15 @@ def test_fabricated_table_figures_cannot_verify_against_percentages():
     With direction-aware tolerances (and sim scores kept out of the corpus
     at the source, tested separately in test_tools), a fabricated figure
     can no longer verify against percentages it has no relation to."""
-    corpus = {0: (
-        "The filing does not contain the complete operating cash flow "
-        "figures. Revenue grew 11.5% in local currency. Operating margin "
-        "was 9.1% for one segment and 9.5% for another. Free cash flow "
-        "was 10,874.36.\nSources:\n  [ACN 10-K 2025 §Item 7] sim=\n"
-        "  [ACN 10-K 2025 §Item 8] sim="
-    )}
+    corpus = {
+        0: (
+            "The filing does not contain the complete operating cash flow "
+            "figures. Revenue grew 11.5% in local currency. Operating margin "
+            "was 9.1% for one segment and 9.5% for another. Free cash flow "
+            "was 10,874.36.\nSources:\n  [ACN 10-K 2025 §Item 7] sim=\n"
+            "  [ACN 10-K 2025 §Item 8] sim="
+        )
+    }
     memo = (
         "| Operating Cash Flow ($M) | 11,474.4 | 9,131.0 | 9,524.3 |\n"
         "| Capital Expenditures ($M) | 600.0 | 516.5 | 528.2 |\n"
@@ -168,10 +178,12 @@ def test_scale_restatement_of_real_figure_still_verifies():
     in millions (877,433 -> 877.4), and the same restated to a whole
     number (615,433 -> 615) — the memo's precision is its rounding slop,
     half a step in the last displayed decimal."""
-    corpus = {0: (
-        "Total revenues were $877,433 thousand. Business optimization "
-        "costs were $615,433 thousand."
-    )}
+    corpus = {
+        0: (
+            "Total revenues were $877,433 thousand. Business optimization "
+            "costs were $615,433 thousand."
+        )
+    }
     memo = "Revenue was $877.4M against optimization costs of $615M."
 
     report = verify_answer(memo, corpus, computed_values=[], rejected_calcs=[])
@@ -207,11 +219,13 @@ def test_figure_matching_rejected_calc_is_not_also_listed_unverified():
     verified/unverified classification."""
     answer = "Leverage rose to 0.50x in FY2025."
     corpus = {0: "The filing discusses debt levels but no ratio figures."}
-    rejected = [{
-        "value": 0.5035,
-        "reason": "Rejected: no tool returned these figures during this run",
-        "expression": "(114484 + 5034169) / 10226000",
-    }]
+    rejected = [
+        {
+            "value": 0.5035,
+            "reason": "Rejected: no tool returned these figures during this run",
+            "expression": "(114484 + 5034169) / 10226000",
+        }
+    ]
 
     report = verify_answer(answer, corpus, computed_values=[], rejected_calcs=rejected)
 
@@ -278,11 +292,13 @@ def test_verify_memo_adds_underived_arithmetic_section():
 def test_verify_memo_adds_unbacked_derivations_section():
     memo = "Free cash flow grew 26.2% year over year."
     corpus = "Free cash flow grew 26.2% year over year, per the MD&A."
-    rejected = [{
-        "value": 26.233,
-        "reason": "Rejected: fiscal-period mismatch",
-        "expression": "(10874.4 - 8614.518) / 8614.518 * 100",
-    }]
+    rejected = [
+        {
+            "value": 26.233,
+            "reason": "Rejected: fiscal-period mismatch",
+            "expression": "(10874.4 - 8614.518) / 8614.518 * 100",
+        }
+    ]
 
     out = verify_memo(memo, corpus, computed_values=[], rejected_calcs=rejected)
 
@@ -294,9 +310,11 @@ def test_listed_8k_item_numbers_are_section_references_not_figures():
     """ACN memos on 2026-10-14 and 2026-10-15 listed "4.01" and "4.02" as
     unverified figures. The Item rule only caught a lone "Item 4.01", not
     the plural or the second number of a list."""
-    for answer in ("8-Ks screened for Items 4.01/4.02: none found.",
-                   "I could not rule out an Item 4.01 or 4.02 filing.",
-                   "No Items 4.01, 4.02 or 5.02 appear."):
+    for answer in (
+        "8-Ks screened for Items 4.01/4.02: none found.",
+        "I could not rule out an Item 4.01 or 4.02 filing.",
+        "No Items 4.01, 4.02 or 5.02 appear.",
+    ):
         report = verify_answer(answer, {0: "unrelated"}, computed_values=[], rejected_calcs=[])
 
         assert not report.unverified, answer
@@ -315,23 +333,27 @@ def test_a_figure_after_an_item_reference_is_still_checked():
 _DEI_SOURCE = (
     'The risk factor states that "Government investigations related to our '
     "diversity, equity and inclusion programs have and may in the future result "
-    "in financial penalties, sanctions, or restrictions on government contracting\" "
+    'in financial penalties, sanctions, or restrictions on government contracting" '
     "[ACN 10-K 2026 §Item 1A]."
 )
 
 
 def test_period_inside_the_closing_quote_still_verifies():
     """The memo ended the sentence inside the quote; the source has no period."""
-    answer = ('Item 1A says DEI programs "have and may in the future result in financial '
-              'penalties, sanctions, or restrictions on government contracting." Next point.')
+    answer = (
+        'Item 1A says DEI programs "have and may in the future result in financial '
+        'penalties, sanctions, or restrictions on government contracting." Next point.'
+    )
     report = verify_answer(answer, {0: _DEI_SOURCE})
     assert [f.kind for f in report.verified] == ["quote"]
     assert not report.unverified
 
 
 def test_a_changed_word_is_still_unverified():
-    answer = ('Item 1A says DEI programs "have and may in the future result in large '
-              'penalties, sanctions, or restrictions on government contracting." Next.')
+    answer = (
+        'Item 1A says DEI programs "have and may in the future result in large '
+        'penalties, sanctions, or restrictions on government contracting." Next.'
+    )
     assert len(verify_answer(answer, {0: _DEI_SOURCE}).unverified) == 1
 
 
@@ -351,7 +373,9 @@ def test_verify_memo_passes_instructions_through():
     assert "Unverified" in verify_memo(memo, _DEI_SOURCE, computed_values=[])
 
 
-_RUBRIC = "5. A reported segment's operating margin fell more than 200 basis points while revenue grew."
+_RUBRIC = (
+    "5. A reported segment's operating margin fell more than 200 basis points while revenue grew."
+)
 
 
 def test_a_threshold_from_the_instructions_is_skipped_not_unverified():

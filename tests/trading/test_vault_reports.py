@@ -86,9 +86,7 @@ def test_empty_result_is_labelled_absence_of_evidence():
 
 
 def test_thin_sample_is_flagged_but_a_healthy_one_is_not():
-    thin = _format_sentiment_markdown(
-        _digest([_item("a", "positive", "primary")]), _summary(pos=1)
-    )
+    thin = _format_sentiment_markdown(_digest([_item("a", "positive", "primary")]), _summary(pos=1))
     healthy = _format_sentiment_markdown(
         _digest([_item(str(i), "positive", "primary") for i in range(8)]),
         _summary(pos=8),
@@ -137,6 +135,7 @@ def test_headline_pipes_do_not_break_the_excluded_table():
 # Decision memo
 # ---------------------------------------------------------------------------
 
+
 def _memo(**over) -> DecisionMemo:
     base = dict(
         ticker="AVGO",
@@ -148,7 +147,9 @@ def _memo(**over) -> DecisionMemo:
         reasoning="STUB — synthesis logic not yet implemented.",
         watch_items=[],
         verdict=Verdict.HOLD,
-        evidence_quality=EvidenceQuality(score=0.0, analyst_coverage=1.0, panel_dispersion=0.0, guard_flags=0),
+        evidence_quality=EvidenceQuality(
+            score=0.0, analyst_coverage=1.0, panel_dispersion=0.0, guard_flags=0
+        ),
         data_as_of_date=AS_OF,
         data_gaps=["debate/risk nodes are still stubs"],
         assumptions=[],
@@ -175,7 +176,12 @@ def test_zero_confidence_memo_carries_an_extreme_caution_warning():
     assert "0.00" in md
 
     real = _format_memo_markdown(
-        _memo(evidence_quality=EvidenceQuality(score=0.72, analyst_coverage=1.0, panel_dispersion=0.0, guard_flags=0), reasoning="Cash generation is durable.")
+        _memo(
+            evidence_quality=EvidenceQuality(
+                score=0.72, analyst_coverage=1.0, panel_dispersion=0.0, guard_flags=0
+            ),
+            reasoning="Cash generation is durable.",
+        )
     )
     assert "extreme caution" not in real
 
@@ -198,9 +204,11 @@ def test_evidence_quality_is_shown_with_its_components_not_as_a_band():
     the three terms, so a reader can see that analyst coverage is pinned at
     1.00 on every full run and carries 0.6 of the composite."""
     rendered = _format_memo_markdown(
-        _memo(evidence_quality=EvidenceQuality(
-            score=0.93, analyst_coverage=1.0, panel_dispersion=0.08, guard_flags=2
-        ))
+        _memo(
+            evidence_quality=EvidenceQuality(
+                score=0.93, analyst_coverage=1.0, panel_dispersion=0.08, guard_flags=2
+            )
+        )
     )
 
     assert "**Evidence quality:** 0.93" in rendered
@@ -237,6 +245,7 @@ def test_verdict_agreement_is_rendered_beside_evidence_quality_when_a_vote_happe
     unvoted = _format_memo_markdown(_memo())
     assert "Verdict agreement" not in unvoted
     assert "1 guard flag)" in voted and "1 guard flags" not in voted
+
 
 def test_gaps_are_rendered_and_counted():
     md = _format_memo_markdown(_memo(data_gaps=["a", "b"]))

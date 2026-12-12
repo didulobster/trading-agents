@@ -141,6 +141,7 @@ def prune_appendices(body: str, appendices: dict[str, str]) -> dict[str, str]:
     body_n = _norm(body)
     out = {}
     for heading, block in appendices.items():
+
         def keep(m: re.Match) -> str:
             context = m.group(3)
             if context is None:
@@ -166,15 +167,9 @@ def build_variant(real_summary: str, variant_md: str) -> tuple[str, list[str]]:
         )
 
     merged = {h: new_sections.get(h, block) for h, block in real_sections.items()}
-    body = preamble + "".join(
-        b for h, b in merged.items() if h not in APPENDIX_HEADINGS
-    )
-    appendices = prune_appendices(
-        body, {h: b for h, b in merged.items() if h in APPENDIX_HEADINGS}
-    )
-    text = preamble + "".join(
-        appendices.get(h, b) for h, b in merged.items()
-    )
+    body = preamble + "".join(b for h, b in merged.items() if h not in APPENDIX_HEADINGS)
+    appendices = prune_appendices(body, {h: b for h, b in merged.items() if h in APPENDIX_HEADINGS})
+    text = preamble + "".join(appendices.get(h, b) for h, b in merged.items())
     return text, sorted(new_sections)
 
 
@@ -271,8 +266,8 @@ def main() -> int:
         existing = json.loads(out.read_text()) if out.exists() else []
         out.write_text(
             json.dumps(
-                existing + [{"recorded_at": datetime.now(timezone.utc).isoformat(),
-                             "runs": records}],
+                existing
+                + [{"recorded_at": datetime.now(timezone.utc).isoformat(), "runs": records}],
                 indent=2,
             )
         )

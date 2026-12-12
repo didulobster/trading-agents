@@ -71,7 +71,7 @@ def half_step(raw: str) -> float:
     legitimately rounding to it. "877.4" -> 0.05; "615" -> 0.5."""
     bare = raw.replace(",", "")
     decimals = len(bare.split(".")[1]) if "." in bare else 0
-    return 0.5 * 10 ** -decimals
+    return 0.5 * 10**-decimals
 
 
 def matches_token(raw: str, variants: set[str], token: str) -> bool:

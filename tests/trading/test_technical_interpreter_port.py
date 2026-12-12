@@ -270,14 +270,17 @@ def test_cost_is_logged_at_the_technical_model(monkeypatch):
 def test_normal_interpretation_produces_no_flags(monkeypatch):
     """A faithful interpretation — every number a rounded restatement of a
     supplied indicator value — must come back with an empty flagged list."""
-    _mock_model_response(monkeypatch, (
-        "AVGO is in an uptrend, with the 50-day moving average around 390 "
-        "holding above the 200-day average around 368. RSI at around 62 "
-        "shows healthy momentum without being overbought. The MACD line at "
-        "6.79 sits above its signal line at 6.23, with a positive histogram "
-        "of 0.56. Volume is running about 1.6 times the 20-day average, "
-        "supporting the move."
-    ))
+    _mock_model_response(
+        monkeypatch,
+        (
+            "AVGO is in an uptrend, with the 50-day moving average around 390 "
+            "holding above the 200-day average around 368. RSI at around 62 "
+            "shows healthy momentum without being overbought. The MACD line at "
+            "6.79 sits above its signal line at 6.23, with a positive histogram "
+            "of 0.56. Volume is running about 1.6 times the 20-day average, "
+            "supporting the move."
+        ),
+    )
 
     interpretation, flagged, _claims, _, _ = asyncio.run(
         interpret_indicators("AVGO", FULL_PRECISION_INDICATORS)
@@ -291,14 +294,15 @@ def test_injected_fabricated_number_is_flagged_through_interpret(monkeypatch):
     """Manually inject an obviously fabricated value into the mocked
     response: the guard must catch it in the flagged list callers receive
     from interpret_indicators, not just when invoked directly."""
-    _mock_model_response(monkeypatch, (
-        "RSI at around 62 shows healthy momentum. The stock's P/E ratio "
-        "of 812 suggests rich valuation."
-    ))
-
-    _, flagged, _claims, _, _ = asyncio.run(
-        interpret_indicators("AVGO", FULL_PRECISION_INDICATORS)
+    _mock_model_response(
+        monkeypatch,
+        (
+            "RSI at around 62 shows healthy momentum. The stock's P/E ratio "
+            "of 812 suggests rich valuation."
+        ),
     )
+
+    _, flagged, _claims, _, _ = asyncio.run(interpret_indicators("AVGO", FULL_PRECISION_INDICATORS))
 
     assert flagged == ["812"]
 
@@ -307,12 +311,15 @@ def test_bearish_interpretation_produces_no_flags(monkeypatch):
     """The negative-value path through the full wiring: a faithful bearish
     interpretation, where the sign is load-bearing on three separate
     values, must come back clean."""
-    _mock_model_response(monkeypatch, (
-        "V is in a bearish phase. The MACD line at -2.45 sits below its "
-        "signal line at -1.23, leaving the histogram at around -1.22. RSI "
-        "near 41 is soft without being oversold, and price at 327.55 sits "
-        "in the lower half of the 318.73-352.11 Bollinger band."
-    ))
+    _mock_model_response(
+        monkeypatch,
+        (
+            "V is in a bearish phase. The MACD line at -2.45 sits below its "
+            "signal line at -1.23, leaving the histogram at around -1.22. RSI "
+            "near 41 is soft without being oversold, and price at 327.55 sits "
+            "in the lower half of the 318.73-352.11 Bollinger band."
+        ),
+    )
 
     _, flagged, _claims, _, _ = asyncio.run(interpret_indicators("V", BEARISH_INDICATORS))
 
@@ -326,13 +333,11 @@ def test_injected_fabricated_period_slips_through_mocked_response(monkeypatch):
     exists so the gap stays visible where callers actually consume the
     guard — if the period-strip regex is ever tightened, revisit this test
     rather than letting it silently start failing."""
-    _mock_model_response(monkeypatch, (
-        "The 55-day moving average confirms the trend, with RSI around 62."
-    ))
-
-    _, flagged, _claims, _, _ = asyncio.run(
-        interpret_indicators("AVGO", FULL_PRECISION_INDICATORS)
+    _mock_model_response(
+        monkeypatch, ("The 55-day moving average confirms the trend, with RSI around 62.")
     )
+
+    _, flagged, _claims, _, _ = asyncio.run(interpret_indicators("AVGO", FULL_PRECISION_INDICATORS))
 
     assert flagged == []
 
@@ -340,6 +345,7 @@ def test_injected_fabricated_period_slips_through_mocked_response(monkeypatch):
 # ---------------------------------------------------------------------------
 # Contradicted claims — regression from a live MSFT run (2026-08-23)
 # ---------------------------------------------------------------------------
+
 
 def _msft_indicators() -> TechnicalIndicators:
     """The real values behind the failure: price above BOTH averages, while
@@ -385,10 +391,7 @@ def test_flags_the_exact_sentence_the_model_produced():
 def test_does_not_flag_a_true_comparison_between_two_averages():
     """The tightest false-positive risk: identical words, different subject.
     'the 50-day is below the 200-day' is true here and must pass."""
-    text = (
-        "The 50-day moving average is below the 200-day moving average, "
-        "a bearish structure."
-    )
+    text = "The 50-day moving average is below the 200-day moving average, a bearish structure."
 
     assert flag_contradicted_claims(text, _msft_indicators()) == []
 
@@ -404,7 +407,7 @@ def test_does_not_flag_correct_price_claims():
 
 def test_flags_a_below_claim_when_price_is_genuinely_above_only():
     ind = _msft_indicators()
-    ind.last_close = 400.0     # now genuinely below both averages
+    ind.last_close = 400.0  # now genuinely below both averages
 
     correct = "Price is below its 50-day average and below its 200-day average."
     wrong = "Price is above its 50-day average."
@@ -427,9 +430,7 @@ def test_unavailable_indicator_is_not_a_contradiction():
 def test_claim_check_does_not_run_across_sentences():
     """'below' in one sentence and a 200-day mention in the next are unrelated;
     matching across the boundary would invent a claim nobody made."""
-    text = (
-        "Volume is below its recent norm. The 200-day average sits at 429."
-    )
+    text = "Volume is below its recent norm. The 200-day average sits at 429."
 
     assert flag_contradicted_claims(text, _msft_indicators()) == []
 
@@ -437,6 +438,7 @@ def test_claim_check_does_not_run_across_sentences():
 # ---------------------------------------------------------------------------
 # Derived relations handed to the model
 # ---------------------------------------------------------------------------
+
 
 def test_relations_state_price_and_average_comparisons_separately():
     rel = "\n".join(derive_relations(_msft_indicators()))
@@ -491,7 +493,7 @@ def test_a_breakout_does_not_state_the_far_band_s_distance():
 
 
 def test_within_the_bands_both_distances_are_stated():
-    """"Near the upper band" is a claim debaters make constantly, and it needs
+    """ "Near the upper band" is a claim debaters make constantly, and it needs
     the same grounding as a breakout."""
     ind = _msft_indicators()
     ind.bb_lower, ind.bb_upper = 470.444580120834, 510.08392329713473
@@ -626,6 +628,7 @@ def test_two_word_margin_does_not_swallow_a_following_price_claim():
 # RSI band edges — recurring false positive from live runs
 # ---------------------------------------------------------------------------
 
+
 def test_rsi_band_edges_are_not_flagged_near_rsi_context():
     """Verbatim from the MSFT rerun, which flagged "30, 70" every time. They
     are constants of the indicator, never values read off it, so they could
@@ -657,9 +660,10 @@ def test_the_same_numbers_are_still_flagged_away_from_rsi():
     ind = _msft_indicators()
 
     assert _flag_unmatched_numbers("The P/E ratio of 30 looks cheap.", ind) == ["30"]
-    assert _flag_unmatched_numbers(
-        "Support sits at 70 and resistance at 30 today.", ind
-    ) == ["70", "30"]
+    assert _flag_unmatched_numbers("Support sits at 70 and resistance at 30 today.", ind) == [
+        "70",
+        "30",
+    ]
 
     # A number ending a sentence comes back with the full stop attached —
     # _SIGNED_NUMBER's trailing `\.?\d*` takes it. Cosmetic only: float("70.")
@@ -702,8 +706,7 @@ def test_unicode_minus_sign_parses_as_a_sign():
 
     assert _flag_unmatched_numbers(text, _msft_indicators_with_macd()) == []
     # and the ASCII spelling of the same sentence is unchanged
-    assert _flag_unmatched_numbers(text.replace("−", "-"),
-                                   _msft_indicators_with_macd()) == []
+    assert _flag_unmatched_numbers(text.replace("−", "-"), _msft_indicators_with_macd()) == []
 
 
 def test_unicode_minus_does_not_make_a_wrong_value_pass():
@@ -745,9 +748,7 @@ def test_suspended_strip_does_not_eat_a_spaced_range():
     ind = _msft_indicators_with_macd()
 
     # both endpoints are real bb values, so a correctly-parsed scan is clean
-    assert _flag_unmatched_numbers(
-        "The Bollinger band spans 399.01 - 545.57 currently.", ind
-    ) == []
+    assert _flag_unmatched_numbers("The Bollinger band spans 399.01 - 545.57 currently.", ind) == []
 
 
 def test_orphaned_number_that_is_not_a_period_label_still_flags():
@@ -755,6 +756,7 @@ def test_orphaned_number_that_is_not_a_period_label_still_flags():
     conjunction is still data, and still checked."""
     ind = _msft_indicators_with_macd()
 
-    assert _flag_unmatched_numbers(
-        "Analysts see 812 and 900 as the next targets.", ind
-    ) == ["812", "900"]
+    assert _flag_unmatched_numbers("Analysts see 812 and 900 as the next targets.", ind) == [
+        "812",
+        "900",
+    ]

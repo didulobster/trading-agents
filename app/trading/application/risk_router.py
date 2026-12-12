@@ -26,7 +26,7 @@ stronger one.
 from app.trading.domain.risk import PERSONAS
 
 RISK_MAX_ROUNDS = 3
-RISK_MAX_TURNS = len(PERSONAS) * RISK_MAX_ROUNDS   # 9
+RISK_MAX_TURNS = len(PERSONAS) * RISK_MAX_ROUNDS  # 9
 
 
 def next_risk_step(state) -> str:

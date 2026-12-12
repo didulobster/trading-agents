@@ -28,17 +28,29 @@ import app.trading.interface.api as trading_api
 # A field the server does not understand is a 422, not a shrug
 # ---------------------------------------------------------------------------
 
-@pytest.mark.parametrize("module,model,good", [
-    (api, "AskRequest", {"question": "q"}),
-    (api, "ExtractRequest", {"ticker": "FIG", "fiscal_period": "FY2025",
-                             "filing_type": "10-K", "filed_date": "2026-02-18"}),
-    (api, "IngestRequest", {"ticker": "FIG"}),
-    (api, "LatestFilingsRequest", {"ticker": "FIG"}),
-    (trading_api, "TradingAnalysisRequest", {"ticker": "FIG"}),
-])
+
+@pytest.mark.parametrize(
+    "module,model,good",
+    [
+        (api, "AskRequest", {"question": "q"}),
+        (
+            api,
+            "ExtractRequest",
+            {
+                "ticker": "FIG",
+                "fiscal_period": "FY2025",
+                "filing_type": "10-K",
+                "filed_date": "2026-02-18",
+            },
+        ),
+        (api, "IngestRequest", {"ticker": "FIG"}),
+        (api, "LatestFilingsRequest", {"ticker": "FIG"}),
+        (trading_api, "TradingAnalysisRequest", {"ticker": "FIG"}),
+    ],
+)
 def test_every_request_model_rejects_an_unknown_field(module, model, good):
     cls = getattr(module, model)
-    cls(**good)                                  # the happy path still works
+    cls(**good)  # the happy path still works
     with pytest.raises(ValidationError):
         cls(**good, no_such_field="x")
 
@@ -56,6 +68,7 @@ def test_the_exact_field_that_was_silently_dropped():
 # ---------------------------------------------------------------------------
 # The server says what it is running
 # ---------------------------------------------------------------------------
+
 
 def test_health_reports_the_running_commit():
     # No `with`: the lifespan would open the database pool, which /health never uses.
@@ -82,12 +95,13 @@ def test_git_being_unavailable_is_not_an_error(monkeypatch):
 
     monkeypatch.setattr(bi, "_git", lambda *a: None)
     assert bi._head() is None
-    assert bi.working_tree_matches()[0] is True      # nothing to compare
+    assert bi.working_tree_matches()[0] is True  # nothing to compare
 
 
 # ---------------------------------------------------------------------------
 # The client notices
 # ---------------------------------------------------------------------------
+
 
 class _Resp:
     def __init__(self, payload, status=200):

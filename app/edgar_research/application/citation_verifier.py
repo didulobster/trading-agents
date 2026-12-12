@@ -78,6 +78,7 @@ def _extract_quotes(text: str) -> list[tuple[str, int]]:
             out.append((span, start))
     return out
 
+
 # Figures that are almost always structural rather than sourced: years,
 # percentages of the model's own construction, list numbering, small counts.
 _YEAR_RE = re.compile(r"^(19|20)\d{2}$")
@@ -85,9 +86,9 @@ _YEAR_RE = re.compile(r"^(19|20)\d{2}$")
 
 @dataclass
 class Finding:
-    kind: str                  # "number" | "quote"
-    value: str                 # as it appeared in the answer
-    context: str               # surrounding text, for the report
+    kind: str  # "number" | "quote"
+    value: str  # as it appeared in the answer
+    context: str  # surrounding text, for the report
     matched_chunk_id: int | None = None
 
 
@@ -137,6 +138,7 @@ class VerificationReport:
 # Normalization — the part that decides whether this is useful or noisy
 # ---------------------------------------------------------------------------
 
+
 def _normalize_text(s: str) -> str:
     """Collapse whitespace and smart quotes so quote matching survives
     the line breaks and typography of parsed filing text."""
@@ -172,6 +174,7 @@ def _should_skip_number(raw: str, context: str) -> bool:
 # ---------------------------------------------------------------------------
 # Verification
 # ---------------------------------------------------------------------------
+
 
 def _with_percent(values) -> list[float]:
     """Each calculate() result, and the same result as a percent: a passing
@@ -219,7 +222,7 @@ def _matches_computed(bare: str, results: list[float]) -> bool:
     """
     value = float(bare)
     decimals = len(bare.split(".")[1]) if "." in bare else 0
-    tolerance = 0.5 * 10 ** -decimals
+    tolerance = 0.5 * 10**-decimals
     return any(abs(abs(r) - value) <= tolerance for r in results)
 
 
@@ -271,7 +274,6 @@ def _find_rejected_match(value: float, rejected: list[dict]) -> dict | None:
         if abs(rv - value) <= _rejected_match_tolerance(rv):
             return r
     return None
-
 
 
 _CORPUS_NUM_RE = re.compile(r"-?\(?[\d,]+\.?\d*\)?")
@@ -439,17 +441,24 @@ def verify_answer(
         except ValueError:
             rejected_hit = None
         if rejected_hit is not None:
-            report.flagged.append(Finding(
-                "derivation", raw,
-                f"{context} [matches a calculate() call rejected for: "
-                f"{rejected_hit['reason'][:120]} — never successfully "
-                f"retried]",
-            ))
+            report.flagged.append(
+                Finding(
+                    "derivation",
+                    raw,
+                    f"{context} [matches a calculate() call rejected for: "
+                    f"{rejected_hit['reason'][:120]} — never successfully "
+                    f"retried]",
+                )
+            )
             continue
 
         # A figure matching a calculate() result is verified as computed,
         # not fabricated. chunk id -1 marks "produced by the calculator".
-        if bare in computed or _computed_forms([bare]) & computed or _matches_computed(bare, computed_numbers):
+        if (
+            bare in computed
+            or _computed_forms([bare]) & computed
+            or _matches_computed(bare, computed_numbers)
+        ):
             report.verified.append(Finding("computed", raw, context, -1))
             continue
 

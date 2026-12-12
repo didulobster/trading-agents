@@ -42,32 +42,50 @@ def _instant(end, filing, val):
     return {"end": end, **filing, "val": val}
 
 
-COMPANYFACTS = {"facts": {
-    "dei": {"EntityCommonStockSharesOutstanding": {"units": {"shares": [
-        _instant("2023-07-20", A23, 7_400),
-        _instant("2024-07-20", A24, 7_410),
-        _instant("2025-04-20", Q25, 7_420),
-        _instant("2025-07-20", A25, 7_430),
-    ]}}},
-    "us-gaap": {
-        "NetIncomeLoss": {"units": {"USD": [
-            _year(2023, A23, 70), _year(2024, A24, 88), _year(2025, A25, 101),
-        ]}},
-    },
-}}
+COMPANYFACTS = {
+    "facts": {
+        "dei": {
+            "EntityCommonStockSharesOutstanding": {
+                "units": {
+                    "shares": [
+                        _instant("2023-07-20", A23, 7_400),
+                        _instant("2024-07-20", A24, 7_410),
+                        _instant("2025-04-20", Q25, 7_420),
+                        _instant("2025-07-20", A25, 7_430),
+                    ]
+                }
+            }
+        },
+        "us-gaap": {
+            "NetIncomeLoss": {
+                "units": {
+                    "USD": [
+                        _year(2023, A23, 70),
+                        _year(2024, A24, 88),
+                        _year(2025, A25, 101),
+                    ]
+                }
+            },
+        },
+    }
+}
 
 # 2024-07-25 is A23's filing date plus 364 days: the lag of DAY_BEFORE
 # after A24, the latest 10-K on that day.
 BARS = pd.DataFrame(
     {"Close": [330.0, 400.0, 420.0, 510.0, 520.0], "Volume": 100},
-    index=pd.DatetimeIndex([
-        pd.Timestamp(d, tz=NY) for d in ("2023-07-27", "2024-07-25", "2024-07-30", "2025-07-29", "2025-07-30")
-    ]),
+    index=pd.DatetimeIndex(
+        [
+            pd.Timestamp(d, tz=NY)
+            for d in ("2023-07-27", "2024-07-25", "2024-07-30", "2025-07-29", "2025-07-30")
+        ]
+    ),
 )
 
 
 class _Yahoo:
     """Returns every bar it has, whatever window is asked for."""
+
     splits = pd.Series([], dtype=float, index=pd.DatetimeIndex([], tz=NY))
 
     def history(self, **kwargs):
@@ -87,7 +105,11 @@ def _dates_used(report):
     """Every filed date and trading date the report was built from."""
     facts = [report.shares] + [v for y in report.years for _, v in y if isinstance(v, Fact)]
     prices = [report.price, *report.year_prices.values()]
-    return [y.filed for y in report.years] + [f.filed for f in facts if f] + [p.traded for p in prices if p]
+    return (
+        [y.filed for y in report.years]
+        + [f.filed for f in facts if f]
+        + [p.traded for p in prices if p]
+    )
 
 
 def test_one_day_before_a_10k_is_filed_the_report_uses_the_previous_year(monkeypatch):
@@ -130,5 +152,6 @@ def test_on_the_filing_day_itself_the_new_10k_is_used(monkeypatch):
     assert [y.accession for y in report.years] == ["A25", "A24", "A23"]
     assert (report.shares.accession, report.price.close) == ("A25", 520.0)
     assert {end: p.close for end, p in report.year_prices.items()} == {
-        date(2024, 6, 30): 420.0, date(2023, 6, 30): 330.0,
+        date(2024, 6, 30): 420.0,
+        date(2023, 6, 30): 330.0,
     }

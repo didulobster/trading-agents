@@ -26,6 +26,7 @@ from app.trading.interface.api import router as trading_router  # noqa: E402
 
 logging.basicConfig(level=logging.INFO)
 
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logging.info("serving code at %s", describe())
@@ -55,9 +56,9 @@ app = FastAPI(title="RAG Skeleton", lifespan=lifespan)
 # allow no browser origin at all.
 CORS_ALLOW_ORIGINS = [
     o.strip()
-    for o in os.getenv(
-        "CORS_ALLOW_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
-    ).split(",")
+    for o in os.getenv("CORS_ALLOW_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(
+        ","
+    )
     if o.strip()
 ]
 

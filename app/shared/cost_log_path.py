@@ -49,7 +49,7 @@ def readable_logs(on: date | None = None) -> list[Path]:
     1st), and the pre-rotation file.
     """
     day = on or date.today()
-    previous = (day.replace(day=1) - __import__("datetime").timedelta(days=1))
+    previous = day.replace(day=1) - __import__("datetime").timedelta(days=1)
     candidates = [
         cost_log_dir() / LEGACY_LOG_NAME,
         cost_log_path(previous),

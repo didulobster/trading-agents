@@ -28,7 +28,9 @@ def _year(fy, ni=160 * M):
     filed = date(fy, 7, 30)
     f = lambda v, tag: None if v is None else _fact(v, tag, f"A{fy}", filed)  # noqa: E731
     return AnnualFacts(
-        accession=f"A{fy}", filed=filed, period_end=date(fy, 6, 30),
+        accession=f"A{fy}",
+        filed=filed,
+        period_end=date(fy, 6, 30),
         operating_cash_flow=f(150 * M, "NetCashProvidedByUsedInOperatingActivities"),
         capital_expenditure=f(50 * M, "PaymentsToAcquirePropertyPlantAndEquipment"),
         operating_income=f(200 * M, "OperatingIncomeLoss"),
@@ -45,10 +47,15 @@ def _price(day, close):
 
 def _report(years):
     return build_valuation_report(
-        "TICK", AS_OF, years,
+        "TICK",
+        AS_OF,
+        years,
         price=_price(AS_OF, 20),
         shares=_fact(100 * M, "EntityCommonStockSharesOutstanding", "Q26", date(2025, 10, 29)),
-        year_prices={date(2024, 6, 30): _price(date(2024, 12, 1), 25), date(2023, 6, 30): _price(date(2023, 12, 1), 30)},
+        year_prices={
+            date(2024, 6, 30): _price(date(2024, 12, 1), 25),
+            date(2023, 6, 30): _price(date(2023, 12, 1), 30),
+        },
     )
 
 
@@ -57,19 +64,26 @@ REPORT = _report([_year(2025), _year(2024), _year(2023)])
 
 # --- audit trail text --------------------------------------------------------
 
+
 def test_every_input_names_its_tag_filing_and_filed_date():
     text = render_valuation(REPORT)
 
     assert "Operating income: $200M (OperatingIncomeLoss, A2025, filed 2025-07-30)" in text
     assert "Cash: $100M (CashAndCashEquivalentsAtCarryingValue, A2025, filed 2025-07-30)" in text
-    assert "Shares outstanding: 100,000,000 (EntityCommonStockSharesOutstanding, Q26, filed 2025-10-29)" in text
+    assert (
+        "Shares outstanding: 100,000,000 (EntityCommonStockSharesOutstanding, Q26, filed 2025-10-29)"
+        in text
+    )
 
 
 def test_every_price_names_its_trading_day_and_source():
     text = render_valuation(REPORT)
 
     assert "Price: $20.00 close on 2025-12-01 (yfinance)" in text
-    assert "Past years, each priced 124 days after its 10-K was filed, as today is after the latest:" in text
+    assert (
+        "Past years, each priced 124 days after its 10-K was filed, as today is after the latest:"
+        in text
+    )
     assert "FY ending 2024-06-30 (price $25.00 close on 2024-12-01 (yfinance))" in text
 
 
@@ -98,11 +112,12 @@ def test_no_10k_renders_the_gap_instead_of_figures():
 
 # --- check sheet -------------------------------------------------------------
 
+
 def _evaluate(rows: list[list[str]], cell: str) -> float:
     """Evaluate a cell the way a spreadsheet would, for the plain arithmetic
     formulas the sheet uses (cell references and + - * /)."""
     col, line = re.fullmatch(r"([A-Z]+)(\d+)", cell).groups()
-    index = sum((ord(c) - 64) * 26 ** i for i, c in enumerate(reversed(col))) - 1
+    index = sum((ord(c) - 64) * 26**i for i, c in enumerate(reversed(col))) - 1
     raw = rows[int(line) - 1][index]
     if not raw.startswith("="):
         return float(raw)
@@ -116,13 +131,20 @@ def _cell(rows, line, column):
 
 
 @pytest.mark.parametrize("line", [2, 3, 4])
-@pytest.mark.parametrize("formula, reported", [
-    ("fcf_yield", "report_fcf_yield"), ("ev_ebit", "report_ev_ebit"), ("pe", "report_pe"),
-])
+@pytest.mark.parametrize(
+    "formula, reported",
+    [
+        ("fcf_yield", "report_fcf_yield"),
+        ("ev_ebit", "report_ev_ebit"),
+        ("pe", "report_pe"),
+    ],
+)
 def test_each_formula_reproduces_the_reports_multiple(line, formula, reported):
     rows = sheet.check_sheet_rows(REPORT)
 
-    assert _evaluate(rows, _cell(rows, line, formula)) == pytest.approx(float(rows[line - 1][sheet.COLUMNS.index(reported)]))
+    assert _evaluate(rows, _cell(rows, line, formula)) == pytest.approx(
+        float(rows[line - 1][sheet.COLUMNS.index(reported)])
+    )
 
 
 def test_rows_are_current_then_past_years_with_their_own_price_and_shares():
@@ -147,6 +169,8 @@ def test_the_sheet_ends_with_medians_bands_and_gaps():
     assert ["current (FY ending 2025-06-30) P/E: net income is zero or negative"] in rows
 
 
-@pytest.mark.parametrize("index, letters", [(0, "A"), (25, "Z"), (26, "AA"), (27, "AB"), (701, "ZZ"), (702, "AAA")])
+@pytest.mark.parametrize(
+    "index, letters", [(0, "A"), (25, "Z"), (26, "AA"), (27, "AB"), (701, "ZZ"), (702, "AAA")]
+)
 def test_column_letters(index, letters):
     assert sheet._letter(index) == letters

@@ -96,7 +96,9 @@ class RiskJudgePayload(BaseModel):
         max_length=5,
         description="Observables that would change this read. Each must cite [RF1A2B].",
     )
-    verdict: IndividualVerdict = Field(description="THE final verdict. buy/sell/hold — no fourth option.")
+    verdict: IndividualVerdict = Field(
+        description="THE final verdict. buy/sell/hold — no fourth option."
+    )
 
 
 class EvidenceQuality(BaseModel):

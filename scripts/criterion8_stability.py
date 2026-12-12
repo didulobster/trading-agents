@@ -98,8 +98,7 @@ def main() -> int:
     for ticker in args.tickers:
         thread_id = f"trading-{ticker}-{battery_id}{args.suffix}"
         manifest.runs.append(
-            run_one(ticker, thread_id, args.as_of, out_dir,
-                    args.max_usd, args.wall_clock_timeout_s)
+            run_one(ticker, thread_id, args.as_of, out_dir, args.max_usd, args.wall_clock_timeout_s)
         )
         manifest_path.write_text(manifest.model_dump_json(indent=2))
 

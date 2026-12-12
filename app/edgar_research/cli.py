@@ -1,4 +1,3 @@
-
 # Entry point: .env first, before any app import reads its settings.
 from app.shared.config import load_env, require_env
 
@@ -44,9 +43,11 @@ app = typer.Typer()
 
 # ----------------------- app command  -----------------------
 
+
 @app.callback()
 def main():
     """EDGAR RAG CLI."""
+
 
 @app.command()
 def fetch(
@@ -57,6 +58,7 @@ def fetch(
 ):
     """Fetch recent filings of a given form type for a ticker."""
     asyncio.run(_fetch(ticker, form_type, limit, since_year))
+
 
 @app.command(name="inspect-chunks")
 def inspect_chunks(
@@ -113,6 +115,7 @@ def inspect_chunks(
             preview += "…"
         typer.echo(preview)
 
+
 @app.command(name="ingest")
 def ingest_cmd(
     ticker: str,
@@ -126,12 +129,14 @@ def ingest_cmd(
     """Run the full ingestion pipeline for one ticker."""
     asyncio.run(_ingest(ticker, form_type, limit, since_year, retry_failed))
 
+
 @app.command(name="reparse")
 def reparse_cmd(accessions: list[str]):
     """Rebuild filings' sections, chunks and embeddings from their downloaded
     documents — after a parser fix, or to resume a filing reset by hand.
     Filings not in the corpus are skipped and listed at the end."""
     asyncio.run(_reparse(accessions))
+
 
 @app.command(name="reembed")
 def reembed_cmd(tickers: list[str]):
@@ -170,8 +175,9 @@ def corpus_status_cmd(
     """Print a summary of what's actually in the corpus."""
     asyncio.run(_corpus_status(ticker, verbose))
 
+
 async def _fetch(ticker: str, form_type: str, limit: int, since_year: int | None) -> None:
-    user_agent = require_env("EDGAR_USER_AGENT")   # "Wilson Ting wilson@example.com"
+    user_agent = require_env("EDGAR_USER_AGENT")  # "Wilson Ting wilson@example.com"
     cache_root = Path(os.environ.get("EDGAR_CACHE_DIR", "./data/edgar-cache"))
 
     resolver = TickerResolver(user_agent, cache_root / "company_tickers.json")
@@ -192,6 +198,7 @@ async def _fetch(ticker: str, form_type: str, limit: int, since_year: int | None
         for f in filings:
             path = await client.download_filing(cik, f)
             typer.echo(f"  cached at {path}  ({path.stat().st_size:,} bytes)")
+
 
 async def _corpus_status(ticker: str | None, verbose: bool) -> None:
     from app.edgar_research.infrastructure.queries.corpus_status import (
@@ -227,12 +234,16 @@ async def _corpus_status(ticker: str | None, verbose: bool) -> None:
     finally:
         await close_pool()
 
+
 def _print_summary_table(rows: list[dict]) -> None:
     from datetime import datetime
+
     typer.echo(f"\nCorpus status — {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")
 
-    header = f"{'ticker':<8} {'filings':>7} {'earliest':>12} {'latest':>12} " \
-             f"{'embedded':>9} {'partial':>8} {'failed':>7} {'chunks':>9}"
+    header = (
+        f"{'ticker':<8} {'filings':>7} {'earliest':>12} {'latest':>12} "
+        f"{'embedded':>9} {'partial':>8} {'failed':>7} {'chunks':>9}"
+    )
     typer.echo(header)
     typer.echo("─" * len(header))
 
@@ -253,10 +264,7 @@ def _print_summary_table(rows: list[dict]) -> None:
         total_chunks += r.chunks
 
     typer.echo("─" * len(header))
-    typer.echo(
-        f"Total: {len(rows)} securities, {total_filings} filings, "
-        f"{total_chunks:,} chunks"
-    )
+    typer.echo(f"Total: {len(rows)} securities, {total_filings} filings, {total_chunks:,} chunks")
 
 
 def _print_issues(issues: list[FilingIssue]) -> None:
@@ -265,13 +273,11 @@ def _print_issues(issues: list[FilingIssue]) -> None:
         age = ""
         if i.updated_at:
             from datetime import datetime, timezone
+
             delta = datetime.now(timezone.utc) - i.updated_at
             age = f" ({delta.days}d ago)" if delta.days > 0 else f" ({delta.seconds // 3600}h ago)"
 
-        line = (
-            f"  - {i.ticker} {i.filing_type} "
-            f"({i.accession_number}): {i.status}{age}"
-        )
+        line = f"  - {i.ticker} {i.filing_type} ({i.accession_number}): {i.status}{age}"
         if i.error_message:
             line += f"\n    → {i.error_message}"
         typer.echo(line)
@@ -288,8 +294,10 @@ def _print_incomplete(rows: list[IncompleteFiling]) -> None:
 
 def _print_per_filing(rows: list[FilingDetail]) -> None:
     typer.echo("\nPer-filing breakdown:\n")
-    header = f"{'ticker':<8} {'accession':<24} {'type':<6} {'filed':<12} " \
-             f"{'status':<11} {'chunks':>7} {'emb':>5}"
+    header = (
+        f"{'ticker':<8} {'accession':<24} {'type':<6} {'filed':<12} "
+        f"{'status':<11} {'chunks':>7} {'emb':>5}"
+    )
     typer.echo(header)
     typer.echo("─" * len(header))
 
@@ -307,6 +315,7 @@ def _print_per_filing(rows: list[FilingDetail]) -> None:
             f"{r.chunks:>7,} "
             f"{emb_pct:>5}"
         )
+
 
 def _ingestion_service(edgar: EdgarClient, user_agent: str, cache_root: Path) -> IngestionService:
     return IngestionService(
@@ -348,7 +357,10 @@ async def _reparse(accessions: list[str]) -> None:
 
 
 async def _ingest(
-    ticker: str, form_type: str, limit: int, since_year: int | None,
+    ticker: str,
+    form_type: str,
+    limit: int,
+    since_year: int | None,
     retry_failed: bool = False,
 ) -> None:
     user_agent = require_env("EDGAR_USER_AGENT")
@@ -368,6 +380,7 @@ async def _ingest(
             )
     finally:
         await close_pool()
+
 
 if __name__ == "__main__":
     app()

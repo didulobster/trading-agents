@@ -25,6 +25,7 @@ def test_k_defaults_to_the_measured_value_not_the_cheaper_one():
     an env override to 8 would give every fresh checkout and CI run the
     version the measurement rejected."""
     import os
+
     assert "ASK_EDGAR_K" in os.environ or tools.ASK_EDGAR_K == 8
 
 

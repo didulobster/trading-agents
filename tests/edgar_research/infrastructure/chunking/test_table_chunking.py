@@ -37,6 +37,7 @@ def _chunks(paragraphs: list[str], **kw):
 
 # ---- heading / body separation ----
 
+
 def test_year_row_is_a_heading_not_a_data_row():
     headings, body = _split_headings(["2025 | 2024 | 2023", "Net income | 1 | 2 | 3"])
     assert headings == ["2025 | 2024 | 2023"]
@@ -71,6 +72,7 @@ def test_context_takes_short_lines_and_stops_at_prose():
 
 # ---- splitting a real-shaped table ----
 
+
 def test_every_piece_of_a_split_table_carries_the_headings_and_caption():
     table = "\n".join(["2025 | 2024 | 2023"] + _rows(120))
     chunks = _chunks(
@@ -96,12 +98,7 @@ def test_rows_are_never_cut_in_half():
 def test_every_row_survives_the_split_exactly_once():
     rows = _rows(120)
     chunks = _chunks(["Statement", "\n".join(["2025 | 2024 | 2023"] + rows)])
-    body = [
-        line
-        for c in chunks
-        for line in c.content.splitlines()
-        if line.startswith("Line item")
-    ]
+    body = [line for c in chunks for line in c.content.splitlines() if line.startswith("Line item")]
     assert body == rows
 
 
@@ -141,6 +138,7 @@ def test_preamble_is_capped_so_it_cannot_crowd_out_the_rows():
 
 
 # ---- overlap between chunks ----
+
 
 def _lines(n: int, word: str = "Revenue") -> list[str]:
     """Short prose paragraphs, as annual-report text arrives."""

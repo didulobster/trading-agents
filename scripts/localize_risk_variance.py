@@ -120,16 +120,20 @@ async def main(ticker: str, as_of: date, max_turns: int) -> None:
         trial_copy["technical_report"] is fixed_state["technical_report"]
         and trial_copy["debate_turns"] is fixed_state["debate_turns"]
     )
-    print(f"technical_report and debate_turns survive a trial-shaped shallow copy as "
-          f"the SAME object: {same}. No RAG retrieval in play (technical-only).")
+    print(
+        f"technical_report and debate_turns survive a trial-shaped shallow copy as "
+        f"the SAME object: {same}. No RAG retrieval in play (technical-only)."
+    )
 
     print("\n=== 1. Evidence pack determinism (zero API cost, turn-invariant) ===")
     pack_a = build_risk_evidence_pack(fixed_state)
     pack_b = build_risk_evidence_pack(fixed_state)
     print(f"PACK: {'byte-identical' if pack_a == pack_b else 'MISMATCH'} ({len(pack_a)} chars)")
 
-    print(f"\n=== 2. Turn-by-turn walk, temperature=0, stopping at first divergence "
-          f"(up to {max_turns} turns) ===")
+    print(
+        f"\n=== 2. Turn-by-turn walk, temperature=0, stopping at first divergence "
+        f"(up to {max_turns} turns) ==="
+    )
     turns_a: list = []
     turns_b: list = []
     for i in range(max_turns):
@@ -142,8 +146,10 @@ async def main(ticker: str, as_of: date, max_turns: int) -> None:
         user_a = _render_user_text(turns_a, i)
         user_b = _render_user_text(turns_b, i)
         prompt_ok = user_a == user_b
-        print(f"\nturn {i} ({persona}, phase={turn_phase(i)}): "
-              f"prompt {'byte-identical' if prompt_ok else 'MISMATCH — category 1, stop here'}")
+        print(
+            f"\nturn {i} ({persona}, phase={turn_phase(i)}): "
+            f"prompt {'byte-identical' if prompt_ok else 'MISMATCH — category 1, stop here'}"
+        )
         if not prompt_ok:
             print(f"  replay A user text: {user_a!r}")
             print(f"  replay B user text: {user_b!r}")
@@ -164,16 +170,20 @@ async def main(ticker: str, as_of: date, max_turns: int) -> None:
         if not output_ok:
             print(f"  replay A: {snap_a}")
             print(f"  replay B: {snap_b}")
-            print(f"\nFIRST DIVERGENCE at turn {i} ({persona}, phase={turn_phase(i)}): "
-                  f"prompt was byte-identical, output was not. Category 3 (the model's), "
-                  f"localized to this specific turn — everything from turn {i+1} onward "
-                  f"in the original full run cascades from here, not from a fresh leak "
-                  f"at each later turn.")
+            print(
+                f"\nFIRST DIVERGENCE at turn {i} ({persona}, phase={turn_phase(i)}): "
+                f"prompt was byte-identical, output was not. Category 3 (the model's), "
+                f"localized to this specific turn — everything from turn {i + 1} onward "
+                f"in the original full run cascades from here, not from a fresh leak "
+                f"at each later turn."
+            )
             return
 
-    print(f"\nNo divergence found through turn {max_turns - 1} — either the "
-          f"non-determinism is further out than checked here, or (less likely, given "
-          f"the full run measured a mismatch) this replay happened to agree the whole way.")
+    print(
+        f"\nNo divergence found through turn {max_turns - 1} — either the "
+        f"non-determinism is further out than checked here, or (less likely, given "
+        f"the full run measured a mismatch) this replay happened to agree the whole way."
+    )
 
 
 if __name__ == "__main__":

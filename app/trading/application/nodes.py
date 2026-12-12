@@ -7,6 +7,7 @@ resolution live in infrastructure/synthesis_port.py — this module still owns
 the caveat computation (`_news_caveats`, `_debate_caveats`, `_risk_caveats`),
 same split as the risk/debate ports vs. their nodes.
 """
+
 import logging
 from collections import Counter
 from datetime import date, datetime, timezone
@@ -209,9 +210,7 @@ async def news_node(state: TradingState) -> dict:
     print(f"[news] running for {ticker} as of {as_of}")
 
     raw, window_start = await fetch_company_news(ticker, as_of)
-    clean, dropped_win, dropped_missing, truncated = filter_and_dedup(
-        raw, as_of, window_start
-    )
+    clean, dropped_win, dropped_missing, truncated = filter_and_dedup(raw, as_of, window_start)
 
     items, issues, cost_usd, cost_event, sanitizer_flags = await build_digest(
         clean, ticker, run_id=state.get("run_id")
@@ -459,15 +458,11 @@ def _debate_caveats(state: TradingState) -> tuple[list[str], list[str]]:
     # nothing and cost them the part that would have.
     flagged = Counter(f for t in turns for f in t.guard_flags)
     if flagged:
-        shown = [
-            f"{fig} (x{n})" if n > 1 else fig
-            for fig, n in flagged.most_common(5)
-        ]
+        shown = [f"{fig} (x{n})" if n > 1 else fig for fig, n in flagged.most_common(5)]
         gaps.append(
             f"{sum(flagged.values())} mention(s) of {len(flagged)} figure(s) in the "
             f"debate did not appear in any analyst report and may be fabricated: "
-            f"{', '.join(shown)}"
-            + (f" (+{len(flagged) - 5} more)" if len(flagged) > 5 else "")
+            f"{', '.join(shown)}" + (f" (+{len(flagged) - 5} more)" if len(flagged) > 5 else "")
         )
 
     unresolved = [u for t in turns for u in t.unresolved_flags]
@@ -525,8 +520,7 @@ def _debate_caveats(state: TradingState) -> tuple[list[str], list[str]]:
     # has ever run: see check_concession's docstring for why no turn was ever
     # stance='concede'.
     concessions = [
-        t for t in turns
-        if t.payload.stance == "concede" or t.payload.concession_trigger
+        t for t in turns if t.payload.stance == "concede" or t.payload.concession_trigger
     ]
     evidence.append(
         f"{len(turns)}-turn bull/bear debate over the analyst reports; "
@@ -671,9 +665,7 @@ async def synthesizer_node(state: TradingState) -> dict:
     # Defaulting here would date the memo by wall-clock time while it
     # describes a window from months earlier.
     as_of = require_as_of(state, "synthesizer")
-    missing = sorted(
-        name for name, key in ANALYST_OUTPUTS.items() if state.get(key) is None
-    )
+    missing = sorted(name for name, key in ANALYST_OUTPUTS.items() if state.get(key) is None)
     fundamentals_gaps = _fundamentals_caveats(state)
     news_gaps, news_evidence = _news_caveats(state)
     debate_gaps, debate_evidence = _debate_caveats(state)
@@ -768,8 +760,12 @@ async def synthesizer_node(state: TradingState) -> dict:
                 sample_state = {**state, "risk_turns": sample_turns}
                 sample_client = client
             memo = await run_synthesis(
-                sample_state, ledger=sample_ledger, base_gaps=base_gaps,
-                base_evidence=base_evidence, as_of=as_of, client=sample_client,
+                sample_state,
+                ledger=sample_ledger,
+                base_gaps=base_gaps,
+                base_evidence=base_evidence,
+                as_of=as_of,
+                client=sample_client,
             )
         except NodeBudgetExceeded:
             # A node's own cap is a run-level stop, not one bad sample.
@@ -872,15 +868,17 @@ async def synthesizer_node(state: TradingState) -> dict:
             f"than a full {RISK_VERDICT_SAMPLES}-way vote"
         )
 
-    final = final.model_copy(update={
-        "verdict_samples": verdicts,
-        # Reported beside `evidence_quality`, never folded into it: one is
-        # agreement about the VERDICT across trials, the other is coverage
-        # and within-trial factor agreement. Conflating them is what made a
-        # 2-1 split able to report 0.97. See `verdict_agreement`.
-        "verdict_agreement": verdict_agreement(verdicts),
-        "data_gaps": final.data_gaps + extra_gaps,
-    })
+    final = final.model_copy(
+        update={
+            "verdict_samples": verdicts,
+            # Reported beside `evidence_quality`, never folded into it: one is
+            # agreement about the VERDICT across trials, the other is coverage
+            # and within-trial factor agreement. Conflating them is what made a
+            # 2-1 split able to report 0.97. See `verdict_agreement`.
+            "verdict_agreement": verdict_agreement(verdicts),
+            "data_gaps": final.data_gaps + extra_gaps,
+        }
+    )
 
     # Verify the memo actually being returned — i.e. after every model_copy
     # above, not an intermediate — against the SAME trial it came from.
@@ -899,12 +897,17 @@ async def synthesizer_node(state: TradingState) -> dict:
     # memo that states a growth rate, and staying silent is what let the
     # distinction go unnoticed until Phase 9 went looking for it.
     if verification.debate_originated_numbers:
-        final = final.model_copy(update={"data_gaps": final.data_gaps + [
-            f"{len(verification.debate_originated_numbers)} figure(s) in the "
-            f"memo's load-bearing reasoning appear nowhere in any analyst "
-            f"report — the debate or risk panel originated them, so they are "
-            f"derivations or assertions, not cited evidence: "
-            + ", ".join(verification.debate_originated_numbers)
-        ]})
+        final = final.model_copy(
+            update={
+                "data_gaps": final.data_gaps
+                + [
+                    f"{len(verification.debate_originated_numbers)} figure(s) in the "
+                    f"memo's load-bearing reasoning appear nowhere in any analyst "
+                    f"report — the debate or risk panel originated them, so they are "
+                    f"derivations or assertions, not cited evidence: "
+                    + ", ".join(verification.debate_originated_numbers)
+                ]
+            }
+        )
 
     return {"decision_memo": final, "cost_events": all_cost_events}

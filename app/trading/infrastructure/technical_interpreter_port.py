@@ -80,7 +80,12 @@ async def interpret_indicators(
     usage.output_tokens = u.output_tokens
     event_id = new_event_id("technical")
     cost = log_cost(
-        ticker, "trading-technical", usage, model=TECHNICAL_MODEL, run_id=run_id, event_id=event_id,
+        ticker,
+        "trading-technical",
+        usage,
+        model=TECHNICAL_MODEL,
+        run_id=run_id,
+        event_id=event_id,
     )
     cost_event = record_cost_event(event_id, "technical", usage, TECHNICAL_MODEL, cost)
 
@@ -127,9 +132,7 @@ _MA_IS_SUBJECT = re.compile(
 )
 
 
-def flag_contradicted_claims(
-    text: str, indicators: TechnicalIndicators
-) -> list[str]:
+def flag_contradicted_claims(text: str, indicators: TechnicalIndicators) -> list[str]:
     """Flag prose that contradicts a relation computed from the indicators.
 
     Deliberately narrower than the numbers guard, and a different kind of
@@ -234,5 +237,9 @@ def _format_technical_markdown(report: TechnicalReport) -> str:
 def save_technical_report(report: TechnicalReport, cost_usd: float | None = None) -> Path:
     content = _format_technical_markdown(report)
     return save_output(
-        content, report.ticker.upper(), "technical", cost_usd=cost_usd, model=TECHNICAL_MODEL,
+        content,
+        report.ticker.upper(),
+        "technical",
+        cost_usd=cost_usd,
+        model=TECHNICAL_MODEL,
     )

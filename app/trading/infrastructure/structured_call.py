@@ -63,9 +63,7 @@ def extract(response, payload_cls, tool_name: str):
     return payload_cls.model_validate(block.input)
 
 
-def retry_messages(
-    messages: list[dict], response, error: Exception, tool_name: str
-) -> list[dict]:
+def retry_messages(messages: list[dict], response, error: Exception, tool_name: str) -> list[dict]:
     """Feed the validation error back in a shape the API accepts.
 
     The correction rides on a `tool_result` for the offending call when
@@ -127,7 +125,7 @@ async def call_with_schema_retry(
         retried = retry_messages(messages, response, first, tool_name)
         retry = await submit(retried)
         accumulate(usage, retry.usage)
-        return extract(retry, payload_cls, tool_name)   # a second failure raises out
+        return extract(retry, payload_cls, tool_name)  # a second failure raises out
 
 
 def force_crash(label: str, detail: str) -> NoReturn:
@@ -215,11 +213,7 @@ def inline_refs(schema: dict) -> dict:
                 # sibling keys (description, default) win over the target's
                 merged.update({k: walk(v) for k, v in node.items() if k != "$ref"})
                 return merged
-            out = {
-                k: walk(v)
-                for k, v in node.items()
-                if k not in _STRICT_UNSUPPORTED
-            }
+            out = {k: walk(v) for k, v in node.items() if k not in _STRICT_UNSUPPORTED}
             # `strict: true` requires additionalProperties: false on every
             # object in the tree, and every property listed in `required` —
             # pydantic omits the defaulted ones, so they are added back here

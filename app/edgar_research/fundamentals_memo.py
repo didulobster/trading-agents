@@ -100,4 +100,3 @@ def _spend_so_far(usage: UsageSummary) -> float:
     for model, tool_usage in get_delegated_usage().items():
         total += compute_cost(tool_usage, model or AGENT_MODEL) or 0.0
     return total
-

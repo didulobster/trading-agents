@@ -83,7 +83,9 @@ class CorpusStatusQuery:
     from after the cutoff — the same reason /latest-filings takes the bound.
     """
 
-    async def summary(self, ticker: str | None = None, filed_before: date | None = None) -> list[CorpusSummaryRow]:
+    async def summary(
+        self, ticker: str | None = None, filed_before: date | None = None
+    ) -> list[CorpusSummaryRow]:
         where_clause, params = _scope(ticker, filed_before)
 
         async with get_connection() as conn, conn.cursor() as cur:
@@ -116,7 +118,9 @@ class CorpusStatusQuery:
 
         return [CorpusSummaryRow(**r) for r in rows]
 
-    async def issues(self, ticker: str | None = None, filed_before: date | None = None) -> list[FilingIssue]:
+    async def issues(
+        self, ticker: str | None = None, filed_before: date | None = None
+    ) -> list[FilingIssue]:
         where_clause, params = _scope(ticker, filed_before, trailing="AND")
 
         async with get_connection() as conn, conn.cursor() as cur:
@@ -139,7 +143,9 @@ class CorpusStatusQuery:
 
         return [FilingIssue(**r) for r in rows]
 
-    async def item_sections(self, ticker: str | None = None, filed_before: date | None = None) -> list[str]:
+    async def item_sections(
+        self, ticker: str | None = None, filed_before: date | None = None
+    ) -> list[str]:
         """The Item labels `ask_edgar`'s `sections` filter will match.
 
         Told only that a section filter exists, the agent guesses accounting
@@ -182,7 +188,9 @@ class CorpusStatusQuery:
         items = [p for p in parts if _ITEM_LABEL.match(p)]
         return sorted(items, key=_item_sort_key)
 
-    async def per_filing(self, ticker: str | None = None, filed_before: date | None = None) -> list[FilingDetail]:
+    async def per_filing(
+        self, ticker: str | None = None, filed_before: date | None = None
+    ) -> list[FilingDetail]:
         where_clause, params = _scope(ticker, filed_before)
 
         async with get_connection() as conn, conn.cursor() as cur:
@@ -244,9 +252,13 @@ class CorpusStatusQuery:
         for r, item_chars in filings.values():
             missing = missing_sections(r["filing_type"], item_chars)
             if missing:
-                out.append(IncompleteFiling(
-                    ticker=r["ticker"], accession_number=r["accession_number"],
-                    filing_type=r["filing_type"], filed_date=r["filed_date"],
-                    missing=missing,
-                ))
+                out.append(
+                    IncompleteFiling(
+                        ticker=r["ticker"],
+                        accession_number=r["accession_number"],
+                        filing_type=r["filing_type"],
+                        filed_date=r["filed_date"],
+                        missing=missing,
+                    )
+                )
         return out

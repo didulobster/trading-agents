@@ -41,9 +41,16 @@ def _year(fy, *, ocf=150, capex=50, oi=200, ni=160, debt=300, cash=100, shares=1
     """A 10-K for fiscal year `fy`, ending 30 June and filed 30 July."""
     f = lambda v: None if v is None else _fact(v)  # noqa: E731
     return AnnualFacts(
-        accession=f"A{fy}", filed=date(fy, 7, 30), period_end=date(fy, 6, 30),
-        operating_cash_flow=f(ocf), capital_expenditure=f(capex), operating_income=f(oi),
-        net_income=f(ni), total_debt=f(debt), cash=f(cash), shares_outstanding=f(shares),
+        accession=f"A{fy}",
+        filed=date(fy, 7, 30),
+        period_end=date(fy, 6, 30),
+        operating_cash_flow=f(ocf),
+        capital_expenditure=f(capex),
+        operating_income=f(oi),
+        net_income=f(ni),
+        total_debt=f(debt),
+        cash=f(cash),
+        shares_outstanding=f(shares),
     )
 
 
@@ -54,7 +61,9 @@ def _price(day, close):
 def _report(years, current_price=20, year_closes=None):
     year_closes = year_closes or {2024: 25, 2023: 30, 2022: 20}
     return build_valuation_report(
-        "TICK", AS_OF, years,
+        "TICK",
+        AS_OF,
+        years,
         price=_price(AS_OF, current_price),
         shares=_fact(100),
         year_prices={date(fy, 6, 30): _price(date(fy, 7, 30), c) for fy, c in year_closes.items()},
@@ -86,20 +95,27 @@ def test_hand_worked_example():
 def test_history_is_keyed_by_period_end_and_priced_at_each_filing_date():
     pe = _by_name(_report(YEARS))[M.PE]
 
-    assert pe.history == pytest.approx({
-        date(2024, 6, 30): 15.625, date(2023, 6, 30): 18.75, date(2022, 6, 30): 12.5,
-    })
+    assert pe.history == pytest.approx(
+        {
+            date(2024, 6, 30): 15.625,
+            date(2023, 6, 30): 18.75,
+            date(2022, 6, 30): 12.5,
+        }
+    )
 
 
-@pytest.mark.parametrize("name, current, band", [
-    (M.PE, 8.0, B.CHEAP),        # exactly 0.8x the median
-    (M.PE, 8.1, B.FAIR),
-    (M.PE, 11.9, B.FAIR),
-    (M.PE, 12.0, B.EXPENSIVE),   # exactly 1.2x
-    (M.FCF_YIELD, 12.0, B.CHEAP),      # higher yield is cheaper
-    (M.FCF_YIELD, 8.0, B.EXPENSIVE),
-    (M.FCF_YIELD, -1.0, B.EXPENSIVE),  # negative FCF now, positive before
-])
+@pytest.mark.parametrize(
+    "name, current, band",
+    [
+        (M.PE, 8.0, B.CHEAP),  # exactly 0.8x the median
+        (M.PE, 8.1, B.FAIR),
+        (M.PE, 11.9, B.FAIR),
+        (M.PE, 12.0, B.EXPENSIVE),  # exactly 1.2x
+        (M.FCF_YIELD, 12.0, B.CHEAP),  # higher yield is cheaper
+        (M.FCF_YIELD, 8.0, B.EXPENSIVE),
+        (M.FCF_YIELD, -1.0, B.EXPENSIVE),  # negative FCF now, positive before
+    ],
+)
 def test_band_edges_against_a_median_of_ten(name, current, band):
     assert band_for(name, current, 10.0) == band
 
@@ -110,14 +126,17 @@ def test_a_loss_makes_pe_not_meaningful_and_says_why():
 
     assert (pe.current, pe.band) == (None, None)
     assert "current (FY ending 2025-06-30) P/E: net income is zero or negative" in report.gaps
-    assert report.band == B.FAIR    # FCF yield CHEAP, EV/EBIT FAIR: 1 of 2 is not a majority
+    assert report.band == B.FAIR  # FCF yield CHEAP, EV/EBIT FAIR: 1 of 2 is not a majority
 
 
 def test_an_operating_loss_makes_ev_ebit_not_meaningful_and_says_why():
     report = _report([_year(2025, oi=-20), *YEARS[1:]])
 
     assert _by_name(report)[M.EV_EBIT].current is None
-    assert "current (FY ending 2025-06-30) EV/EBIT: operating income is zero or negative" in report.gaps
+    assert (
+        "current (FY ending 2025-06-30) EV/EBIT: operating income is zero or negative"
+        in report.gaps
+    )
 
 
 def test_two_bands_that_disagree_give_fair():
@@ -173,8 +192,15 @@ def test_no_10k_at_all_is_reported_not_raised():
 
 def test_missing_current_shares_leaves_every_current_multiple_empty():
     report = build_valuation_report(
-        "TICK", AS_OF, YEARS, price=_price(AS_OF, 20), shares=None,
-        year_prices={date(fy, 6, 30): _price(date(fy, 7, 30), c) for fy, c in {2024: 25, 2023: 30, 2022: 20}.items()},
+        "TICK",
+        AS_OF,
+        YEARS,
+        price=_price(AS_OF, 20),
+        shares=None,
+        year_prices={
+            date(fy, 6, 30): _price(date(fy, 7, 30), c)
+            for fy, c in {2024: 25, 2023: 30, 2022: 20}.items()
+        },
     )
 
     assert all(m.current is None for m in report.multiples)

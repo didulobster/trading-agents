@@ -19,6 +19,7 @@ from app.trading.domain.valuation_audit import render_valuation
 # Evidence pack
 # ---------------------------------------------------------------------------
 
+
 def _not_run(name: str) -> str:
     """A missing analyst leg is stated, not omitted.
 
@@ -156,16 +157,14 @@ def report_texts(state) -> dict[str, str]:
             else _not_run("fundamentals")
         ),
         "technical": (
-            _render_technical(technical)
-            if technical is not None
-            else _not_run("technical")
+            _render_technical(technical) if technical is not None else _not_run("technical")
         ),
-        "valuation": render_valuation(valuation) if valuation is not None else _not_run("valuation"),
+        "valuation": render_valuation(valuation)
+        if valuation is not None
+        else _not_run("valuation"),
         "news": _render_news(digest) if digest is not None else _not_run("news"),
         "sentiment": (
-            _render_sentiment(sentiment)
-            if sentiment is not None
-            else _not_run("sentiment")
+            _render_sentiment(sentiment) if sentiment is not None else _not_run("sentiment")
         ),
     }
 
@@ -192,9 +191,8 @@ def build_evidence_pack(state) -> str:
     shape is a pack whose cache never hits."""
     texts = report_texts(state)
     order = list(ANALYST_OUTPUTS) + ["sentiment"]
-    return (
-        f"EVIDENCE PACK — {state['ticker'].upper()}\n\n"
-        + "\n\n".join(texts[name] for name in order)
+    return f"EVIDENCE PACK — {state['ticker'].upper()}\n\n" + "\n\n".join(
+        texts[name] for name in order
     )
 
 
@@ -295,7 +293,9 @@ def unmatched_by_tolerance(text: str, known_values: list[float]) -> list[str]:
     for endpoints in above_below_pattern.findall(text_no_periods):
         for m in (e for e in endpoints if e):
             delta_pct = float(m)
-            if not any(abs(delta_pct - (kv - 1) * 100) <= max(1.0, abs(kv) * 2) for kv in known_values):
+            if not any(
+                abs(delta_pct - (kv - 1) * 100) <= max(1.0, abs(kv) * 2) for kv in known_values
+            ):
                 flagged.append(f"{m}% above/below")
     text_no_above_below = above_below_pattern.sub("", text_no_periods)
 
@@ -370,9 +370,7 @@ def _is_rsi_band_reference(value: float, text: str, start: int, end: int) -> boo
 # only "<letter>-<digits>" would leave the scanner free to start one
 # character later and flag a bare "30" out of "low-30s" — the same false
 # positive with the sign filed off.
-_DEBATE_NUMBER = re.compile(
-    r"(?<![\w.%,])(?<![A-Za-z]-)(-?\d[\d,]*\.?\d*)(%?)"
-)
+_DEBATE_NUMBER = re.compile(r"(?<![\w.%,])(?<![A-Za-z]-)(-?\d[\d,]*\.?\d*)(%?)")
 
 
 def unbacked_figures(text: str, evidence_pack: str) -> list[str]:
@@ -456,7 +454,7 @@ def unbacked_figures(text: str, evidence_pack: str) -> list[str]:
             continue
         if percent:
             if not ({f"{raw}%", f"{raw}% above/below"} & tolerance_flags):
-                continue   # a faithful transform of a pack value
+                continue  # a faithful transform of a pack value
             flagged.append(f"{raw}%")
         else:
             flagged.append(raw)
@@ -526,12 +524,8 @@ def _is_rounding_of(raw: str, known: list[float]) -> bool:
     if any(round(kv, places) == value for kv in known):
         return True
     if places == 0:
-        return False   # see the docstring: no scale clearing for bare integers
-    return any(
-        round(kv / factor, places) == value
-        for kv in known
-        for factor in _SCALE_FACTORS
-    )
+        return False  # see the docstring: no scale clearing for bare integers
+    return any(round(kv / factor, places) == value for kv in known for factor in _SCALE_FACTORS)
 
 
 # ---------------------------------------------------------------------------
@@ -544,16 +538,46 @@ def _is_rounding_of(raw: str, known: list[float]) -> bool:
 # figures should move. Bare "up"/"down"/"higher"/"lower" are absent too — "up
 # to $80 billion in debt" is not a trend claim, and it is the single most
 # common shape in this feed.
-_TREND_UP = frozenset({
-    "widening", "widened", "rising", "rose", "risen", "growing", "grew",
-    "grown", "increasing", "increased", "accelerating", "accelerated",
-    "expanding", "expanded", "climbing", "climbed",
-})
-_TREND_DOWN = frozenset({
-    "narrowing", "narrowed", "falling", "fell", "fallen", "declining",
-    "declined", "shrinking", "shrank", "shrunk", "contracting", "contracted",
-    "dropping", "dropped", "compressing", "compressed",
-})
+_TREND_UP = frozenset(
+    {
+        "widening",
+        "widened",
+        "rising",
+        "rose",
+        "risen",
+        "growing",
+        "grew",
+        "grown",
+        "increasing",
+        "increased",
+        "accelerating",
+        "accelerated",
+        "expanding",
+        "expanded",
+        "climbing",
+        "climbed",
+    }
+)
+_TREND_DOWN = frozenset(
+    {
+        "narrowing",
+        "narrowed",
+        "falling",
+        "fell",
+        "fallen",
+        "declining",
+        "declined",
+        "shrinking",
+        "shrank",
+        "shrunk",
+        "contracting",
+        "contracted",
+        "dropping",
+        "dropped",
+        "compressing",
+        "compressed",
+    }
+)
 
 # FY2025 / FY 2025 / H1 2026 / Q3 FY2026 / a bare 2025. The lookahead drops
 # the year out of an ISO date (2026-06-30), where the "next number" would be
@@ -582,10 +606,16 @@ _TRAILING_VALUE = re.compile(
 )
 
 _SCALE_SUFFIX = {
-    "k": 1e3, "thousand": 1e3,
-    "m": 1e6, "mm": 1e6, "million": 1e6,
-    "b": 1e9, "bn": 1e9, "billion": 1e9,
-    "t": 1e12, "trillion": 1e12,
+    "k": 1e3,
+    "thousand": 1e3,
+    "m": 1e6,
+    "mm": 1e6,
+    "million": 1e6,
+    "b": 1e9,
+    "bn": 1e9,
+    "billion": 1e9,
+    "t": 1e12,
+    "trillion": 1e12,
 }
 # A magnitude and a percentage are not comparable, and neither is a ratio.
 _UNIT_MARKER = re.compile(r"\s*(%|x\b|bp\b|pp\b)", re.I)
@@ -593,10 +623,26 @@ _UNIT_MARKER = re.compile(r"\s*(%|x\b|bp\b|pp\b)", re.I)
 # Words that can stand between a trend verb and the figure it is the size OF,
 # without another quantity intervening: "declined ~1%", "fell from 5.19x",
 # "grew by 47.2%".
-_DELTA_FILLER = frozenset({
-    "by", "to", "from", "about", "roughly", "approximately", "around",
-    "nearly", "another", "over", "just", "some", "a", "an", "of", "at",
-})
+_DELTA_FILLER = frozenset(
+    {
+        "by",
+        "to",
+        "from",
+        "about",
+        "roughly",
+        "approximately",
+        "around",
+        "nearly",
+        "another",
+        "over",
+        "just",
+        "some",
+        "a",
+        "an",
+        "of",
+        "at",
+    }
+)
 
 
 def _figure_is_the_change_itself(sentence: str, word: str, first_figure: int) -> bool:
@@ -632,8 +678,8 @@ def _value_after(text: str) -> tuple[float, str, str] | None:
         return None
 
     written = match.group(0).strip()
-    tail = text[match.end():]
-    if match.group(2):                       # the regex's own trailing "%"
+    tail = text[match.end() :]
+    if match.group(2):  # the regex's own trailing "%"
         return value, "percent", written
 
     unit = _UNIT_MARKER.match(tail)
@@ -661,17 +707,15 @@ def _period_value_pairs(sentence: str) -> list[tuple[int, float, str, str, str]]
     pairs: list[tuple[int, float, str, str, str]] = []
     periods = list(_PERIOD_TOKEN.finditer(sentence))
     for index, match in enumerate(periods):
-        before = sentence[:match.start()].rstrip(" (")
+        before = sentence[: match.start()].rstrip(" (")
         trailing = _TRAILING_VALUE.search(before)
         attached = _value_after(trailing.group(0)) if trailing else None
         if attached is None:
             stop = periods[index + 1].start() if index + 1 < len(periods) else len(sentence)
-            attached = _value_after(sentence[match.end():stop])
+            attached = _value_after(sentence[match.end() : stop])
         if attached is None:
             return []
-        pairs.append(
-            (int(match.group(1)), attached[0], attached[1], match.group(0), attached[2])
-        )
+        pairs.append((int(match.group(1)), attached[0], attached[1], match.group(0), attached[2]))
     return pairs
 
 
@@ -728,7 +772,7 @@ def contradicted_directions(text: str) -> list[str]:
         words = re.findall(r"[a-z]+", sentence.lower())
         up = [w for w in words if w in _TREND_UP]
         down = [w for w in words if w in _TREND_DOWN]
-        if bool(up) == bool(down):          # neither, or both — say nothing
+        if bool(up) == bool(down):  # neither, or both — say nothing
             continue
 
         pairs = _period_value_pairs(sentence)
@@ -740,9 +784,9 @@ def contradicted_directions(text: str) -> list[str]:
         word = (up or down)[0]
         first_period = _PERIOD_TOKEN.search(sentence)
         if first_period is None or sentence.lower().find(word) > first_period.start():
-            continue                        # the verb governs something later
+            continue  # the verb governs something later
         if min(pairs[0][1], pairs[1][1]) < 0:
-            continue                        # a signed figure is a change, not a level
+            continue  # a signed figure is a change, not a level
         first_figure = _DEBATE_NUMBER.search(sentence)
         if first_figure and _figure_is_the_change_itself(sentence, word, first_figure.start()):
             continue

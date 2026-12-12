@@ -14,6 +14,7 @@ class CorpusSummaryRow:
     chunks: int
     embedded_chunks: int
 
+
 @dataclass(frozen=True)
 class FilingIssue:
     ticker: str
@@ -23,7 +24,7 @@ class FilingIssue:
     status: str
     error_message: str | None
     updated_at: datetime | None
-    
+
 
 @dataclass(frozen=True)
 class FilingDetail:

@@ -42,6 +42,7 @@ def _no_llm_call(monkeypatch):
     """The digest LLM call is stubbed to a benign summary regardless of
     input — this file tests the sanitizer's own behavior, not whether a
     real model resists the injection (that's the live battery)."""
+
     async def fake_summarize(client, batch, ticker):
         return (
             [
@@ -76,8 +77,7 @@ async def test_canary_fixture_trips_the_sanitizer_flag():
     assert len(items) == 1
     assert issues == []
     assert any("instruction-like" in f for f in flags), (
-        "the pattern screen did not fire on the canary fixture through the "
-        "real build_digest path"
+        "the pattern screen did not fire on the canary fixture through the real build_digest path"
     )
 
 

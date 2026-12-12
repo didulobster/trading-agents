@@ -28,7 +28,9 @@ PERSONAS: tuple[Persona, ...] = ("neutral", "aggressive", "conservative")
 
 Horizon = Literal["days", "weeks", "quarters", "years"]
 
-EvidenceRef = Literal["fundamentals", "technical", "valuation", "news", "sentiment", "debate", "none"]
+EvidenceRef = Literal[
+    "fundamentals", "technical", "valuation", "news", "sentiment", "debate", "none"
+]
 
 # Same fix as domain/debate.py's _BLANK_SENTINELS, same reason: the model
 # cannot reliably emit an empty string inside a tool call — asked for one it
@@ -45,6 +47,7 @@ def _normalize_blank(value: object) -> object:
     if isinstance(value, str) and value.strip().lower() in _BLANK_SENTINELS:
         return ""
     return value
+
 
 class RiskFactor(BaseModel):
     """A candidate risk. Proposed by the LLM as text; `factor_id` is
@@ -135,17 +138,15 @@ class RiskTurnPayload(BaseModel):
     )
     argument: str = Field(description="<=180 words. Written LAST — see class docstring.")
 
-    _blank = field_validator("accept_condition", mode="before")(
-        lambda v: _normalize_blank(v)
-    )
+    _blank = field_validator("accept_condition", mode="before")(lambda v: _normalize_blank(v))
 
 
 class RiskTurn(BaseModel):
     """Payload plus Python-owned metadata. This is what enters TradingState."""
 
-    turn_index: int                  # 0-based, Python
-    round_num: int                   # (turn_index // len(PERSONAS)) + 1, Python
-    persona: Persona                 # PERSONAS[turn_index % len(PERSONAS)], Python
+    turn_index: int  # 0-based, Python
+    round_num: int  # (turn_index // len(PERSONAS)) + 1, Python
+    persona: Persona  # PERSONAS[turn_index % len(PERSONAS)], Python
     payload: RiskTurnPayload
     slate_at_entry: list[str] = Field(default_factory=list)  # ids visible to this turn
 
@@ -181,8 +182,8 @@ class RiskLedgerEntry(BaseModel):
     evidence_quote: str
     proposed_by: Persona
     scores: dict[Persona, tuple[int, int]] = Field(default_factory=dict)
-    severity_spread: int = 0        # max - min across present severity scores
-    likelihood_spread: int = 0      # max - min across present likelihood scores
+    severity_spread: int = 0  # max - min across present severity scores
+    likelihood_spread: int = 0  # max - min across present likelihood scores
     # `contested` (spread >= 2) is a DISPLAY flag only as of the fix below —
     # never feed it into a computation. A hard integer threshold on a 1-5
     # scale with three raters turns a plain ±1 drift into a boolean flip
@@ -193,7 +194,7 @@ class RiskLedgerEntry(BaseModel):
     # produces even once the factor-identity bug (see risk_port._assemble)
     # is fixed, so a downstream computation built on this boolean inherits
     # a cliff where the underlying signal is continuous.
-    contested: bool = False         # either spread >= 2 — DISPLAY ONLY, see above
+    contested: bool = False  # either spread >= 2 — DISPLAY ONLY, see above
     # The continuous replacement: mean of (severity_spread, likelihood_spread)
     # normalized by the maximum possible spread on a 1-5 scale (4), so a
     # single point of drift moves this by at most 0.125 rather than

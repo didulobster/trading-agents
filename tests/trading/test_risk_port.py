@@ -81,8 +81,13 @@ def _state(**extra) -> dict:
     state = {
         "ticker": "ACN",
         "fundamentals_report": FundamentalsReport(
-            ticker="ACN", summary="Revenue grew.", input_tokens=0, cache_write_tokens=0,
-            cache_read_tokens=0, output_tokens=0, generated_at=date(2026, 8, 19),
+            ticker="ACN",
+            summary="Revenue grew.",
+            input_tokens=0,
+            cache_write_tokens=0,
+            cache_read_tokens=0,
+            output_tokens=0,
+            generated_at=date(2026, 8, 19),
         ),
     }
     state.update(extra)
@@ -105,6 +110,7 @@ def _no_cost_log(monkeypatch):
 # identity" was true of the label, not of what the label pointed at. See
 # risk_port._content_id's docstring for the full finding.
 
+
 @pytest.mark.anyio
 async def test_enumeration_turn_gets_python_assigned_ids_regardless_of_what_the_model_sent():
     payload = _turn_payload(
@@ -119,7 +125,7 @@ async def test_enumeration_turn_gets_python_assigned_ids_regardless_of_what_the_
 
     ids = [f.factor_id for f in turn.payload.proposes]
     assert all(fid.startswith("RF") and fid != "whatever-i-felt-like" and fid != "" for fid in ids)
-    assert len(set(ids)) == 2   # distinct factors get distinct ids
+    assert len(set(ids)) == 2  # distinct factors get distinct ids
 
 
 @pytest.mark.anyio
@@ -127,8 +133,12 @@ async def test_the_same_factor_text_gets_the_same_id_across_independent_calls():
     """The actual property the content-addressed scheme exists to
     guarantee: identity survives a replay, which a positional counter
     never could — this is the direct regression test for the live finding."""
-    payload_a = _turn_payload(proposes=[_factor_payload(text="Price breaks below the 200-day moving average")])
-    payload_b = _turn_payload(proposes=[_factor_payload(text="Price breaks below the 200-day moving average")])
+    payload_a = _turn_payload(
+        proposes=[_factor_payload(text="Price breaks below the 200-day moving average")]
+    )
+    payload_b = _turn_payload(
+        proposes=[_factor_payload(text="Price breaks below the 200-day moving average")]
+    )
 
     turn_a = await port.run_risk_turn(_state(), "neutral", 0, client=_FakeClient([payload_a]))
     turn_b = await port.run_risk_turn(_state(), "neutral", 0, client=_FakeClient([payload_b]))
@@ -149,10 +159,12 @@ async def test_wording_and_case_differences_still_hash_to_the_same_id():
 
 @pytest.mark.anyio
 async def test_different_factor_text_gets_different_ids():
-    payload = _turn_payload(proposes=[
-        _factor_payload(text="RSI falls below 30"),
-        _factor_payload(text="Price breaks below the 200-day moving average"),
-    ])
+    payload = _turn_payload(
+        proposes=[
+            _factor_payload(text="RSI falls below 30"),
+            _factor_payload(text="Price breaks below the 200-day moving average"),
+        ]
+    )
     client = _FakeClient([payload])
 
     turn = await port.run_risk_turn(_state(), "neutral", 0, client=client)
@@ -164,9 +176,19 @@ async def test_different_factor_text_gets_different_ids():
 @pytest.mark.anyio
 async def test_a_new_factor_does_not_collide_with_an_id_already_on_the_slate():
     prior = RiskTurn(
-        turn_index=0, round_num=1, persona="neutral",
+        turn_index=0,
+        round_num=1,
+        persona="neutral",
         payload=RiskTurnPayload(
-            proposes=[RiskFactor(factor_id="RFAAAA", text="x", trigger="closes below 100", horizon="weeks", evidence_ref="none")],
+            proposes=[
+                RiskFactor(
+                    factor_id="RFAAAA",
+                    text="x",
+                    trigger="closes below 100",
+                    horizon="weeks",
+                    evidence_ref="none",
+                )
+            ],
             argument="a",
         ),
     )
@@ -186,6 +208,7 @@ async def test_a_new_factor_does_not_collide_with_an_id_already_on_the_slate():
 # this one is structural rather than observational)
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.anyio
 async def test_a_scoring_turn_proposing_two_factors_keeps_only_the_first():
     payload = _turn_payload(
@@ -204,12 +227,43 @@ async def test_a_scoring_turn_proposing_two_factors_keeps_only_the_first():
 @pytest.mark.anyio
 async def test_an_adjudication_turn_proposing_anything_gets_it_all_dropped():
     prior = [
-        RiskTurn(turn_index=0, round_num=1, persona="neutral", payload=RiskTurnPayload(
-            argument="a", proposes=[RiskFactor(factor_id="RF00", text="x", trigger="closes below 100", horizon="weeks", evidence_ref="none")])),
-        RiskTurn(turn_index=1, round_num=1, persona="aggressive", payload=RiskTurnPayload(
-            argument="a", scores=[RiskScore(factor_id="RF00", severity=5, likelihood=5, rationale="r")], accept_condition="x")),
-        RiskTurn(turn_index=2, round_num=1, persona="conservative", payload=RiskTurnPayload(
-            argument="a", scores=[RiskScore(factor_id="RF00", severity=1, likelihood=1, rationale="r")], accept_condition="x")),
+        RiskTurn(
+            turn_index=0,
+            round_num=1,
+            persona="neutral",
+            payload=RiskTurnPayload(
+                argument="a",
+                proposes=[
+                    RiskFactor(
+                        factor_id="RF00",
+                        text="x",
+                        trigger="closes below 100",
+                        horizon="weeks",
+                        evidence_ref="none",
+                    )
+                ],
+            ),
+        ),
+        RiskTurn(
+            turn_index=1,
+            round_num=1,
+            persona="aggressive",
+            payload=RiskTurnPayload(
+                argument="a",
+                scores=[RiskScore(factor_id="RF00", severity=5, likelihood=5, rationale="r")],
+                accept_condition="x",
+            ),
+        ),
+        RiskTurn(
+            turn_index=2,
+            round_num=1,
+            persona="conservative",
+            payload=RiskTurnPayload(
+                argument="a",
+                scores=[RiskScore(factor_id="RF00", severity=1, likelihood=1, rationale="r")],
+                accept_condition="x",
+            ),
+        ),
     ]
     payload = _turn_payload(proposes=[_factor_payload(text="late")], scores=[])
     client = _FakeClient([payload])
@@ -223,6 +277,7 @@ async def test_an_adjudication_turn_proposing_anything_gets_it_all_dropped():
 # ---------------------------------------------------------------------------
 # Trigger falsifiability
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.parametrize(
     "trigger,falsifiable",
@@ -246,12 +301,13 @@ async def test_unfalsifiable_trigger_is_flagged_not_blocked():
     turn = await port.run_risk_turn(_state(), "neutral", 0, client=client)
 
     assert any("unfalsifiable_trigger" in f for f in turn.guard_flags)
-    assert len(turn.payload.proposes) == 1   # flagged, not dropped
+    assert len(turn.payload.proposes) == 1  # flagged, not dropped
 
 
 # ---------------------------------------------------------------------------
 # accept_condition
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.anyio
 async def test_missing_accept_condition_on_a_scoring_turn_is_flagged():
@@ -287,13 +343,33 @@ async def test_accept_condition_is_not_required_on_the_enumeration_turn():
 # Slate completeness / unknown ids
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.anyio
 async def test_slate_incomplete_is_flagged_when_a_scoring_turn_skips_an_id():
-    prior = RiskTurn(turn_index=0, round_num=1, persona="neutral", payload=RiskTurnPayload(
-        argument="a", proposes=[
-            RiskFactor(factor_id="RF00", text="x", trigger="closes below 100", horizon="weeks", evidence_ref="none"),
-            RiskFactor(factor_id="RF01", text="y", trigger="closes below 50", horizon="weeks", evidence_ref="none"),
-        ]))
+    prior = RiskTurn(
+        turn_index=0,
+        round_num=1,
+        persona="neutral",
+        payload=RiskTurnPayload(
+            argument="a",
+            proposes=[
+                RiskFactor(
+                    factor_id="RF00",
+                    text="x",
+                    trigger="closes below 100",
+                    horizon="weeks",
+                    evidence_ref="none",
+                ),
+                RiskFactor(
+                    factor_id="RF01",
+                    text="y",
+                    trigger="closes below 50",
+                    horizon="weeks",
+                    evidence_ref="none",
+                ),
+            ],
+        ),
+    )
     payload = _turn_payload(
         scores=[{"factor_id": "RF00", "severity": 3, "likelihood": 3, "rationale": "r"}],
         accept_condition="x",
@@ -307,8 +383,23 @@ async def test_slate_incomplete_is_flagged_when_a_scoring_turn_skips_an_id():
 
 @pytest.mark.anyio
 async def test_unknown_factor_id_in_a_score_is_flagged():
-    prior = RiskTurn(turn_index=0, round_num=1, persona="neutral", payload=RiskTurnPayload(
-        argument="a", proposes=[RiskFactor(factor_id="RF00", text="x", trigger="closes below 100", horizon="weeks", evidence_ref="none")]))
+    prior = RiskTurn(
+        turn_index=0,
+        round_num=1,
+        persona="neutral",
+        payload=RiskTurnPayload(
+            argument="a",
+            proposes=[
+                RiskFactor(
+                    factor_id="RF00",
+                    text="x",
+                    trigger="closes below 100",
+                    horizon="weeks",
+                    evidence_ref="none",
+                )
+            ],
+        ),
+    )
     payload = _turn_payload(
         scores=[
             {"factor_id": "RF00", "severity": 3, "likelihood": 3, "rationale": "r"},
@@ -327,6 +418,7 @@ async def test_unknown_factor_id_in_a_score_is_flagged():
 # Numeric guard corpus includes the risk panel's OWN prior transcript
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.anyio
 async def test_a_number_from_an_earlier_risk_turns_own_trigger_is_not_flagged():
     """Found live (MSFT, 2026-08-25): RF03's trigger ("RSI falls below 60"),
@@ -335,14 +427,20 @@ async def test_a_number_from_an_earlier_risk_turns_own_trigger_is_not_flagged():
     the risk panel's own running transcript, even though every later turn is
     SHOWN that transcript in its prompt (render_risk_transcript)."""
     prior = RiskTurn(
-        turn_index=0, round_num=1, persona="neutral",
+        turn_index=0,
+        round_num=1,
+        persona="neutral",
         payload=RiskTurnPayload(
             argument="a",
-            proposes=[RiskFactor(
-                factor_id="RF03", text="x",
-                trigger="RSI falls below 60 while MACD histogram remains negative",
-                horizon="weeks", evidence_ref="none",
-            )],
+            proposes=[
+                RiskFactor(
+                    factor_id="RF03",
+                    text="x",
+                    trigger="RSI falls below 60 while MACD histogram remains negative",
+                    horizon="weeks",
+                    evidence_ref="none",
+                )
+            ],
         ),
     )
     payload = _turn_payload(
@@ -360,13 +458,26 @@ async def test_a_number_from_an_earlier_risk_turns_own_trigger_is_not_flagged():
 @pytest.mark.anyio
 async def test_a_number_from_an_earlier_risk_turns_own_score_is_not_flagged():
     prior = RiskTurn(
-        turn_index=0, round_num=1, persona="neutral",
-        payload=RiskTurnPayload(argument="a", proposes=[
-            RiskFactor(factor_id="RF00", text="x", trigger="closes below 100", horizon="weeks", evidence_ref="none"),
-        ]),
+        turn_index=0,
+        round_num=1,
+        persona="neutral",
+        payload=RiskTurnPayload(
+            argument="a",
+            proposes=[
+                RiskFactor(
+                    factor_id="RF00",
+                    text="x",
+                    trigger="closes below 100",
+                    horizon="weeks",
+                    evidence_ref="none",
+                ),
+            ],
+        ),
     )
     scored = RiskTurn(
-        turn_index=1, round_num=1, persona="aggressive",
+        turn_index=1,
+        round_num=1,
+        persona="aggressive",
         payload=RiskTurnPayload(
             argument="a",
             scores=[RiskScore(factor_id="RF00", severity=2, likelihood=3, rationale="r")],
@@ -380,7 +491,9 @@ async def test_a_number_from_an_earlier_risk_turns_own_score_is_not_flagged():
     )
     client = _FakeClient([payload])
 
-    turn = await port.run_risk_turn(_state(risk_turns=[prior, scored]), "conservative", 2, client=client)
+    turn = await port.run_risk_turn(
+        _state(risk_turns=[prior, scored]), "conservative", 2, client=client
+    )
 
     assert not any("unbacked_number: 2" in f for f in turn.guard_flags)
 
@@ -390,13 +503,19 @@ async def test_a_number_from_an_earlier_risk_turns_own_score_is_not_flagged():
 # rounds) rather than being hardcoded to a fixed 6-turn shape
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.parametrize(
     "turn_index,expected",
     [
         (0, "enumerate"),
-        (1, "score"), (2, "score"),
-        (3, "adjudicate"), (4, "respond"), (5, "respond"),
-        (6, "adjudicate"), (7, "respond"), (8, "respond"),
+        (1, "score"),
+        (2, "score"),
+        (3, "adjudicate"),
+        (4, "respond"),
+        (5, "respond"),
+        (6, "adjudicate"),
+        (7, "respond"),
+        (8, "respond"),
     ],
 )
 def test_turn_phase_over_three_rounds(turn_index, expected):
@@ -406,6 +525,7 @@ def test_turn_phase_over_three_rounds(turn_index, expected):
 # ---------------------------------------------------------------------------
 # Temperature plumbing — the determinism/stability check needs this
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.anyio
 async def test_production_calls_omit_temperature_by_default():
@@ -433,6 +553,7 @@ async def test_an_explicit_temperature_is_sent_and_disables_thinking():
 # Gate B follow-up: the cached prefix must not vary with phase
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.anyio
 async def test_system_prompt_is_identical_across_phases_for_the_same_persona():
     """Cost fix: `_PHASE_INSTRUCTIONS` used to be baked into the cached
@@ -444,14 +565,22 @@ async def test_system_prompt_is_identical_across_phases_for_the_same_persona():
     be byte-identical for the same persona regardless of phase — this is the
     regression lock for that."""
     prior = [
-        RiskTurn(turn_index=0, round_num=1, persona="neutral", payload=RiskTurnPayload(argument="a")),
-        RiskTurn(turn_index=1, round_num=1, persona="aggressive", payload=RiskTurnPayload(argument="a")),
-        RiskTurn(turn_index=2, round_num=1, persona="conservative", payload=RiskTurnPayload(argument="a")),
+        RiskTurn(
+            turn_index=0, round_num=1, persona="neutral", payload=RiskTurnPayload(argument="a")
+        ),
+        RiskTurn(
+            turn_index=1, round_num=1, persona="aggressive", payload=RiskTurnPayload(argument="a")
+        ),
+        RiskTurn(
+            turn_index=2, round_num=1, persona="conservative", payload=RiskTurnPayload(argument="a")
+        ),
     ]
     client = _FakeClient([_turn_payload(), _turn_payload()])
 
-    await port.run_risk_turn(_state(), "neutral", 0, client=client)          # phase=enumerate
-    await port.run_risk_turn(_state(risk_turns=prior), "neutral", 3, client=client)  # phase=adjudicate
+    await port.run_risk_turn(_state(), "neutral", 0, client=client)  # phase=enumerate
+    await port.run_risk_turn(
+        _state(risk_turns=prior), "neutral", 3, client=client
+    )  # phase=adjudicate
 
     enumerate_system, adjudicate_system = (c["system"] for c in client.messages.calls)
     assert enumerate_system == adjudicate_system, (
@@ -462,7 +591,10 @@ async def test_system_prompt_is_identical_across_phases_for_the_same_persona():
     # And the phase-specific instruction now lives in the user message,
     # not silently dropped in the move.
     assert "THIS TURN: enumerate" in client.messages.calls[0]["messages"][0]["content"]
-    assert "THIS TURN: you are the neutral moderator" in client.messages.calls[1]["messages"][0]["content"]
+    assert (
+        "THIS TURN: you are the neutral moderator"
+        in client.messages.calls[1]["messages"][0]["content"]
+    )
 
 
 def test_a_verbatim_label_on_a_risk_factor_quote_is_stripped_too():

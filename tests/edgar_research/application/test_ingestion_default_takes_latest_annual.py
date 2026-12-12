@@ -20,18 +20,33 @@ from app.edgar_research.infrastructure.edgar.models import FilingSummary
 
 
 def _filing(form: str, filed: str) -> FilingSummary:
-    return FilingSummary(accession_number=f"{form}-{filed}", form=form,
-                         filing_date=date.fromisoformat(filed), filing_data=None,
-                         primary_document="doc.htm", report_date=None)
+    return FilingSummary(
+        accession_number=f"{form}-{filed}",
+        form=form,
+        filing_date=date.fromisoformat(filed),
+        filing_data=None,
+        primary_document="doc.htm",
+        report_date=None,
+    )
 
 
 # ACN's EDGAR list on 2026-10-12, newest first.
-ACN = [_filing("8-K", "2026-10-01"), _filing("8-K", "2026-07-10"),
-       _filing("8-K", "2026-06-23"), _filing("10-Q", "2026-06-18"),
-       _filing("10-Q", "2026-03-19"), _filing("10-Q", "2025-12-18"),
-       _filing("10-K", "2025-10-10"), _filing("10-K", "2024-10-03")]
-ASML = [_filing("6-K", "2026-07-15"), _filing("6-K", "2026-04-23"),
-        _filing("20-F", "2026-02-25"), _filing("20-F", "2025-03-05")]
+ACN = [
+    _filing("8-K", "2026-10-01"),
+    _filing("8-K", "2026-07-10"),
+    _filing("8-K", "2026-06-23"),
+    _filing("10-Q", "2026-06-18"),
+    _filing("10-Q", "2026-03-19"),
+    _filing("10-Q", "2025-12-18"),
+    _filing("10-K", "2025-10-10"),
+    _filing("10-K", "2024-10-03"),
+]
+ASML = [
+    _filing("6-K", "2026-07-15"),
+    _filing("6-K", "2026-04-23"),
+    _filing("20-F", "2026-02-25"),
+    _filing("20-F", "2025-03-05"),
+]
 
 
 class _FakeEdgar:

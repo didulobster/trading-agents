@@ -57,5 +57,5 @@ def test_the_rule_does_not_contradict_rule_one(prompt):
     routinely — NFLX's memo opens with five numbers in a field where none
     are allowed. This is written as a FALLBACK, not a licence: it has to say
     so, or it reads as permission to restate."""
-    rule = prompt[prompt.index("UNITS SURVIVE RESTATEMENT"):]
+    rule = prompt[prompt.index("UNITS SURVIVE RESTATEMENT") :]
     assert "Rule 1 says not to restate figures at all" in rule

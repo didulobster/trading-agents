@@ -51,6 +51,7 @@ def _write_html(tmp_path: Path, blocks: list[str]) -> Path:
 
 # ---- 20-F Part bucketing ----
 
+
 def test_20f_part_bucketing_matches_official_form_structure():
     assert _item_to_part_20f("1") == "Part I"
     assert _item_to_part_20f("12D") == "Part I"
@@ -67,6 +68,7 @@ def test_20f_item_13_is_part_ii_not_part_iii_like_10k():
 
 
 # ---- Checkbox / false-positive heading rejection ----
+
 
 def test_checkbox_cover_page_line_is_not_a_heading_candidate():
     blocks = [
@@ -112,12 +114,13 @@ def test_mid_sentence_item_mention_does_not_win_over_real_heading(tmp_path):
 
 # ---- TOC vs. content tie-break ----
 
+
 def test_prefers_titled_later_occurrence_when_toc_and_content_gaps_tie(tmp_path):
     blocks = [
-        "ITEM 1.",              # TOC entry, no title
+        "ITEM 1.",  # TOC entry, no title
         "TOC filler line.",
-        "ITEM 2.",              # TOC entry, no title
-        "ITEM 1. REAL TITLE",   # real content, with title
+        "ITEM 2.",  # TOC entry, no title
+        "ITEM 1. REAL TITLE",  # real content, with title
         "Body filler line.",
         "ITEM 2. REAL TITLE 2",  # real content, with title
     ]
@@ -130,18 +133,22 @@ def test_prefers_titled_later_occurrence_when_toc_and_content_gaps_tie(tmp_path)
 
 # ---- Running page headers ----
 
+
 def test_running_page_headers_do_not_move_the_section_start():
     """ACN's 10-Qs repeat "Item 2. MD&A" atop every page. Scored copy by
     copy, a later copy won, and MD&A's opening pages were filed under Item 1."""
     blocks = [
-        "Item 1.", "Item 2.",                      # TOC
+        "Item 1.",
+        "Item 2.",  # TOC
         "Item 1. Financial Statements",
         "Balance sheet. " * 5,
         "Item 2. Management's Discussion and Analysis",
         "MD&A opening page: revenue grew 7%.",
-        "Item 2. Management's Discussion and Analysis",   # page header
-        "MD&A page two.", "More MD&A.", "Even more MD&A.",
-        "Item 2. Management's Discussion and Analysis",   # page header
+        "Item 2. Management's Discussion and Analysis",  # page header
+        "MD&A page two.",
+        "More MD&A.",
+        "Even more MD&A.",
+        "Item 2. Management's Discussion and Analysis",  # page header
         "MD&A page three.",
         "Item 4. Controls and Procedures",
         "Controls were effective.",
@@ -154,9 +161,14 @@ def test_running_page_headers_do_not_move_the_section_start():
 def test_toc_entries_are_not_collapsed_as_running_headers():
     """TOC entries alternate Items, so collapsing runs leaves them alone."""
     blocks = [
-        "Item 1.", "Item 2.",
-        "Item 1. Business", "Body. " * 5, "More body.",
-        "Item 2. Properties", "Body. " * 5, "More body.",
+        "Item 1.",
+        "Item 2.",
+        "Item 1. Business",
+        "Body. " * 5,
+        "More body.",
+        "Item 2. Properties",
+        "Body. " * 5,
+        "More body.",
     ]
     positions = _locate_item_headings(blocks)
 
@@ -165,12 +177,15 @@ def test_toc_entries_are_not_collapsed_as_running_headers():
 
 # ---- Dominant-section fallback (ASML-style filings with no real Item headings) ----
 
+
 def test_dominant_section_falls_back_to_whole_document_for_20f(tmp_path):
     """Mirrors ASML's filing structure: the only 'Item N' mentions in the
     body are unrelated (AGM agenda items), so detection finds a handful of
     bogus matches, one of which would otherwise swallow almost the entire
     document under a wrong label."""
-    filler = " ".join(f"Sentence {i} of unrelated integrated annual report content." for i in range(200))
+    filler = " ".join(
+        f"Sentence {i} of unrelated integrated annual report content." for i in range(200)
+    )
     blocks = [
         "Item 1",
         "Discussion of the management report and adoption of the financial statements.",
@@ -191,11 +206,18 @@ def test_dominant_risk_factors_section_is_kept(tmp_path):
     holds most of a correctly split filing."""
     filler = " ".join(f"Risk factor sentence {i}." for i in range(200))
     blocks = [
-        "PART I", "Item 1. Financial Statements", "Balance sheet.",
-        "Item 2. Management's Discussion and Analysis", "Revenue grew.",
-        "PART II", "Item 1. Legal Proceedings", "None.",
-        "Item 1A. Risk Factors", filler,
-        "Item 6. Exhibits", "Exhibit list.",
+        "PART I",
+        "Item 1. Financial Statements",
+        "Balance sheet.",
+        "Item 2. Management's Discussion and Analysis",
+        "Revenue grew.",
+        "PART II",
+        "Item 1. Legal Proceedings",
+        "None.",
+        "Item 1A. Risk Factors",
+        filler,
+        "Item 6. Exhibits",
+        "Exhibit list.",
     ]
     html_path = _write_html(tmp_path, blocks)
     sections = parse_filing(html_path, form_type="10-Q")
@@ -208,16 +230,30 @@ def test_one_paragraph_items_beat_their_toc_entries(tmp_path):
     a body Item answered in one paragraph is one block. The TOC copy must
     not win and swallow the preamble before Part I."""
     blocks = [
-        "ITEM 1.", "Financial Statements 3", "ITEM 2.", "MD&A 20",
-        "ITEM 1.", "Legal Proceedings 50", "ITEM 2.", "Unregistered Sales 51",
+        "ITEM 1.",
+        "Financial Statements 3",
+        "ITEM 2.",
+        "MD&A 20",
+        "ITEM 1.",
+        "Legal Proceedings 50",
+        "ITEM 2.",
+        "Unregistered Sales 51",
         "Special note regarding forward-looking statements.",
-        "Item 1. Financial Statements", "Balance sheet.", "Income statement.",
-        "Item 2. MD&A", "Revenue grew.", "Margins rose.",
-        "Item 1. Legal Proceedings", "We are party to lawsuits.",
-        "Item 2. Unregistered Sales", "None.",
+        "Item 1. Financial Statements",
+        "Balance sheet.",
+        "Income statement.",
+        "Item 2. MD&A",
+        "Revenue grew.",
+        "Margins rose.",
+        "Item 1. Legal Proceedings",
+        "We are party to lawsuits.",
+        "Item 2. Unregistered Sales",
+        "None.",
     ]
     html_path = _write_html(tmp_path, blocks)
-    sections = {tuple(s.section_path[:2]): s.content for s in parse_filing(html_path, form_type="10-Q")}
+    sections = {
+        tuple(s.section_path[:2]): s.content for s in parse_filing(html_path, form_type="10-Q")
+    }
 
     assert sections[("Part II", "Item 1")] == "We are party to lawsuits."
     assert sections[("Part II", "Item 2")] == "None."
@@ -247,6 +283,7 @@ def test_dominant_section_fallback_not_applied_to_event_driven_forms(tmp_path):
 # happens to precede it — "Item 16 / Form 10-K Summary" for ACN and NFLX,
 # "Item 14 / Principal Accountant Fees" for MSFT, 9 of 16 annual filings in
 # the cached corpus.
+
 
 def _filler(label: str, n: int = 80) -> str:
     return " ".join(f"{label} sentence {i} of the annual report." for i in range(n))
@@ -368,7 +405,9 @@ def test_whole_document_fallback_still_wins_over_the_fpages_split(tmp_path):
     """Splitting one oversized section in two lowers the largest section's
     share of the document, which was enough to let ASML's known-bad 20-F
     split through the reliability check."""
-    filler = " ".join(f"Sentence {i} of unrelated integrated annual report content." for i in range(400))
+    filler = " ".join(
+        f"Sentence {i} of unrelated integrated annual report content." for i in range(400)
+    )
     blocks = [
         "Item 1",
         "Discussion of the management report and adoption of the financial statements.",
@@ -386,6 +425,7 @@ def test_whole_document_fallback_still_wins_over_the_fpages_split(tmp_path):
 
 # ---- 10-K regression (unchanged behavior) ----
 
+
 def test_10k_part_bucketing_still_uses_four_part_scheme(tmp_path):
     blocks = [
         "ITEM 7A. QUANTITATIVE AND QUALITATIVE DISCLOSURES ABOUT MARKET RISK",
@@ -402,22 +442,38 @@ def test_10k_part_bucketing_still_uses_four_part_scheme(tmp_path):
 
 # ---- 10-Q Parts ----
 
+
 def _ten_q(body_part_i_heading: bool) -> list[str]:
     toc = [
-        "Part I. Financial Information", "Item 1.", "Item 2.", "Item 3.", "Item 4.",
-        "Part II. Other Information", "Item 1.", "Item 1A.", "Item 2.", "Item 6.",
+        "Part I. Financial Information",
+        "Item 1.",
+        "Item 2.",
+        "Item 3.",
+        "Item 4.",
+        "Part II. Other Information",
+        "Item 1.",
+        "Item 1A.",
+        "Item 2.",
+        "Item 6.",
     ]
     body = (["PART I. FINANCIAL INFORMATION"] if body_part_i_heading else []) + [
-        "Item 1. Financial Statements", "Revenue was $10 billion. " * 20,
-        "Item 2. Management's Discussion and Analysis", "Revenue grew 7%. " * 20,
+        "Item 1. Financial Statements",
+        "Revenue was $10 billion. " * 20,
+        "Item 2. Management's Discussion and Analysis",
+        "Revenue grew 7%. " * 20,
         "Item 3. Quantitative and Qualitative Disclosures About Market Risk",
         "Rates moved. " * 5,
-        "Item 4. Controls and Procedures", "Controls were effective. " * 5,
+        "Item 4. Controls and Procedures",
+        "Controls were effective. " * 5,
         "PART II. OTHER INFORMATION",
-        "Item 1. Legal Proceedings", "See Note 9 for pending litigation. " * 5,
-        "Item 1A. Risk Factors", "Export controls could hurt demand. " * 40,
-        "Item 2. Unregistered Sales of Equity Securities", "We repurchased shares. " * 5,
-        "Item 6. Exhibits", "Exhibit 31.1. " * 5,
+        "Item 1. Legal Proceedings",
+        "See Note 9 for pending litigation. " * 5,
+        "Item 1A. Risk Factors",
+        "Export controls could hurt demand. " * 40,
+        "Item 2. Unregistered Sales of Equity Securities",
+        "We repurchased shares. " * 5,
+        "Item 6. Exhibits",
+        "Exhibit 31.1. " * 5,
     ]
     return toc + body
 
@@ -449,8 +505,10 @@ def test_10q_parts_do_not_depend_on_a_body_part_i_heading(tmp_path):
 
 def test_10k_parts_still_come_from_the_item_number(tmp_path):
     blocks = [
-        "Item 1A. Risk Factors", "Competition is intense. " * 10,
-        "Item 7. Management's Discussion and Analysis", "Revenue grew. " * 10,
+        "Item 1A. Risk Factors",
+        "Competition is intense. " * 10,
+        "Item 7. Management's Discussion and Analysis",
+        "Revenue grew. " * 10,
     ]
     sections = parse_filing(_write_html(tmp_path, blocks), form_type="10-K")
 

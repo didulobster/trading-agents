@@ -30,8 +30,13 @@ class _Edgar:
 class _FilingRepo:
     def __init__(self, status: FilingStatus):
         self.filing = Filing(
-            id=7, security_id=1, filing_type="10-K", filed_date=date(2025, 10, 10),
-            accession_number=ACCESSION, status=status, error_message="embeddings 429",
+            id=7,
+            security_id=1,
+            filing_type="10-K",
+            filed_date=date(2025, 10, 10),
+            accession_number=ACCESSION,
+            status=status,
+            error_message="embeddings 429",
         )
         self.marked: list[FilingStatus] = []
 
@@ -40,14 +45,21 @@ class _FilingRepo:
 
     async def mark_status(self, filing_id, status, error_message=None):
         self.marked.append(status)
-        self.filing = self.filing.model_copy(update={"status": status, "error_message": error_message})
+        self.filing = self.filing.model_copy(
+            update={"status": status, "error_message": error_message}
+        )
 
 
 def _service(filing_repo) -> tuple[IngestionService, list]:
     service = IngestionService(
-        edgar_client=_Edgar(), ticker_resolver=None, embedding_service=None,
-        security_repo=None, filing_repo=filing_repo, document_repo=None,
-        section_repo=None, chunk_repo=None,
+        edgar_client=_Edgar(),
+        ticker_resolver=None,
+        embedding_service=None,
+        security_repo=None,
+        filing_repo=filing_repo,
+        document_repo=None,
+        section_repo=None,
+        chunk_repo=None,
     )
     advanced: list = []
 
@@ -98,6 +110,7 @@ def test_retry_failed_leaves_healthy_filings_alone():
 # Re-chunking replaces instead of appending
 # ---------------------------------------------------------------------------
 
+
 class _Recorder:
     def __init__(self):
         self.calls: list[tuple] = []
@@ -106,10 +119,15 @@ class _Recorder:
 def test_rechunking_a_document_clears_its_existing_chunks_first():
     log = _Recorder()
     sections = [
-        SimpleNamespace(id=11, section_path=["Part II", "Item 7"], order=0,
-                        content="Revenue grew. " * 200),
-        SimpleNamespace(id=12, section_path=["Part II", "Item 8"], order=1,
-                        content="Net cash provided by operating activities. " * 200),
+        SimpleNamespace(
+            id=11, section_path=["Part II", "Item 7"], order=0, content="Revenue grew. " * 200
+        ),
+        SimpleNamespace(
+            id=12,
+            section_path=["Part II", "Item 8"],
+            order=1,
+            content="Net cash provided by operating activities. " * 200,
+        ),
     ]
 
     class DocRepo:
@@ -123,7 +141,7 @@ def test_rechunking_a_document_clears_its_existing_chunks_first():
     class ChunkRepo:
         async def delete_for_sections(self, section_ids):
             log.calls.append(("delete", tuple(section_ids)))
-            return 5   # an interrupted run left some behind
+            return 5  # an interrupted run left some behind
 
         async def bulk_insert(self, chunks):
             log.calls.append(("insert", len(chunks)))
@@ -134,13 +152,22 @@ def test_rechunking_a_document_clears_its_existing_chunks_first():
             log.calls.append(("mark", status))
 
     service = IngestionService(
-        edgar_client=None, ticker_resolver=None, embedding_service=None,
-        security_repo=None, filing_repo=FilingRepo(), document_repo=DocRepo(),
-        section_repo=SectionRepo(), chunk_repo=ChunkRepo(),
+        edgar_client=None,
+        ticker_resolver=None,
+        embedding_service=None,
+        security_repo=None,
+        filing_repo=FilingRepo(),
+        document_repo=DocRepo(),
+        section_repo=SectionRepo(),
+        chunk_repo=ChunkRepo(),
     )
     filing = Filing(
-        id=7, security_id=1, filing_type="10-K", filed_date=date(2025, 10, 10),
-        accession_number=ACCESSION, status=FilingStatus.PARSED,
+        id=7,
+        security_id=1,
+        filing_type="10-K",
+        filed_date=date(2025, 10, 10),
+        accession_number=ACCESSION,
+        status=FilingStatus.PARSED,
     )
     security = ListedSecurity(id=1, cik="0001467373", ticker="ACN", name="ACN")
 

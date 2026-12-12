@@ -122,13 +122,19 @@ async def _rank_all(
     for gold, vector in zip(golds, vectors):
         flt = narrow_by_date_hints(gold.question, _filters(gold))
         by_vector = await repo.search_by_embedding(query_embedding=vector, k=depth, filters=flt)
-        by_keyword = await repo.search_by_text(query=with_filer_terms(gold.question), k=depth, filters=flt)
+        by_keyword = await repo.search_by_text(
+            query=with_filer_terms(gold.question), k=depth, filters=flt
+        )
         pool = 3 * depth
-        fused = collapse_repeats(RetrievalService._reciprocal_rank_fusion(
-            await repo.search_by_embedding(query_embedding=vector, k=pool, filters=flt),
-            await repo.search_by_text(query=with_filer_terms(gold.question), k=pool, filters=flt),
-            k=pool,
-        ))[:depth]
+        fused = collapse_repeats(
+            RetrievalService._reciprocal_rank_fusion(
+                await repo.search_by_embedding(query_embedding=vector, k=pool, filters=flt),
+                await repo.search_by_text(
+                    query=with_filer_terms(gold.question), k=pool, filters=flt
+                ),
+                k=pool,
+            )
+        )[:depth]
         for mode, results in (("vector", by_vector), ("keyword", by_keyword), ("hybrid", fused)):
             ranks[mode][gold.id] = first_hit_rank([r.chunk.content for r in results], gold)
         if production:
@@ -152,9 +158,11 @@ def _print_decomposition(decompositions: dict[str, DecompositionResult]) -> None
         usage.output_tokens += d.usage.output_tokens
     rewritten = [i for i, d in decompositions.items() if d.sub_queries != [d.original_query]]
     cost = compute_cost(usage, model_for("decomposer"))
-    print(f"\n== decomposer: {len(rewritten)} of {len(decompositions)} questions rewritten, "
-          f"{usage.input_tokens} in / {usage.output_tokens} out tokens, "
-          f"${cost if cost is not None else '?'}")
+    print(
+        f"\n== decomposer: {len(rewritten)} of {len(decompositions)} questions rewritten, "
+        f"{usage.input_tokens} in / {usage.output_tokens} out tokens, "
+        f"${cost if cost is not None else '?'}"
+    )
 
 
 def _print_report(golds: list[GoldQuestion], ranks: dict[str, dict[str, int | None]]) -> None:
@@ -163,7 +171,9 @@ def _print_report(golds: list[GoldQuestion], ranks: dict[str, dict[str, int | No
     modes = list(ranks)
     for mode in modes:
         print(f"\n== {mode}\n{'tag':16}{'n':>4}{header}")
-        for label, group in [("ALL", golds)] + [(t, [g for g in golds if g.tag == t]) for t in tags]:
+        for label, group in [("ALL", golds)] + [
+            (t, [g for g in golds if g.tag == t]) for t in tags
+        ]:
             s = summarize([ranks[mode][g.id] for g in group])
             print(f"{label:16}{len(group):>4}" + "".join(f"{v:>8.2f}" for v in s.values()))
     print("\n== first-hit rank per question (- = not in top depth)")
@@ -193,8 +203,15 @@ async def _check_gold(golds: list[GoldQuestion]) -> int:
                          AND (%s::text[] IS NULL OR filing_type = ANY(%s))
                          AND (%s::date IS NULL OR filed_date >= %s)
                          AND (%s::date IS NULL OR filed_date <= %s)""",
-                    (gold.ticker, flt.filing_types, flt.filing_types,
-                     flt.filed_after, flt.filed_after, flt.filed_before, flt.filed_before),
+                    (
+                        gold.ticker,
+                        flt.filing_types,
+                        flt.filing_types,
+                        flt.filed_after,
+                        flt.filed_after,
+                        flt.filed_before,
+                        flt.filed_before,
+                    ),
                 )
                 corpus = normalize(" ".join(r["content"] for r in await cur.fetchall()))
             for answer in gold.answers:
@@ -210,9 +227,14 @@ async def _check_gold(golds: list[GoldQuestion]) -> int:
 async def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--depth", type=int, default=20)
-    parser.add_argument("--decompose", action="store_true",
-                        help="also score the production path with query decomposition (LLM calls)")
-    parser.add_argument("--check-gold", action="store_true", help="verify answers exist; no API calls")
+    parser.add_argument(
+        "--decompose",
+        action="store_true",
+        help="also score the production path with query decomposition (LLM calls)",
+    )
+    parser.add_argument(
+        "--check-gold", action="store_true", help="verify answers exist; no API calls"
+    )
     args = parser.parse_args()
 
     load_env()

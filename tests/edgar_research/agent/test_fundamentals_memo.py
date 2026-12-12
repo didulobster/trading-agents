@@ -24,6 +24,7 @@ def _fake_run_agent(captured: dict):
         if stop_check is not None:
             captured["stop"] = stop_check(UsageSummary())
         return "# memo", UsageSummary()
+
     return run_agent
 
 
@@ -46,12 +47,18 @@ async def test_the_stop_check_sees_delegated_spend_priced_at_its_own_model(monke
     DeepSeek regardless of the agent's model, like the final accounting."""
     captured, seen = {}, []
     monkeypatch.setattr(fm, "run_agent", _fake_run_agent(captured))
-    monkeypatch.setattr(fm, "get_delegated_usage", lambda: {
-        "deepseek-v4-flash": TokenUsage(input_tokens=1_000_000),
-    })
+    monkeypatch.setattr(
+        fm,
+        "get_delegated_usage",
+        lambda: {
+            "deepseek-v4-flash": TokenUsage(input_tokens=1_000_000),
+        },
+    )
 
     await fm.write_fundamentals_memo(
-        "ACN", AS_OF, stop_check=lambda spend: seen.append(spend) or "stop",
+        "ACN",
+        AS_OF,
+        stop_check=lambda spend: seen.append(spend) or "stop",
     )
 
     assert captured["stop"] == "stop"
@@ -62,11 +69,15 @@ async def test_the_stop_check_sees_delegated_spend_priced_at_its_own_model(monke
 @pytest.mark.anyio
 async def test_tool_usage_is_listed_per_model_and_empty_entries_dropped(monkeypatch):
     monkeypatch.setattr(fm, "run_agent", _fake_run_agent({}))
-    monkeypatch.setattr(fm, "get_delegated_usage", lambda: {
-        "deepseek-v4-flash": TokenUsage(input_tokens=115_681, output_tokens=11_750),
-        "gpt-5.6-luna": TokenUsage(input_tokens=2_000, output_tokens=300),
-        "unused-model": TokenUsage(),
-    })
+    monkeypatch.setattr(
+        fm,
+        "get_delegated_usage",
+        lambda: {
+            "deepseek-v4-flash": TokenUsage(input_tokens=115_681, output_tokens=11_750),
+            "gpt-5.6-luna": TokenUsage(input_tokens=2_000, output_tokens=300),
+            "unused-model": TokenUsage(),
+        },
+    )
 
     memo = await fm.write_fundamentals_memo("ACN", AS_OF)
 

@@ -176,7 +176,7 @@ warn_if_unpriced(DEBATE_MODEL, "debate", DEBATE_BUDGET_USD)
 # returns, which is the window a `kill -9` would land in and the one the
 # add-reducer's re-execution behaviour is actually tested by.
 _CRASH_AT = os.getenv("DEBATE_CRASH_AT_TURN")
-_CRASH_WHEN = os.getenv("DEBATE_CRASH_WHEN", "before")   # "before" | "after"
+_CRASH_WHEN = os.getenv("DEBATE_CRASH_WHEN", "before")  # "before" | "after"
 
 
 def _maybe_crash(turn_index: int, when: str) -> None:
@@ -297,9 +297,7 @@ def render_transcript(turns: list[DebateTurn]) -> str:
         lines.append(turn.payload.argument)
         for claim in turn.payload.claims:
             quote = f' "{claim.evidence_quote}"' if claim.evidence_quote else ""
-            lines.append(
-                f"  · {claim.claim_id} [{claim.evidence_ref}]: {claim.text}{quote}"
-            )
+            lines.append(f"  · {claim.claim_id} [{claim.evidence_ref}]: {claim.text}{quote}")
         if turn.payload.rebuts:
             lines.append(f"  rebuts: {', '.join(turn.payload.rebuts)}")
     return "\n".join(lines)
@@ -327,6 +325,7 @@ SUBMIT_TOOL = {
 # Guardrails
 # ---------------------------------------------------------------------------
 
+
 def check_quotes(payload: DebateTurnPayload, texts: dict[str, str]) -> list[str]:
     """claim_ids whose evidence_quote is not actually in the report it names.
 
@@ -342,9 +341,7 @@ def check_quotes(payload: DebateTurnPayload, texts: dict[str, str]) -> list[str]
     ]
 
 
-def check_concession(
-    payload: DebateTurnPayload, turns: list[DebateTurn], side: Side
-) -> str | None:
+def check_concession(payload: DebateTurnPayload, turns: list[DebateTurn], side: Side) -> str | None:
     """Concession must point at a real opposing claim, or it isn't one.
     Returns a dangling `concession_trigger` that was DROPPED, else None.
 
@@ -389,10 +386,7 @@ def check_concession(
         trade e7c82b8 and the `check_rebuts` softening both declined to make.
     """
     prior_ids = {
-        claim.claim_id
-        for turn in turns
-        if turn.side != side
-        for claim in turn.payload.claims
+        claim.claim_id for turn in turns if turn.side != side for claim in turn.payload.claims
     }
     if payload.stance == "concede":
         if payload.concession_trigger not in prior_ids:
@@ -410,9 +404,7 @@ def check_concession(
     return None
 
 
-def check_rebuts(
-    payload: DebateTurnPayload, turns: list[DebateTurn], side: Side
-) -> list[str]:
+def check_rebuts(payload: DebateTurnPayload, turns: list[DebateTurn], side: Side) -> list[str]:
     """Drop rebutted claim_ids that do not belong to a real opposing claim,
     and return the ones dropped so the caller can flag them.
 
@@ -433,10 +425,7 @@ def check_rebuts(
     between them is visible rather than assumed away.
     """
     opposing_ids = {
-        claim.claim_id
-        for turn in turns
-        if turn.side != side
-        for claim in turn.payload.claims
+        claim.claim_id for turn in turns if turn.side != side for claim in turn.payload.claims
     }
     bad = [rid for rid in payload.rebuts if rid not in opposing_ids]
     if bad:
@@ -471,9 +460,7 @@ def is_productive(payload: DebateTurnPayload, turns: list[DebateTurn]) -> bool:
     computed and still recorded, because it costs nothing and it is still an
     honest reading of a turn; it just no longer feeds the router.
     """
-    prior_ids = {
-        claim.claim_id for turn in turns for claim in turn.payload.claims
-    }
+    prior_ids = {claim.claim_id for turn in turns for claim in turn.payload.claims}
     return bool({claim.claim_id for claim in payload.claims} - prior_ids)
 
 
@@ -495,8 +482,7 @@ def check_claim_stability(payload: DebateTurnPayload, turns: list[DebateTurn]) -
     return [
         claim.claim_id
         for claim in payload.claims
-        if claim.claim_id in first_by_id
-        and first_by_id[claim.claim_id].text != claim.text
+        if claim.claim_id in first_by_id and first_by_id[claim.claim_id].text != claim.text
     ]
 
 
@@ -504,9 +490,8 @@ def check_claim_stability(payload: DebateTurnPayload, turns: list[DebateTurn]) -
 # The call
 # ---------------------------------------------------------------------------
 
-async def _submit(
-    client: LLMClient, system_blocks: list[dict], messages: list[dict]
-):
+
+async def _submit(client: LLMClient, system_blocks: list[dict], messages: list[dict]):
     reasoning: dict[str, Any] = {}
     if supports_adaptive_thinking(DEBATE_MODEL):
         reasoning["thinking"] = DEBATE_THINKING
@@ -531,12 +516,13 @@ async def _submit(
     )
 
 
-
 def _assert_within_budget(ticker: str, turns: list[DebateTurn], this_turn: float | None) -> None:
     total = sum(t.estimated_cost_usd or 0.0 for t in turns) + (this_turn or 0.0)
     assert_within_budget(
-        total, DEBATE_BUDGET_USD,
-        what="debate", context=f" for {ticker}",
+        total,
+        DEBATE_BUDGET_USD,
+        what="debate",
+        context=f" for {ticker}",
         budget=f"per-debate budget after {len(turns) + 1} turn(s)",
         check="DEBATE_MODEL routing and the evidence pack size",
     )
@@ -652,9 +638,8 @@ async def run_debate_turn(
 # Vault
 # ---------------------------------------------------------------------------
 
-def _format_debate_markdown(
-    ticker: str, turns: list[DebateTurn], terminated_by: str
-) -> str:
+
+def _format_debate_markdown(ticker: str, turns: list[DebateTurn], terminated_by: str) -> str:
     total = sum(t.estimated_cost_usd or 0.0 for t in turns)
     flagged = [f for t in turns for f in t.guard_flags]
     unresolved = [u for t in turns for u in t.unresolved_flags]
@@ -670,8 +655,7 @@ def _format_debate_markdown(
     # against the opposing side's claims — so both belong in the count.
     full_concessions = [t for t in turns if t.payload.stance == "concede"]
     partial_concessions = [
-        t for t in turns
-        if t.payload.stance != "concede" and t.payload.concession_trigger
+        t for t in turns if t.payload.stance != "concede" and t.payload.concession_trigger
     ]
     concessions = full_concessions + partial_concessions
 

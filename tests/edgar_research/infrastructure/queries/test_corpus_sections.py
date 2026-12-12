@@ -35,7 +35,7 @@ def test_note_titles_and_part_headings_are_not_item_labels():
         "Risk Factors",
         "Controls and Procedures",
         "Full Document",
-        "Item 4.01",       # an 8-K item number, not a periodic-report Item
+        "Item 4.01",  # an 8-K item number, not a periodic-report Item
     ):
         assert not _ITEM_LABEL.match(label), label
 
@@ -45,5 +45,11 @@ def test_items_sort_in_document_order():
     Item 1 — a list in that order reads as though the corpus is incomplete."""
     labels = ["Item 10", "Item 2", "Item 1A", "Item 1", "Item 16", "Item 7A", "Item 7"]
     assert sorted(labels, key=_item_sort_key) == [
-        "Item 1", "Item 1A", "Item 2", "Item 7", "Item 7A", "Item 10", "Item 16",
+        "Item 1",
+        "Item 1A",
+        "Item 2",
+        "Item 7",
+        "Item 7A",
+        "Item 10",
+        "Item 16",
     ]

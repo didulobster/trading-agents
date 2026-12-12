@@ -34,8 +34,10 @@ from app.shared.token_usage import response_text
 
 def _usage():
     return SimpleNamespace(
-        input_tokens=1, cache_creation_input_tokens=0,
-        cache_read_input_tokens=0, output_tokens=1,
+        input_tokens=1,
+        cache_creation_input_tokens=0,
+        cache_read_input_tokens=0,
+        output_tokens=1,
     )
 
 
@@ -54,7 +56,8 @@ class _Client:
         self.requests.append(kwargs)
         return SimpleNamespace(
             content=[SimpleNamespace(type="text", text="# memo\n## Assessment\nok")],
-            stop_reason="end_turn", usage=_usage(),
+            stop_reason="end_turn",
+            usage=_usage(),
         )
 
 
@@ -68,6 +71,7 @@ def client(monkeypatch):
 # ---------------------------------------------------------------------------
 # The request shape
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.anyio
 async def test_every_call_sends_the_tools_block(client, monkeypatch):
@@ -97,7 +101,8 @@ async def test_every_call_carries_exactly_one_message_breakpoint(client, monkeyp
     await researcher.run_agent("task", "system")
     for req in client.requests:
         marked = [
-            b for m in req["messages"]
+            b
+            for m in req["messages"]
             if isinstance(m["content"], list)
             for b in m["content"]
             if isinstance(b, dict) and "cache_control" in b
@@ -115,14 +120,16 @@ async def test_the_memo_turns_are_forbidden_from_calling_a_tool(monkeypatch):
             calls.append(kwargs)
             if len(calls) == 1:
                 block = SimpleNamespace(
-                    type="tool_use", id="t1", name="check_corpus", input={"ticker": "ACN"},
+                    type="tool_use",
+                    id="t1",
+                    name="check_corpus",
+                    input={"ticker": "ACN"},
                 )
-                return SimpleNamespace(
-                    content=[block], stop_reason="tool_use", usage=_usage()
-                )
+                return SimpleNamespace(content=[block], stop_reason="tool_use", usage=_usage())
             return SimpleNamespace(
                 content=[SimpleNamespace(type="text", text="# memo\n## Assessment\nok")],
-                stop_reason="end_turn", usage=_usage(),
+                stop_reason="end_turn",
+                usage=_usage(),
             )
 
     c = _ToolThenMemo()
@@ -144,6 +151,7 @@ async def test_the_memo_turns_are_forbidden_from_calling_a_tool(monkeypatch):
 # ---------------------------------------------------------------------------
 # A response with no content blocks
 # ---------------------------------------------------------------------------
+
 
 def test_response_text_of_an_empty_completion_is_empty_not_an_indexerror():
     """The compat adapter returns no blocks when the provider sends no text,
@@ -169,9 +177,15 @@ async def test_ask_returns_an_explicit_empty_answer_rather_than_a_500(monkeypatc
     from app.edgar_research.infrastructure.repositories.chunk_repo import RetrievedChunk
 
     chunk = Chunk(
-        id=1, section_id=1, content="Revenue was $64.9 billion.", chunk_index=0,
-        token_count=5, ticker="ACN", filed_date=date(2025, 10, 9),
-        filing_type="10-K", section_path=["Part II", "Item 8"],
+        id=1,
+        section_id=1,
+        content="Revenue was $64.9 billion.",
+        chunk_index=0,
+        token_count=5,
+        ticker="ACN",
+        filed_date=date(2025, 10, 9),
+        filing_type="10-K",
+        section_path=["Part II", "Item 8"],
     )
 
     class _Empty:
@@ -181,10 +195,13 @@ async def test_ask_returns_an_explicit_empty_answer_rather_than_a_500(monkeypatc
 
         async def create(self, **kwargs):
             return SimpleNamespace(
-                content=[], stop_reason="max_tokens",
+                content=[],
+                stop_reason="max_tokens",
                 usage=SimpleNamespace(
-                    input_tokens=1, output_tokens=0,
-                    cache_creation_input_tokens=0, cache_read_input_tokens=0,
+                    input_tokens=1,
+                    output_tokens=0,
+                    cache_creation_input_tokens=0,
+                    cache_read_input_tokens=0,
                 ),
             )
 

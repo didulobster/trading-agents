@@ -52,8 +52,10 @@ class TokenUsage(BaseModel):
     @property
     def is_empty(self) -> bool:
         return not (
-            self.input_tokens or self.output_tokens
-            or self.cache_write_tokens or self.cache_read_tokens
+            self.input_tokens
+            or self.output_tokens
+            or self.cache_write_tokens
+            or self.cache_read_tokens
         )
 
 
@@ -119,6 +121,5 @@ def response_text(response) -> str:
     """
     blocks = getattr(response, "content", None) or []
     return "".join(
-        b.text for b in blocks
-        if getattr(b, "type", None) == "text" and getattr(b, "text", None)
+        b.text for b in blocks if getattr(b, "type", None) == "text" and getattr(b, "text", None)
     )

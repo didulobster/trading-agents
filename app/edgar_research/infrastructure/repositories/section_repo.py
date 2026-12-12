@@ -13,10 +13,7 @@ class SectionRepository:
             async with conn.cursor() as cur:
                 # executemany returning IDs requires RETURNING — Postgres
                 # supports it via INSERT ... RETURNING per row.
-                values = [
-                    (s.document_id, s.section_path, s.order, s.content)
-                    for s in sections
-                ]
+                values = [(s.document_id, s.section_path, s.order, s.content) for s in sections]
                 await cur.executemany(
                     """
                     INSERT INTO sections (document_id, section_path, "order", content)
@@ -32,10 +29,14 @@ class SectionRepository:
                 while True:
                     row = await cur.fetchone()
                     if row is not None:
-                        results.append(sections[idx].model_copy(update={
-                            "id": row["id"],
-                            "created_at": row["created_at"],
-                        }))
+                        results.append(
+                            sections[idx].model_copy(
+                                update={
+                                    "id": row["id"],
+                                    "created_at": row["created_at"],
+                                }
+                            )
+                        )
                         idx += 1
                     if not cur.nextset():
                         break
@@ -51,13 +52,12 @@ class SectionRepository:
             )
             rows = await cur.fetchall()
         return [Section.model_validate(r) for r in rows]
+
     async def delete_for_document(self, document_id: int) -> int:
         """Delete a document's sections; their chunks go with them (FK cascade)."""
         async with get_connection() as conn:
             async with conn.cursor() as cur:
-                await cur.execute(
-                    "DELETE FROM sections WHERE document_id = %s", (document_id,)
-                )
+                await cur.execute("DELETE FROM sections WHERE document_id = %s", (document_id,))
                 deleted = cur.rowcount
                 await conn.commit()
         return deleted

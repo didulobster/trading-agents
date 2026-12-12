@@ -20,11 +20,14 @@ class FinancialMetrics(BaseModel):
     reasoning: str = ""  # forces the model to show its work — cheap sanity check
 
     @field_validator(
-        "revenue", "gross_margin_pct", "gaap_net_income",
-        "free_cash_flow", "sbc_pct_of_revenue", "net_dollar_retention",
+        "revenue",
+        "gross_margin_pct",
+        "gaap_net_income",
+        "free_cash_flow",
+        "sbc_pct_of_revenue",
+        "net_dollar_retention",
         mode="before",
     )
-    
     @classmethod
     def coerce_non_numeric_to_none(cls, v):
         if isinstance(v, str):
@@ -33,6 +36,7 @@ class FinancialMetrics(BaseModel):
             except ValueError:
                 return None
         return v
+
 
 class MetricsExtractor:
     def __init__(self):
@@ -48,19 +52,23 @@ class MetricsExtractor:
         ticker: str,
         period: str,
         filing_type: str,
-        filed_date: date) -> FinancialMetrics:
+        filed_date: date,
+    ) -> FinancialMetrics:
         context = "\n\n".join(f"[{c.chunk.section_path}]\n{c.chunk.content}" for c in chunks)
         response = await self.client.messages.create(
             model=self.llm_model,
             max_tokens=1024,
-            tools=[{
-                "name": "record_metrics",
-                "input_schema": ExtractedFigures.model_json_schema(),
-            }],
+            tools=[
+                {
+                    "name": "record_metrics",
+                    "input_schema": ExtractedFigures.model_json_schema(),
+                }
+            ],
             tool_choice={"type": "tool", "name": "record_metrics"},
-            messages=[{
-                "role": "user",
-                "content": f"""Extract financial metrics for {ticker} {period} ({filing_type}, filed {filed_date.isoformat()}) from these filing excerpts.
+            messages=[
+                {
+                    "role": "user",
+                    "content": f"""Extract financial metrics for {ticker} {period} ({filing_type}, filed {filed_date.isoformat()}) from these filing excerpts.
 
                 Rules:
                 - If a number is stated directly, confidence = "stated"
@@ -73,8 +81,10 @@ class MetricsExtractor:
                 - Show the exact values you divided in `reasoning`.
                 - Report gross profit and total stock-based compensation expense as dollar amounts in millions. Do not compute margins or percentages — those are calculated downstream.
                 Excerpts:
-                {context}"""
-                            }])
+                {context}""",
+                }
+            ],
+        )
         tool_call = next(b for b in response.content if b.type == "tool_use")
         figures = ExtractedFigures.model_validate(tool_call.input)
 
@@ -95,8 +105,10 @@ class MetricsExtractor:
             reasoning=figures.reasoning,
         )
 
+
 class ExtractedFigures(BaseModel):
     """What the LLM fills in. Figures only — no ratios."""
+
     revenue: float | None
     gross_profit: float | None
     gaap_net_income: float | None
@@ -106,9 +118,15 @@ class ExtractedFigures(BaseModel):
     extraction_confidence: Literal["stated", "computed", "not_disclosed"]
     reasoning: str = ""
 
-    @field_validator("revenue", "gross_profit", "gaap_net_income",
-                     "free_cash_flow", "sbc_expense", "net_dollar_retention",
-                     mode="before")
+    @field_validator(
+        "revenue",
+        "gross_profit",
+        "gaap_net_income",
+        "free_cash_flow",
+        "sbc_expense",
+        "net_dollar_retention",
+        mode="before",
+    )
     @classmethod
     def coerce_non_numeric_to_none(cls, v):
         if isinstance(v, str):

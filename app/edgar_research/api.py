@@ -79,6 +79,7 @@ def _retrieval(state) -> RetrievalService:
 
 # ---- Request / response models ----
 
+
 class AskRequest(BaseModel):
     # A field the server does not understand is a 422, not a shrug. Pydantic's
     # default is to DROP unknown fields, and that is how a 22-hour-stale
@@ -98,6 +99,7 @@ class AskRequest(BaseModel):
         default=None,
         description="e.g. ['Risk Factors'] to restrict to Item 1A sections",
     )
+
 
 class RetrievedChunkResponse(BaseModel):
     citation: str
@@ -125,16 +127,18 @@ class AskResponse(BaseModel):
         ),
     )
 
+
 class ExtractRequest(BaseModel):
     # See AskRequest: unknown fields are rejected, not dropped.
     model_config = ConfigDict(extra="forbid")
 
     ticker: Ticker
-    fiscal_period: str          # "Q1 2026" — you supply this, it's not extracted
-    filing_type: str            # "10-Q"
+    fiscal_period: str  # "Q1 2026" — you supply this, it's not extracted
+    filing_type: str  # "10-Q"
     filed_date: date
     filed_after: date | None = None
     filed_before: date | None = None
+
 
 class IngestRequest(BaseModel):
     # See AskRequest: unknown fields are rejected, not dropped.
@@ -150,6 +154,7 @@ class IngestRequest(BaseModel):
     # Re-run filings a previous ingest marked FAILED (they are skipped
     # otherwise). See IngestionService.ingest_security.
     retry_failed: bool = False
+
 
 class LatestFilingsRequest(BaseModel):
     # See AskRequest: unknown fields are rejected, not dropped.
@@ -194,7 +199,7 @@ def _report_usage(response: Response, *usages: tuple[str, TokenUsage]) -> None:
     response.headers[USAGE_HEADER] = encode_usage_header(usages)
 
 
-@router.post("/ask",  response_model=AskResponse, dependencies=SPENDS_MONEY)
+@router.post("/ask", response_model=AskResponse, dependencies=SPENDS_MONEY)
 async def ask(req: AskRequest, request: Request, response: Response) -> AskResponse:
     if not req.question.strip():
         raise HTTPException(400, "question must not be empty")
@@ -210,8 +215,8 @@ async def ask(req: AskRequest, request: Request, response: Response) -> AskRespo
         matched = await retrieval.chunk_repo.sections_with_content(sections, req.tickers)
         if not matched:
             logging.warning(
-                "/ask: no chunk is filed under %s; answering without the "
-                "section filter", sections,
+                "/ask: no chunk is filed under %s; answering without the section filter",
+                sections,
             )
             sections = None
 
@@ -224,10 +229,7 @@ async def ask(req: AskRequest, request: Request, response: Response) -> AskRespo
     )
 
     chunks, decomposition = await retrieval.retrieve_full(req.question, k=req.k, filters=filters)
-    result = await answer_question(
-        question=req.question, 
-        chunks=chunks,
-        model=claude_model)
+    result = await answer_question(question=req.question, chunks=chunks, model=claude_model)
     # BOTH calls: the decomposer's rewrite is billed just like the answer.
     _report_usage(
         response, (claude_model, result.usage), (retrieval.decomposer.model, decomposition.usage)
@@ -242,7 +244,7 @@ async def ask(req: AskRequest, request: Request, response: Response) -> AskRespo
     return AskResponse(
         answer=result.answer,
         citations=result.citations,
-        unverified=[f.value for f in report.unverified], 
+        unverified=[f.value for f in report.unverified],
         chunks=[
             RetrievedChunkResponse(
                 citation=format_citation_tag(c),
@@ -257,8 +259,7 @@ async def ask(req: AskRequest, request: Request, response: Response) -> AskRespo
             for c in chunks
         ],
         dropped_section_filter=(
-            req.section_path_contains if sections is None and req.section_path_contains
-            else None
+            req.section_path_contains if sections is None and req.section_path_contains else None
         ),
     )
 
@@ -279,13 +280,18 @@ async def extract(req: ExtractRequest, request: Request, response: Response) -> 
             400, f"filed_after {window_start} is later than filed_before {window_end}"
         )
     chunks = await gather_extraction_chunks(retrieval, req.ticker, window_start, window_end)
-    extracted = await extractor.extract(chunks, req.ticker, req.fiscal_period, req.filing_type, req.filed_date)
+    extracted = await extractor.extract(
+        chunks, req.ticker, req.fiscal_period, req.filing_type, req.filed_date
+    )
     # Only the extraction call spends here: gather_extraction_chunks runs
     # fixed queries through retrieve_hybrid, which never calls the decomposer.
     _report_usage(response, (extractor.llm_model, extractor.last_usage))
     return extracted
 
-async def gather_extraction_chunks(retrieval: RetrievalService, ticker: str, filed_after, filed_before):
+
+async def gather_extraction_chunks(
+    retrieval: RetrievalService, ticker: str, filed_after, filed_before
+):
     """The four fixed metric queries, fused into one list.
 
     Concurrent rather than one at a time, and fused by SUMMING each chunk's
@@ -294,11 +300,15 @@ async def gather_extraction_chunks(retrieval: RetrievalService, ticker: str, fil
     and income-statement queries both surface is more likely to be the
     statements page than one only a single query reached.
     """
-    filters = ChunkSearchFilters(tickers=[ticker], filed_after=filed_after, filed_before=filed_before)
-    per_query = await asyncio.gather(*(
-        retrieval.retrieve_hybrid(query, k=5, filters=filters)
-        for query in RetrievalService.METRIC_QUERIES.values()
-    ))
+    filters = ChunkSearchFilters(
+        tickers=[ticker], filed_after=filed_after, filed_before=filed_before
+    )
+    per_query = await asyncio.gather(
+        *(
+            retrieval.retrieve_hybrid(query, k=5, filters=filters)
+            for query in RetrievalService.METRIC_QUERIES.values()
+        )
+    )
     # No top-k truncation here: the extractor wants every distinct chunk the
     # four queries found, ordered by how much of the set agreed on it.
     return _fuse_across_queries(per_query, k=sum(len(r) for r in per_query))
@@ -334,6 +344,7 @@ async def corpus_status_endpoint(ticker: str | None = None, filed_before: date |
         # this the agent guesses note titles, and the filter is dropped.
         "sections_available": await query.item_sections(ticker, filed_before),
     }
+
 
 @router.post("/ingest", dependencies=SPENDS_MONEY)
 async def ingest_endpoint(req: IngestRequest, request: Request):
@@ -376,10 +387,14 @@ def _new_filings(filings: list[dict]) -> list[dict]:
     """
     ingested = [f["filing_date"] for f in filings if f["in_corpus"]]
     newest = max(ingested, default="")
-    annuals = sorted((f for f in filings if f["form"] in ANNUAL_FORMS),
-                     key=lambda f: f["filing_date"], reverse=True)[:ANNUAL_REPORTS_NEEDED]
-    return [f for f in filings if not f["in_corpus"]
-            and (f["filing_date"] > newest or f in annuals)]
+    annuals = sorted(
+        (f for f in filings if f["form"] in ANNUAL_FORMS),
+        key=lambda f: f["filing_date"],
+        reverse=True,
+    )[:ANNUAL_REPORTS_NEEDED]
+    return [
+        f for f in filings if not f["in_corpus"] and (f["filing_date"] > newest or f in annuals)
+    ]
 
 
 def _already_ingested(filings: list[dict]) -> int:
@@ -405,7 +420,9 @@ async def latest_filings_endpoint(req: LatestFilingsRequest):
 
         since = date(req.since_year, 1, 1) if req.since_year else None
         sec_filings = await edgar.list_filings(
-            cik=cik, form_types=form_types, since=since,
+            cik=cik,
+            form_types=form_types,
+            since=since,
         )
 
     if req.filed_before:
@@ -430,15 +447,17 @@ async def latest_filings_endpoint(req: LatestFilingsRequest):
     filings_list = []
     for f in sec_filings:
         status = ingested.get(f.accession_number)
-        filings_list.append({
-            "accession_number": f.accession_number,
-            "form": f.form,
-            "filing_date": f.filing_date.isoformat(),
-            "report_date": f.report_date.isoformat() if f.report_date else None,
-            "items": f.items,
-            "in_corpus": status is not None,
-            "corpus_status": status,
-        })
+        filings_list.append(
+            {
+                "accession_number": f.accession_number,
+                "form": f.form,
+                "filing_date": f.filing_date.isoformat(),
+                "report_date": f.report_date.isoformat() if f.report_date else None,
+                "items": f.items,
+                "in_corpus": status is not None,
+                "corpus_status": status,
+            }
+        )
 
     new_filings = _new_filings(filings_list)
     return {
@@ -455,4 +474,3 @@ async def latest_filings_endpoint(req: LatestFilingsRequest):
         "new_filings": [{"form": f["form"], "filing_date": f["filing_date"]} for f in new_filings],
         "filings": filings_list,
     }
-

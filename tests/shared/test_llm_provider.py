@@ -32,6 +32,7 @@ from app.shared.llm.openai_compat import (
 # Routing
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.parametrize(
     "model,expected",
     [
@@ -111,6 +112,7 @@ def test_get_client_with_no_model_routes_per_request(monkeypatch):
 # Request translation
 # ---------------------------------------------------------------------------
 
+
 def test_system_blocks_collapse_to_one_system_message():
     out = _translate_messages(
         [
@@ -135,8 +137,12 @@ def test_tool_use_becomes_tool_calls_and_tool_result_becomes_a_tool_message():
                 "role": "assistant",
                 "content": [
                     {"type": "text", "text": "checking"},
-                    {"type": "tool_use", "id": "tu_1", "name": "ask_edgar",
-                     "input": {"ticker": "AVGO"}},
+                    {
+                        "type": "tool_use",
+                        "id": "tu_1",
+                        "name": "ask_edgar",
+                        "input": {"ticker": "AVGO"},
+                    },
                 ],
             },
             {
@@ -159,8 +165,12 @@ def test_tool_only_assistant_turn_sends_null_content_not_empty_string():
     """Some OpenAI-compatible servers 400 on `content: ""` beside tool_calls."""
     out = _translate_messages(
         None,
-        [{"role": "assistant",
-          "content": [{"type": "tool_use", "id": "t", "name": "f", "input": {}}]}],
+        [
+            {
+                "role": "assistant",
+                "content": [{"type": "tool_use", "id": "t", "name": "f", "input": {}}],
+            }
+        ],
     )
     assert out[0]["content"] is None
 
@@ -169,13 +179,15 @@ def test_tool_results_precede_free_text_in_the_same_user_turn():
     """The API requires the messages answering a tool call to come first."""
     out = _translate_messages(
         None,
-        [{
-            "role": "user",
-            "content": [
-                {"type": "text", "text": "now write the memo"},
-                {"type": "tool_result", "tool_use_id": "tu_1", "content": "data"},
-            ],
-        }],
+        [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": "now write the memo"},
+                    {"type": "tool_result", "tool_use_id": "tu_1", "content": "data"},
+                ],
+            }
+        ],
     )
     assert [m["role"] for m in out] == ["tool", "user"]
 
@@ -187,8 +199,12 @@ def test_response_blocks_replayed_into_the_next_request_translate_too():
 
     out = _translate_messages(
         None,
-        [{"role": "assistant",
-          "content": [TextBlock(text="hi"), ToolUseBlock(id="x", name="f", input={"a": 1})]}],
+        [
+            {
+                "role": "assistant",
+                "content": [TextBlock(text="hi"), ToolUseBlock(id="x", name="f", input={"a": 1})],
+            }
+        ],
     )
     assert out[0]["tool_calls"][0]["id"] == "x"
     assert json.loads(out[0]["tool_calls"][0]["function"]["arguments"]) == {"a": 1}
@@ -197,10 +213,19 @@ def test_response_blocks_replayed_into_the_next_request_translate_too():
 def test_error_tool_results_stay_marked_as_errors():
     out = _translate_messages(
         None,
-        [{"role": "user", "content": [
-            {"type": "tool_result", "tool_use_id": "t", "is_error": True,
-             "content": "did not validate"},
-        ]}],
+        [
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "tool_result",
+                        "tool_use_id": "t",
+                        "is_error": True,
+                        "content": "did not validate",
+                    },
+                ],
+            }
+        ],
     )
     assert out[0]["content"].startswith("ERROR: ")
 
@@ -209,19 +234,27 @@ def test_tool_schema_translation_carries_strict():
     """`strict` is supported in this dialect and must survive. It was added
     to the debate port's SUBMIT_TOOL because 3 of 3 live turns came back
     flattened without it, costing a retry every time."""
-    out = _translate_tools([
-        {"name": "submit", "description": "Call once.", "strict": True,
-         "input_schema": {"type": "object", "properties": {"a": {"type": "string"}}}},
-    ])
-    assert out == [{
-        "type": "function",
-        "function": {
-            "name": "submit",
-            "description": "Call once.",
-            "parameters": {"type": "object", "properties": {"a": {"type": "string"}}},
-            "strict": True,
-        },
-    }]
+    out = _translate_tools(
+        [
+            {
+                "name": "submit",
+                "description": "Call once.",
+                "strict": True,
+                "input_schema": {"type": "object", "properties": {"a": {"type": "string"}}},
+            },
+        ]
+    )
+    assert out == [
+        {
+            "type": "function",
+            "function": {
+                "name": "submit",
+                "description": "Call once.",
+                "parameters": {"type": "object", "properties": {"a": {"type": "string"}}},
+                "strict": True,
+            },
+        }
+    ]
 
 
 def test_a_tool_without_strict_does_not_gain_it():
@@ -247,14 +280,17 @@ def test_tool_choice_any_and_auto():
 # Response translation
 # ---------------------------------------------------------------------------
 
+
 def _completion(*, content=None, tool_calls=None, finish_reason="stop", usage=None):
     return SimpleNamespace(
         id="cmpl_1",
         model="deepseek-v4-flash",
-        choices=[SimpleNamespace(
-            finish_reason=finish_reason,
-            message=SimpleNamespace(content=content, tool_calls=tool_calls or []),
-        )],
+        choices=[
+            SimpleNamespace(
+                finish_reason=finish_reason,
+                message=SimpleNamespace(content=content, tool_calls=tool_calls or []),
+            )
+        ],
         usage=usage,
     )
 
@@ -263,7 +299,9 @@ def _shim(thinking_param: str | None = "thinking"):
     """Defaults to a DeepSeek-shaped provider — one that HAS a reasoning
     toggle. Pass None for a provider without one."""
     return OpenAICompatClient(
-        api_key="k", base_url="https://example.invalid", provider="deepseek",
+        api_key="k",
+        base_url="https://example.invalid",
+        provider="deepseek",
         thinking_param=thinking_param,
     )
 
@@ -275,7 +313,9 @@ def _shim(thinking_param: str | None = "thinking"):
 def test_stop_reason_mapping(finish_reason, stop_reason):
     """`researcher.py` branches on both mapped values — "max_tokens" to
     recover a memo cut mid-sentence, "tool_use" to continue the loop."""
-    resp = _shim()._to_anthropic_shape(_completion(finish_reason=finish_reason), "deepseek-v4-flash")
+    resp = _shim()._to_anthropic_shape(
+        _completion(finish_reason=finish_reason), "deepseek-v4-flash"
+    )
     assert resp.stop_reason == stop_reason
 
 
@@ -307,16 +347,19 @@ def test_malformed_tool_arguments_degrade_to_the_callers_retry():
 # Usage — the one that costs money if it is wrong
 # ---------------------------------------------------------------------------
 
+
 def test_cached_prompt_tokens_are_not_counted_twice():
     """DeepSeek's `prompt_tokens` is hits PLUS misses. Pricing that as
     `input` while ALSO counting the hits as `cache_read` overstates every
     cached run."""
-    usage = _translate_usage(SimpleNamespace(
-        prompt_tokens=1000,
-        prompt_cache_hit_tokens=800,
-        prompt_cache_miss_tokens=200,
-        completion_tokens=300,
-    ))
+    usage = _translate_usage(
+        SimpleNamespace(
+            prompt_tokens=1000,
+            prompt_cache_hit_tokens=800,
+            prompt_cache_miss_tokens=200,
+            completion_tokens=300,
+        )
+    )
     assert usage.input_tokens == 200
     assert usage.cache_read_input_tokens == 800
     assert usage.output_tokens == 300
@@ -326,11 +369,13 @@ def test_cached_prompt_tokens_are_not_counted_twice():
 
 
 def test_usage_falls_back_to_subtraction_when_the_miss_count_is_absent():
-    usage = _translate_usage(SimpleNamespace(
-        prompt_tokens=1000,
-        prompt_tokens_details=SimpleNamespace(cached_tokens=400),
-        completion_tokens=50,
-    ))
+    usage = _translate_usage(
+        SimpleNamespace(
+            prompt_tokens=1000,
+            prompt_tokens_details=SimpleNamespace(cached_tokens=400),
+            completion_tokens=50,
+        )
+    )
     assert usage.input_tokens == 600
     assert usage.cache_read_input_tokens == 400
 
@@ -345,10 +390,14 @@ def test_shim_usage_is_readable_by_the_shared_TokenUsage_type():
     directly; the shim has to answer to those names."""
     from app.shared.token_usage import TokenUsage
 
-    shim_usage = _translate_usage(SimpleNamespace(
-        prompt_tokens=100, prompt_cache_hit_tokens=40,
-        prompt_cache_miss_tokens=60, completion_tokens=20,
-    ))
+    shim_usage = _translate_usage(
+        SimpleNamespace(
+            prompt_tokens=100,
+            prompt_cache_hit_tokens=40,
+            prompt_cache_miss_tokens=60,
+            completion_tokens=20,
+        )
+    )
     converted = TokenUsage.from_response(shim_usage)
     assert converted.input_tokens == 60
     assert converted.cache_read_tokens == 40
@@ -358,6 +407,7 @@ def test_shim_usage_is_readable_by_the_shared_TokenUsage_type():
 # ---------------------------------------------------------------------------
 # Cost config
 # ---------------------------------------------------------------------------
+
 
 def test_deepseek_is_priced_so_the_budget_guards_can_fire():
     """An unpriced model makes every turn cost None, which sums to 0.00 and
@@ -385,9 +435,16 @@ def test_pricing_overrides_are_merged_from_the_environment(monkeypatch):
 
     monkeypatch.setenv(
         "LLM_PRICING_OVERRIDES",
-        json.dumps({"my-gateway-model": {
-            "input": 1.5, "output": 2.5, "cache_write": 0.0, "cache_read": 0.1,
-        }}),
+        json.dumps(
+            {
+                "my-gateway-model": {
+                    "input": 1.5,
+                    "output": 2.5,
+                    "cache_write": 0.0,
+                    "cache_read": 0.1,
+                }
+            }
+        ),
     )
     reloaded = importlib.reload(pricing)
     try:
@@ -415,6 +472,7 @@ def test_incomplete_pricing_override_raises_rather_than_silently_keeping_the_old
 # Clamping
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.anyio
 async def test_max_tokens_is_clamped_to_the_providers_ceiling(monkeypatch):
     """Both V4 models top out at 384K, so the clamp does not fire in this
@@ -424,8 +482,11 @@ async def test_max_tokens_is_clamped_to_the_providers_ceiling(monkeypatch):
     sent = {}
 
     shim = OpenAICompatClient(
-        api_key="k", base_url="https://example.invalid",
-        max_output_tokens=8192, provider="deepseek", thinking_param="thinking",
+        api_key="k",
+        base_url="https://example.invalid",
+        max_output_tokens=8192,
+        provider="deepseek",
+        thinking_param="thinking",
     )
 
     async def fake_create(**kwargs):
@@ -434,7 +495,8 @@ async def test_max_tokens_is_clamped_to_the_providers_ceiling(monkeypatch):
 
     monkeypatch.setattr(shim._client.chat.completions, "create", fake_create)
     await shim.messages.create(
-        model="deepseek-v4-flash", max_tokens=16000,
+        model="deepseek-v4-flash",
+        max_tokens=16000,
         messages=[{"role": "user", "content": "hi"}],
     )
     assert sent["max_tokens"] == 8192
@@ -475,7 +537,8 @@ async def test_forcing_a_tool_disables_thinking(capture):
     off explicitly — and the ports force a tool on every structured call."""
     shim, sent = capture
     await shim.messages.create(
-        model="deepseek-v4-flash", max_tokens=100,
+        model="deepseek-v4-flash",
+        max_tokens=100,
         messages=[{"role": "user", "content": "hi"}],
         tools=[{"name": "f", "input_schema": {"type": "object"}}],
         tool_choice={"type": "tool", "name": "f", "disable_parallel_tool_use": True},
@@ -490,7 +553,8 @@ async def test_tool_choice_required_also_disables_thinking(capture):
     """`required` is rejected by thinking mode too — only `auto` survives."""
     shim, sent = capture
     await shim.messages.create(
-        model="deepseek-v4-flash", max_tokens=100,
+        model="deepseek-v4-flash",
+        max_tokens=100,
         messages=[{"role": "user", "content": "hi"}],
         tools=[{"name": "f", "input_schema": {"type": "object"}}],
         tool_choice={"type": "any"},
@@ -505,7 +569,8 @@ async def test_auto_tool_choice_keeps_thinking(capture):
     caller's requested effort carries through."""
     shim, sent = capture
     await shim.messages.create(
-        model="deepseek-v4-flash", max_tokens=100,
+        model="deepseek-v4-flash",
+        max_tokens=100,
         messages=[{"role": "user", "content": "hi"}],
         tools=[{"name": "f", "input_schema": {"type": "object"}}],
         tool_choice={"type": "auto"},
@@ -528,7 +593,8 @@ async def test_no_thinking_parameter_means_thinking_off(capture):
     """
     shim, sent = capture
     await shim.messages.create(
-        model="deepseek-v4-flash", max_tokens=100,
+        model="deepseek-v4-flash",
+        max_tokens=100,
         messages=[{"role": "user", "content": "hi"}],
     )
     assert sent["extra_body"] == {"thinking": {"type": "disabled"}}
@@ -547,7 +613,8 @@ async def test_a_provider_with_no_reasoning_toggle_gets_no_extra_body(monkeypatc
 
     monkeypatch.setattr(shim._client.chat.completions, "create", fake_create)
     await shim.messages.create(
-        model="gpt-4.1-nano", max_tokens=100,
+        model="gpt-4.1-nano",
+        max_tokens=100,
         messages=[{"role": "user", "content": "hi"}],
         thinking={"type": "adaptive"},
     )
@@ -560,7 +627,8 @@ async def test_an_effort_the_provider_does_not_have_is_dropped_not_rounded(captu
     would silently change what the caller asked for."""
     shim, sent = capture
     await shim.messages.create(
-        model="deepseek-v4-flash", max_tokens=100,
+        model="deepseek-v4-flash",
+        max_tokens=100,
         messages=[{"role": "user", "content": "hi"}],
         thinking={"type": "adaptive"},
         output_config={"effort": "medium"},
@@ -571,6 +639,7 @@ async def test_an_effort_the_provider_does_not_have_is_dropped_not_rounded(captu
 # ---------------------------------------------------------------------------
 # OpenAI GPT-5 family — request shape found live against gpt-5.6-luna
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture
 def openai_capture(monkeypatch):
@@ -597,7 +666,8 @@ async def test_openai_gets_max_completion_tokens_not_max_tokens(openai_capture):
     call in the pipeline sends a cap, so this failed all of them."""
     shim, sent = openai_capture
     await shim.messages.create(
-        model="gpt-5.6-luna", max_tokens=512,
+        model="gpt-5.6-luna",
+        max_tokens=512,
         messages=[{"role": "user", "content": "hi"}],
     )
     assert sent["max_completion_tokens"] == 512
@@ -610,7 +680,8 @@ async def test_gpt_5x_with_no_thinking_sends_reasoning_effort_none(openai_captur
     explicitly, so reasoning tokens cannot eat a small output cap."""
     shim, sent = openai_capture
     await shim.messages.create(
-        model="gpt-5.6-luna", max_tokens=512,
+        model="gpt-5.6-luna",
+        max_tokens=512,
         messages=[{"role": "user", "content": "hi"}],
         tools=[{"name": "f", "input_schema": {"type": "object"}}],
         tool_choice={"type": "tool", "name": "f"},
@@ -623,7 +694,8 @@ async def test_gpt_5x_with_no_thinking_sends_reasoning_effort_none(openai_captur
 async def test_gpt_5x_carries_a_requested_effort_through(openai_capture):
     shim, sent = openai_capture
     await shim.messages.create(
-        model="gpt-5.6-luna", max_tokens=512,
+        model="gpt-5.6-luna",
+        max_tokens=512,
         messages=[{"role": "user", "content": "hi"}],
         thinking={"type": "adaptive"},
         output_config={"effort": "low"},
@@ -640,7 +712,8 @@ async def test_gpt_5x_with_tools_pins_reasoning_effort_none(openai_capture, outp
     an unset one, because the default is not "none"."""
     shim, sent = openai_capture
     await shim.messages.create(
-        model="gpt-5.6-luna", max_tokens=512,
+        model="gpt-5.6-luna",
+        max_tokens=512,
         messages=[{"role": "user", "content": "hi"}],
         tools=[{"name": "f", "input_schema": {"type": "object"}}],
         tool_choice={"type": "auto"},
@@ -657,7 +730,8 @@ async def test_models_without_reasoning_effort_none_are_not_sent_it(openai_captu
     has no "none" — only the dotted GPT-5.x ids get it."""
     shim, sent = openai_capture
     await shim.messages.create(
-        model=model, max_tokens=512,
+        model=model,
+        max_tokens=512,
         messages=[{"role": "user", "content": "hi"}],
     )
     assert "reasoning_effort" not in sent
@@ -667,6 +741,7 @@ async def test_models_without_reasoning_effort_none_are_not_sent_it(openai_captu
 # ---------------------------------------------------------------------------
 # Temperature fallback — OpenAI's wording, and the decomposer that needs it
 # ---------------------------------------------------------------------------
+
 
 class _RejectsTemperatureOnce:
     def __init__(self):
@@ -682,7 +757,11 @@ class _RejectsTemperatureOnce:
                 "default (1) value is supported.\", 'param': 'temperature'}}"
             )
         return SimpleNamespace(
-            content=[SimpleNamespace(type="text", text="share repurchase program\nrepurchases of common stock")],
+            content=[
+                SimpleNamespace(
+                    type="text", text="share repurchase program\nrepurchases of common stock"
+                )
+            ],
             usage=SimpleNamespace(input_tokens=10, output_tokens=5),
         )
 
@@ -691,7 +770,10 @@ class _RejectsTemperatureOnce:
 async def test_openai_temperature_rejection_retries_without_it():
     client = _RejectsTemperatureOnce()
     await create_with_temperature_fallback(
-        client, model="gpt-5.6-luna", max_tokens=100, temperature=0,
+        client,
+        model="gpt-5.6-luna",
+        max_tokens=100,
+        temperature=0,
         messages=[{"role": "user", "content": "hi"}],
     )
     assert len(client.calls) == 2

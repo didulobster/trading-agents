@@ -10,12 +10,14 @@ from app.shared.config import require_env
 
 _pool: AsyncConnectionPool | None = None
 
+
 def _connection_string() -> str:
     url = require_env("POSTGRES_DATABASE_URL")
     # Normalize: psycopg accepts postgresql:// directly
     if url.startswith("postgresql+asyncpg://"):
         url = url.replace("postgresql+asyncpg://", "postgresql://", 1)
     return url
+
 
 async def init_pool() -> AsyncConnectionPool:
     """Open the global connection pool. Call once at app startup."""
@@ -38,11 +40,13 @@ async def init_pool() -> AsyncConnectionPool:
 
     return _pool
 
+
 async def close_pool() -> None:
     global _pool
     if _pool is not None:
         await _pool.close()
         _pool = None
+
 
 @asynccontextmanager
 async def get_connection() -> AsyncIterator[psycopg.AsyncConnection]:
@@ -52,6 +56,7 @@ async def get_connection() -> AsyncIterator[psycopg.AsyncConnection]:
     assert _pool is not None
     async with _pool.connection() as conn:
         yield conn
+
 
 @asynccontextmanager
 async def cursor() -> AsyncIterator[psycopg.AsyncCursor]:

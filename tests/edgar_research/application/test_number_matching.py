@@ -21,23 +21,29 @@ from app.edgar_research.application.number_matching import (
 )
 
 
-@pytest.mark.parametrize("value,text", [
-    (25.0, "Revenue grew in fiscal 2025."),          # inside a year
-    (7.4, "Operating margin was 17.45%."),          # inside a larger decimal
-    (420.5, "Total was $3,420.5 thousand."),         # the verifier's own example
-    (64896.464, "Revenue was $64,896,464 thousand."),  # hand-converted units
-])
+@pytest.mark.parametrize(
+    "value,text",
+    [
+        (25.0, "Revenue grew in fiscal 2025."),  # inside a year
+        (7.4, "Operating margin was 17.45%."),  # inside a larger decimal
+        (420.5, "Total was $3,420.5 thousand."),  # the verifier's own example
+        (64896.464, "Revenue was $64,896,464 thousand."),  # hand-converted units
+    ],
+)
 def test_digits_inside_a_larger_number_do_not_count(value, text):
     assert not value_in_text(value, text)
 
 
-@pytest.mark.parametrize("value,text", [
-    (11384.0, "Net sales were €11,384.0 million."),   # comma-grouped, trailing .0
-    (1364.0, "SBC was $1,364.1 million."),              # integer truncation
-    (7.4, "Margin was 7.36%."),                         # rounding at displayed precision
-    (10874.36, "FCF: 10,874.360"),                      # trailing zero
-    (0.712, "sim=0.712"),
-])
+@pytest.mark.parametrize(
+    "value,text",
+    [
+        (11384.0, "Net sales were €11,384.0 million."),  # comma-grouped, trailing .0
+        (1364.0, "SBC was $1,364.1 million."),  # integer truncation
+        (7.4, "Margin was 7.36%."),  # rounding at displayed precision
+        (10874.36, "FCF: 10,874.360"),  # trailing zero
+        (0.712, "sim=0.712"),
+    ],
+)
 def test_legitimate_restatements_still_match(value, text):
     assert value_in_text(value, text)
 
@@ -57,6 +63,7 @@ def test_raw_form_keeps_the_precision_a_model_would_write():
 # The calculate guard itself
 # ---------------------------------------------------------------------------
 
+
 @pytest.fixture
 def corpus():
     tools.reset_run_provenance()
@@ -69,15 +76,23 @@ def corpus():
 
 
 def _input(value, label="x", period="FY2025"):
-    return {"value": value, "label": label, "fiscal_period": period,
-            "source": "ACN 10-K 2025 §Item 7", "unit": "millions"}
+    return {
+        "value": value,
+        "label": label,
+        "fiscal_period": period,
+        "source": "ACN 10-K 2025 §Item 7",
+        "unit": "millions",
+    }
 
 
 def test_calculate_accepts_a_figure_that_was_retrieved(corpus):
-    assert tools.validate_calculate_inputs(
-        "(69673 - 64896) / 64896 * 100",
-        [_input(69673, "revenue"), _input(64896, "revenue", "FY2024")],
-    ) is None
+    assert (
+        tools.validate_calculate_inputs(
+            "(69673 - 64896) / 64896 * 100",
+            [_input(69673, "revenue"), _input(64896, "revenue", "FY2024")],
+        )
+        is None
+    )
 
 
 def test_calculate_rejects_a_figure_found_only_inside_a_year(corpus):

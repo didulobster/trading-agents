@@ -60,7 +60,10 @@ def main() -> None:
     ap.add_argument("manifest", type=Path)
     ap.add_argument("--tickers", nargs="+", required=True)
     ap.add_argument(
-        "--thread-id", action="append", default=[], metavar="TICKER=THREAD",
+        "--thread-id",
+        action="append",
+        default=[],
+        metavar="TICKER=THREAD",
         help=(
             "Override the derived thread id for one ticker, e.g. "
             "MSFT=deepseek-v4-verify-3. Needed when a run predates the "
@@ -69,8 +72,9 @@ def main() -> None:
             "experiment at the same as_of."
         ),
     )
-    ap.add_argument("--vault", type=Path,
-                    default=Path.home() / "Documents/Obsidian Vault/EDGAR-MEMO/memos")
+    ap.add_argument(
+        "--vault", type=Path, default=Path.home() / "Documents/Obsidian Vault/EDGAR-MEMO/memos"
+    )
     args = ap.parse_args()
 
     overrides = dict(pair.split("=", 1) for pair in args.thread_id)
@@ -115,8 +119,9 @@ def main() -> None:
             record.data_as_of_date = date.fromisoformat(raw_as_of) if raw_as_of else None
             record.n_data_gaps = len(memo.get("data_gaps") or [])
         manifest.runs.append(record)
-        print(f"{ticker}: rebuilt — {record.exit_status}, {record.verdict}, "
-              f"${record.total_usd:.4f}")
+        print(
+            f"{ticker}: rebuilt — {record.exit_status}, {record.verdict}, ${record.total_usd:.4f}"
+        )
 
     manifest.runs.sort(key=lambda r: r.ticker)
     args.manifest.write_text(manifest.model_dump_json(indent=2))

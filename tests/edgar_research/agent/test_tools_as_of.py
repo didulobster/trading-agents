@@ -29,6 +29,7 @@ def _fresh():
 # The tools carry the bound
 # ---------------------------------------------------------------------------
 
+
 class _Resp:
     status_code = 200
     headers: dict = {}
@@ -87,10 +88,16 @@ async def test_extract_metrics_window_is_clamped_to_the_bound(monkeypatch):
     sent = _capture(monkeypatch)
     tools.reset_run_provenance(AS_OF)
 
-    await tools._dispatch("extract_metrics", {
-        "ticker": "ACN", "fiscal_period": "FY2026", "filing_type": "10-K",
-        "filed_date": "2026-01-15", "filed_before": "2026-12-31",
-    })
+    await tools._dispatch(
+        "extract_metrics",
+        {
+            "ticker": "ACN",
+            "fiscal_period": "FY2026",
+            "filing_type": "10-K",
+            "filed_date": "2026-01-15",
+            "filed_before": "2026-12-31",
+        },
+    )
 
     assert sent["json"]["filed_before"] == "2026-03-01"
 
@@ -100,10 +107,16 @@ async def test_a_narrower_window_the_model_chose_is_left_alone(monkeypatch):
     sent = _capture(monkeypatch)
     tools.reset_run_provenance(AS_OF)
 
-    await tools._dispatch("extract_metrics", {
-        "ticker": "ACN", "fiscal_period": "FY2026", "filing_type": "10-K",
-        "filed_date": "2026-01-15", "filed_before": "2026-01-31",
-    })
+    await tools._dispatch(
+        "extract_metrics",
+        {
+            "ticker": "ACN",
+            "fiscal_period": "FY2026",
+            "filing_type": "10-K",
+            "filed_date": "2026-01-15",
+            "filed_before": "2026-01-31",
+        },
+    )
 
     assert sent["json"]["filed_before"] == "2026-01-31"
 
@@ -113,7 +126,7 @@ async def test_an_unbounded_run_sends_no_bound(monkeypatch):
     """The standalone research CLI answers about now, and its behaviour is
     unchanged."""
     sent = _capture(monkeypatch)
-    tools.reset_run_provenance()      # no as_of
+    tools.reset_run_provenance()  # no as_of
 
     await tools._dispatch("ask_edgar", {"question": "q", "tickers": ["ACN"]})
 
@@ -137,6 +150,7 @@ def test_the_bound_is_not_something_the_model_can_set():
 # ---------------------------------------------------------------------------
 # check_corpus: seeing that a filing exists is lookahead too
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.anyio
 async def test_check_corpus_is_bounded_at_the_analysis_date(monkeypatch):

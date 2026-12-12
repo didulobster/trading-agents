@@ -10,6 +10,7 @@ logger = logging.getLogger(__name__)
 TICKER_MAP_URL = "https://www.sec.gov/files/company_tickers.json"
 REFRESH_AFTER = timedelta(days=7)
 
+
 class TickerResolver:
     """
     Resolves ticker -> CIK using SEC's published map.
@@ -19,8 +20,8 @@ class TickerResolver:
     def __init__(self, user_agent: str, cache_path: Path):
         self.user_agent = user_agent
         self.cache_path = cache_path
-        self._index: dict[str, str] | None = None # ticker (upper) -> cik (padded)
-        self._names: dict[str, str] = {}           # ticker (upper) -> SEC company title
+        self._index: dict[str, str] | None = None  # ticker (upper) -> cik (padded)
+        self._names: dict[str, str] = {}  # ticker (upper) -> SEC company title
 
     async def _load(self) -> dict[str, str]:
         if self._index is not None:
@@ -31,10 +32,7 @@ class TickerResolver:
 
         raw = json.loads(self.cache_path.read_text())
         # SEC's format is a dict of stringified-int -> {cik_str, ticker, title}
-        index = {
-            entry["ticker"].upper(): str(entry["cik_str"]).zfill(10)
-            for entry in raw.values()
-        }
+        index = {entry["ticker"].upper(): str(entry["cik_str"]).zfill(10) for entry in raw.values()}
         self._index = index
         self._names = {entry["ticker"].upper(): entry["title"] for entry in raw.values()}
         return index
@@ -42,7 +40,7 @@ class TickerResolver:
     def _needs_refresh(self) -> bool:
         if not self.cache_path.exists():
             return True
-        age =  datetime.now() -  datetime.fromtimestamp(self.cache_path.stat().st_mtime)
+        age = datetime.now() - datetime.fromtimestamp(self.cache_path.stat().st_mtime)
         return age > REFRESH_AFTER
 
     async def _download(self) -> None:

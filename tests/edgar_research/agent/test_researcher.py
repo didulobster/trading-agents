@@ -14,9 +14,7 @@ def test_save_memo_writes_session_log_sibling(tmp_path, monkeypatch):
     exact turn and tool output that produced it after the process exits."""
     monkeypatch.setattr(vault, "MEMO_DIR", tmp_path)
     record_log_line("--- turn 1 ---")
-    record_log_line(
-        "  [tool result] Revenue was $64,896 million. [ACN 10-K 2025 §Item 7]"
-    )
+    record_log_line("  [tool result] Revenue was $64,896 million. [ACN 10-K 2025 §Item 7]")
 
     path = researcher.save_memo("# Memo", "ACN", "fundamentals")
 
@@ -60,8 +58,6 @@ def test_only_save_memo_attaches_the_session_log(tmp_path, monkeypatch):
         assert not path.with_name(f"{path.stem}-provenance.md").exists(), mode
 
 
-
-
 def test_the_cli_saves_the_run_s_provenance_and_logs_its_tool_spend(monkeypatch):
     """Both read the per-run state, which `run_agent` creates inside the task
     `asyncio.run` starts. Read back in `main()` after the run, they saw a
@@ -73,14 +69,18 @@ def test_the_cli_saves_the_run_s_provenance_and_logs_its_tool_spend(monkeypatch)
     from app.shared.token_usage import TokenUsage
 
     async def fake_run_agent(task, system_prompt, **kw):
-        tools.reset_run_provenance()                  # as the real loop does
+        tools.reset_run_provenance()  # as the real loop does
         record_log_line("--- turn 1 ---")
         tools._state().delegated_usage["deepseek-v4-flash"] = TokenUsage(input_tokens=1000)
         return "# memo", UsageSummary()
 
     logged, saved = [], {}
     monkeypatch.setattr(researcher, "run_agent", fake_run_agent)
-    monkeypatch.setattr(researcher, "log_cost", lambda ticker, mode, usage, model, **kw: logged.append((mode, model)) or 0.0)
+    monkeypatch.setattr(
+        researcher,
+        "log_cost",
+        lambda ticker, mode, usage, model, **kw: logged.append((mode, model)) or 0.0,
+    )
     monkeypatch.setattr(researcher, "save_output", lambda *a, **kw: saved.update(kw) or "memo.md")
     monkeypatch.setattr("sys.argv", ["researcher", "ACN"])
 

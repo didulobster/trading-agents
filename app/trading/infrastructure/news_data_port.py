@@ -59,9 +59,7 @@ async def fetch_company_news(
             resp.raise_for_status()
             payload = resp.json()
     except httpx.HTTPStatusError as e:
-        raise VendorError(
-            f"Finnhub company-news HTTP {e.response.status_code} for {ticker}"
-        ) from e
+        raise VendorError(f"Finnhub company-news HTTP {e.response.status_code} for {ticker}") from e
     except (httpx.HTTPError, ValueError) as e:
         raise VendorError(f"Finnhub company-news failed for {ticker}: {e}") from e
 
@@ -88,7 +86,7 @@ def _to_utc_date(ts: int | float | None) -> date | None:
     timestamp, and fromtimestamp(0).date() is 1970-01-01, which would pass
     a `<= as_of_date` check silently. Counted in dropped_missing_date.
     """
-    if not ts:            # covers None AND 0
+    if not ts:  # covers None AND 0
         return None
     return datetime.fromtimestamp(float(ts), tz=timezone.utc).date()
 
@@ -124,7 +122,7 @@ def filter_and_dedup(
             continue
         seen.add(key)
 
-        art["_pub_date"] = pub          # normalized, trusted downstream
+        art["_pub_date"] = pub  # normalized, trusted downstream
         clean.append(art)
 
     # Newest first, then cap. Cap AFTER sorting so truncation drops the

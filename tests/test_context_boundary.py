@@ -36,7 +36,9 @@ def _imported_names(root: Path) -> list[tuple[str, str]]:
             if isinstance(node, ast.Import):
                 found += [(str(path.relative_to(REPO)), a.name) for a in node.names]
             elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
-                found += [(str(path.relative_to(REPO)), f"{node.module}.{a.name}") for a in node.names]
+                found += [
+                    (str(path.relative_to(REPO)), f"{node.module}.{a.name}") for a in node.names
+                ]
     return found
 
 
@@ -47,7 +49,8 @@ def _under(name: str, package: str) -> bool:
 @pytest.mark.parametrize("root", [TRADING, TRADING_TESTS], ids=["code", "tests"])
 def test_trading_reaches_edgar_research_only_through_the_published_module(root):
     offenders = [
-        (path, name) for path, name in _imported_names(root)
+        (path, name)
+        for path, name in _imported_names(root)
         if _under(name, "app.edgar_research") and not _under(name, PUBLISHED)
     ]
     assert offenders == []
@@ -56,15 +59,15 @@ def test_trading_reaches_edgar_research_only_through_the_published_module(root):
 @pytest.mark.parametrize("root", [EDGAR_RESEARCH, EDGAR_RESEARCH_TESTS], ids=["code", "tests"])
 def test_edgar_research_never_imports_trading(root):
     offenders = [
-        (path, name) for path, name in _imported_names(root)
-        if _under(name, "app.trading")
+        (path, name) for path, name in _imported_names(root) if _under(name, "app.trading")
     ]
     assert offenders == []
 
 
 def test_the_shared_kernel_imports_neither_context():
     offenders = [
-        (path, name) for path, name in _imported_names(SHARED)
+        (path, name)
+        for path, name in _imported_names(SHARED)
         if _under(name, "app.trading") or _under(name, "app.edgar_research")
     ]
     assert offenders == []

@@ -129,7 +129,9 @@ def headline(report: InsiderReport) -> str:
     if any(t.kind is TradeKind.PLAN_BUY for t in report.trades):
         kinds.insert(2, TradeKind.PLAN_BUY)
     parts = [_summary(kind, [t for t in report.trades if t.kind is kind]) for kind in kinds]
-    parts.append(f"{report.other_transactions} other transactions (grants, tax withholding, gifts, exercises)")
+    parts.append(
+        f"{report.other_transactions} other transactions (grants, tax withholding, gifts, exercises)"
+    )
     return "; ".join(parts) + "."
 
 
@@ -142,7 +144,9 @@ def money(amount: float) -> str:
 
 def _trade(t: InsiderTransaction) -> InsiderTrade:
     value = None if t.price is None else t.shares * t.price
-    return InsiderTrade(transaction=t, kind=classify(t), value=value, share_of_holding=share_of_holding(t))
+    return InsiderTrade(
+        transaction=t, kind=classify(t), value=value, share_of_holding=share_of_holding(t)
+    )
 
 
 def _summary(kind: TradeKind, trades: list[InsiderTrade]) -> str:

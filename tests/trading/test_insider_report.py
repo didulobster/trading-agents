@@ -68,7 +68,9 @@ def test_a_derivative_sale_is_not_an_insider_trade():
 
 def test_share_of_a_sale_is_against_the_holding_before_it():
     # Althoff, 2026-06-01: sold 15,500, held 110,477.434 after, so 125,977.434 before.
-    assert share_of_holding(_row(code="S", shares=15500, after=110477.434)) == pytest.approx(0.12304, abs=1e-5)
+    assert share_of_holding(_row(code="S", shares=15500, after=110477.434)) == pytest.approx(
+        0.12304, abs=1e-5
+    )
 
 
 def test_share_of_a_buy_is_against_the_holding_before_it():
@@ -90,7 +92,9 @@ def test_a_trade_without_a_price_has_no_value_and_a_gap():
     report = _report([_row(price=None, accession="0000000000-26-000009")])
 
     assert report.trades[0].value is None
-    assert report.gaps == ["Doe Jane discretionary sell of 2026-06-01 (0000000000-26-000009): no price, value unknown"]
+    assert report.gaps == [
+        "Doe Jane discretionary sell of 2026-06-01 (0000000000-26-000009): no price, value unknown"
+    ]
 
 
 def test_headline_totals_the_trades_that_have_a_price():
@@ -113,9 +117,9 @@ def test_trades_are_listed_newest_trade_first():
 
 def test_headline_counts_dollars_and_distinct_insiders():
     rows = [
-        _row(code="P", shares=1000, price=400, owner="A"),    # $400K
-        _row(code="P", shares=2000, price=1500, owner="B"),   # $3.0M
-        _row(code="S", shares=10, price=50, owner="A"),       # $500
+        _row(code="P", shares=1000, price=400, owner="A"),  # $400K
+        _row(code="P", shares=2000, price=1500, owner="B"),  # $3.0M
+        _row(code="S", shares=10, price=50, owner="A"),  # $500
         _row(code="S", shares=1e6, price=500, plan=True, owner="C"),  # $500M
         _row(code="S", shares=3e6, price=500, plan=True, owner="C"),  # $1.5B
         _row(code="F"),
@@ -151,7 +155,13 @@ def test_skipped_amendments_are_a_gap():
 
 @pytest.mark.parametrize(
     "amount, text",
-    [(3_400_000, "$3.4M"), (27_200_000, "$27.2M"), (1.5e9, "$1.5B"), (850_000, "$850.0K"), (999, "$999")],
+    [
+        (3_400_000, "$3.4M"),
+        (27_200_000, "$27.2M"),
+        (1.5e9, "$1.5B"),
+        (850_000, "$850.0K"),
+        (999, "$999"),
+    ],
 )
 def test_money(amount, text):
     assert money(amount) == text

@@ -40,12 +40,11 @@ _DIRECTION_VERBS = (
 # Sentences asserting a RELATIONSHIP between numbers — the class exact
 # containment structurally cannot check, because both endpoints pass it.
 RELATIONAL = re.compile(
-    r"(\d[\d,.]*\s*%)"                                      # a percentage
+    r"(\d[\d,.]*\s*%)"  # a percentage
     r"|(\bfrom\s+\$?\d[\d,.]*\s*\w*\s+to\s+\$?\d[\d,.]*)"  # from X to Y
-    r"|(\b\d[\d,.]*\s*[x\u00d7]\b)"                          # multiples: 0.18x
-    r"|" + _DIRECTION_VERBS
-    + r"|(\bvs\.?\b|\bversus\b|\bcompared\s+to\b|\brelative\s+to\b)"
-    r"|(\b(?:above|below|exceeds?|trails?)\b\s+\$?\d)",   # above 88.13
+    r"|(\b\d[\d,.]*\s*[x\u00d7]\b)"  # multiples: 0.18x
+    r"|" + _DIRECTION_VERBS + r"|(\bvs\.?\b|\bversus\b|\bcompared\s+to\b|\brelative\s+to\b)"
+    r"|(\b(?:above|below|exceeds?|trails?)\b\s+\$?\d)",  # above 88.13
     re.I,
 )
 
@@ -57,7 +56,9 @@ DIRECTION = re.compile(_DIRECTION_VERBS, re.I)
 
 # Period / entity labels — the Class D surface. FY2024, CY2024 and TTM are
 # three different things and a memo has to say which.
-LABEL = re.compile(r"\b(FY|CY|Q[1-4]|TTM|H[12])\s?-?\s?\d{0,4}\b|\b(fiscal|calendar)\s+\d{4}\b", re.I)
+LABEL = re.compile(
+    r"\b(FY|CY|Q[1-4]|TTM|H[12])\s?-?\s?\d{0,4}\b|\b(fiscal|calendar)\s+\d{4}\b", re.I
+)
 
 # Real citation forms in this pipeline — NOT the `EV-\d+` of a generic memo
 # schema. `[C:claim-id]` is a debate claim, `[RFxxxx]` a risk-ledger factor
@@ -81,10 +82,17 @@ PROSE_FIELDS = [
 ]
 
 FIELDNAMES = [
-    "ticker", "field", "sentence",
-    "has_direction_word", "has_period_label", "cited",
+    "ticker",
+    "field",
+    "sentence",
+    "has_direction_word",
+    "has_period_label",
+    "cited",
     # the auditor fills these in — see §6.2
-    "endpoints_found", "recomputed_value", "defect_class", "note",
+    "endpoints_found",
+    "recomputed_value",
+    "defect_class",
+    "note",
 ]
 
 
@@ -123,18 +131,20 @@ def rows_for(memo: dict) -> list[dict]:
             for s in sentences(str(unit)):
                 if not RELATIONAL.search(s):
                     continue
-                rows.append({
-                    "ticker": memo["ticker"],
-                    "field": field,
-                    "sentence": s,
-                    "has_direction_word": bool(DIRECTION.search(s)),
-                    "has_period_label": bool(LABEL.search(s)),
-                    "cited": " ".join(CITATION.findall(s)),
-                    "endpoints_found": "",
-                    "recomputed_value": "",
-                    "defect_class": "",   # blank = checked and clean; A/B/C/D/E
-                    "note": "",
-                })
+                rows.append(
+                    {
+                        "ticker": memo["ticker"],
+                        "field": field,
+                        "sentence": s,
+                        "has_direction_word": bool(DIRECTION.search(s)),
+                        "has_period_label": bool(LABEL.search(s)),
+                        "cited": " ".join(CITATION.findall(s)),
+                        "endpoints_found": "",
+                        "recomputed_value": "",
+                        "defect_class": "",  # blank = checked and clean; A/B/C/D/E
+                        "note": "",
+                    }
+                )
     return rows
 
 
@@ -156,8 +166,10 @@ def main() -> None:
             w.writerows(rows)
         total += len(rows)
         print(f"{memo['ticker']:6} {len(rows):3} claims -> {out}")
-    print(f"\n{total} rows across {len(args.memos)} memo(s). "
-          f"A row left untouched is not a clean row — see §6.2 step 5.")
+    print(
+        f"\n{total} rows across {len(args.memos)} memo(s). "
+        f"A row left untouched is not a clean row — see §6.2 step 5."
+    )
 
 
 if __name__ == "__main__":

@@ -107,7 +107,7 @@ def turn_phase(turn_index: int) -> Phase:
         return "enumerate"
     if turn_index in (1, 2):
         return "score"
-    position_in_round = turn_index % len(PERSONAS)   # 0=neutral, 1=aggressive, 2=conservative
+    position_in_round = turn_index % len(PERSONAS)  # 0=neutral, 1=aggressive, 2=conservative
     return "adjudicate" if position_in_round == 0 else "respond"
 
 
@@ -216,9 +216,8 @@ def _build_system(persona: Persona) -> str:
     already isn't phase-dependent either), so the cached prefix — stance +
     evidence pack — is stable across a persona's ENTIRE panel, not just
     within one phase."""
-    return (
-        _SYSTEM_TEMPLATE.replace("{STANCE}", _STANCE_BY_PERSONA[persona])
-        .replace("{EXTERNAL_TEXT_FRAMING}", EXTERNAL_TEXT_FRAMING)
+    return _SYSTEM_TEMPLATE.replace("{STANCE}", _STANCE_BY_PERSONA[persona]).replace(
+        "{EXTERNAL_TEXT_FRAMING}", EXTERNAL_TEXT_FRAMING
     )
 
 
@@ -227,6 +226,7 @@ def _build_system(persona: Persona) -> str:
 # report renderer rather than re-implementing it, same "one constant, one
 # policy" reasoning debate_port already applies to news filtering.
 # ---------------------------------------------------------------------------
+
 
 def build_risk_evidence_pack(state) -> str:
     texts = report_texts(state)
@@ -306,8 +306,11 @@ _COMPARISON_WORDS = re.compile(
     re.I,
 )
 _HAS_DIGIT = re.compile(r"\d")
-_HAS_DATE_ISH = re.compile(r"\b(20\d{2}|Q[1-4]|January|February|March|April|May|June|"
-                            r"July|August|September|October|November|December)\b", re.I)
+_HAS_DATE_ISH = re.compile(
+    r"\b(20\d{2}|Q[1-4]|January|February|March|April|May|June|"
+    r"July|August|September|October|November|December)\b",
+    re.I,
+)
 
 
 def _is_falsifiable_trigger(trigger: str) -> bool:
@@ -326,7 +329,9 @@ def check_quotes(factors: list[RiskFactor], texts: dict[str, str], debate_corpus
     for factor in factors:
         if factor.evidence_ref == "none" or not factor.evidence_quote:
             continue
-        corpus = debate_corpus if factor.evidence_ref == "debate" else texts.get(factor.evidence_ref, "")
+        corpus = (
+            debate_corpus if factor.evidence_ref == "debate" else texts.get(factor.evidence_ref, "")
+        )
         if not quote_is_backed(factor.evidence_quote, corpus):
             flagged.append(factor.factor_id)
     return flagged
@@ -381,7 +386,9 @@ def _check_turn(
     # been proposed or a score has been given a number, so it belongs in the
     # corpus too. Prior turns only (not this one) — a turn cannot use its
     # own assertion to back itself.
-    number_corpus = "\n\n".join(texts.values()) + "\n\n" + debate_corpus + "\n\n" + prior_risk_corpus
+    number_corpus = (
+        "\n\n".join(texts.values()) + "\n\n" + debate_corpus + "\n\n" + prior_risk_corpus
+    )
     scan_text = payload.argument + "\n" + "\n".join(s.rationale for s in payload.scores)
     flags.extend(f"unbacked_number: {n}" for n in unbacked_figures(scan_text, number_corpus))
     # Same text, the other question: not where the figures came from, but
@@ -395,8 +402,11 @@ def _check_turn(
 # The call
 # ---------------------------------------------------------------------------
 
+
 async def _submit(
-    client: LLMClient, system_blocks: list[dict], messages: list[dict],
+    client: LLMClient,
+    system_blocks: list[dict],
+    messages: list[dict],
     temperature: float | None = None,
 ):
     return await create_with_temperature_fallback(
@@ -418,8 +428,10 @@ async def _submit(
 def _assert_within_budget(ticker: str, turns: list[RiskTurn], this_turn: float | None) -> None:
     total = sum(t.estimated_cost_usd or 0.0 for t in turns) + (this_turn or 0.0)
     assert_within_budget(
-        total, RISK_BUDGET_USD,
-        what="risk panel", context=f" for {ticker}",
+        total,
+        RISK_BUDGET_USD,
+        what="risk panel",
+        context=f" for {ticker}",
         budget=f"per-panel budget after {len(turns) + 1} turn(s)",
         check="RISK_MODEL routing and the evidence pack size",
     )
@@ -514,7 +526,10 @@ def _assemble(
 
 
 async def run_risk_turn(
-    state, persona: Persona, turn_index: int, client: LLMClient | None = None,
+    state,
+    persona: Persona,
+    turn_index: int,
+    client: LLMClient | None = None,
     temperature: float | None = None,
 ) -> RiskTurn:
     """One turn: build the pack, make one forced tool call, run the guards.
@@ -579,8 +594,12 @@ async def run_risk_turn(
     node_name = f"{persona}_turn"
     event_id = new_event_id(node_name, turn_index=turn_index)
     cost = log_cost(
-        ticker, f"trading-risk-{persona}-r{(turn_index // len(PERSONAS)) + 1}", usage,
-        model=RISK_MODEL, run_id=state.get("run_id"), event_id=event_id,
+        ticker,
+        f"trading-risk-{persona}-r{(turn_index // len(PERSONAS)) + 1}",
+        usage,
+        model=RISK_MODEL,
+        run_id=state.get("run_id"),
+        event_id=event_id,
     )
     _assert_within_budget(ticker, turns, cost)
 
@@ -609,6 +628,7 @@ async def run_risk_turn(
 # Vault
 # ---------------------------------------------------------------------------
 
+
 def _format_risk_markdown(ticker: str, turns: list[RiskTurn], terminated_by: str) -> str:
     total = sum(t.estimated_cost_usd or 0.0 for t in turns)
     flagged = [f for t in turns for f in t.guard_flags]
@@ -633,7 +653,9 @@ def _format_risk_markdown(ticker: str, turns: list[RiskTurn], terminated_by: str
     if terminated_by == "round_cap":
         caveats.append(f"**Reached the {len(turns) // len(PERSONAS)}-round cap.**")
     if flagged:
-        caveats.append(f"**{len(flagged)} guard flag(s)** across the panel: {', '.join(flagged[:10])}.")
+        caveats.append(
+            f"**{len(flagged)} guard flag(s)** across the panel: {', '.join(flagged[:10])}."
+        )
     if unquoted:
         caveats.append(f"**{len(unquoted)} unverified quote(s):** {', '.join(unquoted[:10])}.")
     if caveats:
@@ -646,11 +668,13 @@ def _format_risk_markdown(ticker: str, turns: list[RiskTurn], terminated_by: str
         "|---|---|---|---|---|---|---|---|---|",
     ]
     for e in ledger:
+
         def _cell(p: Persona) -> str:
             if p in e.scores:
                 sev, lik = e.scores[p]
                 return f"S{sev}/L{lik}"
             return "—"
+
         lines.append(
             f"| `{e.factor_id}` | {e.text} | {e.trigger} | {e.horizon} | {e.proposed_by} "
             f"| {_cell('neutral')} | {_cell('aggressive')} | {_cell('conservative')} "
@@ -685,12 +709,16 @@ def _format_risk_markdown(ticker: str, turns: list[RiskTurn], terminated_by: str
         if turn.payload.proposes:
             lines.append("**Proposed:**")
             for f in turn.payload.proposes:
-                lines.append(f"- `{f.factor_id}` [{f.evidence_ref}] {f.text} (trigger: {f.trigger})")
+                lines.append(
+                    f"- `{f.factor_id}` [{f.evidence_ref}] {f.text} (trigger: {f.trigger})"
+                )
             lines.append("")
         if turn.payload.scores:
             lines.append("**Scores:**")
             for s in turn.payload.scores:
-                lines.append(f"- `{s.factor_id}`: severity={s.severity} likelihood={s.likelihood} — {s.rationale}")
+                lines.append(
+                    f"- `{s.factor_id}`: severity={s.severity} likelihood={s.likelihood} — {s.rationale}"
+                )
             lines.append("")
         if turn.payload.accept_condition:
             lines.append(f"*Accept condition:* {turn.payload.accept_condition}")
@@ -709,6 +737,10 @@ def save_risk_transcript(
     content = _format_risk_markdown(ticker.upper(), turns, terminated_by)
     total = sum(t.estimated_cost_usd or 0.0 for t in turns)
     return save_output(
-        content, ticker.upper(), "risk", cost_usd=total if turns else None,
-        provenance=provenance, model=RISK_MODEL,
+        content,
+        ticker.upper(),
+        "risk",
+        cost_usd=total if turns else None,
+        provenance=provenance,
+        model=RISK_MODEL,
     )

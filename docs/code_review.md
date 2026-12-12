@@ -45,8 +45,8 @@ The rest is genuine but small: four copies of one guard, two copies of one wirin
 ```python
 ANALYST_OUTPUTS = {
     "fundamentals": "fundamentals_report",
-    "technical":    "technical_report",
-    "news":         "news_digest",
+    "technical": "technical_report",
+    "news": "news_digest",
 }
 ```
 
@@ -124,9 +124,8 @@ embedder = _embedder()
 chunk_repo = ChunkRepository()
 decomposer = _decomposer()
 retrieval = RetrievalService(
-    embedding_service=embedder, 
-    chunk_repo=chunk_repo,
-    decomposer=decomposer)
+    embedding_service=embedder, chunk_repo=chunk_repo, decomposer=decomposer
+)
 ```
 
 `_embedder()` and `_decomposer()` already exist at `main.py:93-98` for exactly this reason; the composite was never given the same treatment. `/ask` needs `chunk_repo` separately for its section check, so return both or let it construct its own.

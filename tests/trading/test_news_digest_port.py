@@ -43,13 +43,24 @@ def _articles(n: int) -> list[dict]:
 # Test 4 — batch integrity
 # ---------------------------------------------------------------------------
 
+
 def test_join_flags_missing_duplicate_and_invalid_enum():
     articles = _articles(5)
     parsed = [
         {"index": 0, "summary": "s0", "sentiment": "positive", "relevance": "primary"},
         {"index": 1, "summary": "s1", "sentiment": "negative", "relevance": "primary"},
-        {"index": 1, "summary": "s1 again", "sentiment": "positive", "relevance": "primary"},  # duplicate
-        {"index": 2, "summary": "s2", "sentiment": "bullish", "relevance": "primary"},  # invalid enum
+        {
+            "index": 1,
+            "summary": "s1 again",
+            "sentiment": "positive",
+            "relevance": "primary",
+        },  # duplicate
+        {
+            "index": 2,
+            "summary": "s2",
+            "sentiment": "bullish",
+            "relevance": "primary",
+        },  # invalid enum
         {"index": 4, "summary": "s4", "sentiment": "neutral", "relevance": "mentioned"},
         # index 3 missing entirely — data loss, must be visible
     ]
@@ -82,13 +93,13 @@ def test_join_validates_relevance_and_degrades_to_mentioned():
     parsed = [
         {"index": 0, "summary": "s0", "sentiment": "positive", "relevance": "PRIMARY"},
         {"index": 1, "summary": "s1", "sentiment": "neutral", "relevance": "sort of"},
-        {"index": 2, "summary": "s2", "sentiment": "neutral"},   # field absent
+        {"index": 2, "summary": "s2", "sentiment": "neutral"},  # field absent
     ]
 
     items, issues = _join(articles, parsed)
 
     assert len(items) == 3
-    assert items[0].relevance == "primary"          # case-normalized, no issue
+    assert items[0].relevance == "primary"  # case-normalized, no issue
     assert items[1].relevance == "mentioned"
     assert items[2].relevance == "mentioned"
     assert any("invalid relevance 'sort of'" in i for i in issues)
@@ -228,31 +239,37 @@ def test_render_batch_numbers_articles_and_truncates_bodies():
 # build_digest orchestration (LLM monkeypatched)
 # ---------------------------------------------------------------------------
 
+
 def _fake_usage(in_tok: int = 100, out_tok: int = 50):
     class _U:
         input_tokens = in_tok
         output_tokens = out_tok
         cache_creation_input_tokens = 0
         cache_read_input_tokens = 0
+
     return _U()
 
 
 @pytest.mark.anyio
 async def test_build_digest_batches_and_logs_cost_once(monkeypatch):
-    articles = _articles(BATCH_SIZE + 3)   # forces exactly two batches
+    articles = _articles(BATCH_SIZE + 3)  # forces exactly two batches
     batch_sizes: list[int] = []
     log_calls: list[tuple] = []
 
     async def fake_summarize(client, batch, ticker):
         batch_sizes.append(len(batch))
         return (
-            [{"index": i, "summary": f"s{i}", "sentiment": "neutral", "relevance": "primary"}
-             for i in range(len(batch))],
+            [
+                {"index": i, "summary": f"s{i}", "sentiment": "neutral", "relevance": "primary"}
+                for i in range(len(batch))
+            ],
             _fake_usage(),
         )
 
     def fake_log_cost(ticker, mode, usage, *args, **kwargs):
-        log_calls.append((ticker, mode, usage.input_tokens, usage.output_tokens, kwargs.get("model")))
+        log_calls.append(
+            (ticker, mode, usage.input_tokens, usage.output_tokens, kwargs.get("model"))
+        )
         return 0.0123
 
     monkeypatch.setattr(news_digest_port, "_summarize_batch", fake_summarize)
@@ -285,8 +302,15 @@ async def test_item_order_follows_input_not_completion_order(monkeypatch):
         if len(batch) == BATCH_SIZE:
             await asyncio.sleep(0.02)
         return (
-            [{"index": i, "summary": batch[i]["headline"], "sentiment": "neutral",
-              "relevance": "primary"} for i in range(len(batch))],
+            [
+                {
+                    "index": i,
+                    "summary": batch[i]["headline"],
+                    "sentiment": "neutral",
+                    "relevance": "primary",
+                }
+                for i in range(len(batch))
+            ],
             _fake_usage(),
         )
 
@@ -310,8 +334,10 @@ async def test_one_unparseable_batch_costs_its_articles_not_the_run(monkeypatch)
         if len(batch) == 3:
             raise VendorError("Haiku returned non-JSON digest")
         return (
-            [{"index": i, "summary": f"s{i}", "sentiment": "neutral", "relevance": "primary"}
-             for i in range(len(batch))],
+            [
+                {"index": i, "summary": f"s{i}", "sentiment": "neutral", "relevance": "primary"}
+                for i in range(len(batch))
+            ],
             _fake_usage(),
         )
 
@@ -320,18 +346,19 @@ async def test_one_unparseable_batch_costs_its_articles_not_the_run(monkeypatch)
 
     items, issues, cost, _cost_event, _flags = await build_digest(articles, "ACN")
 
-    assert len(items) == BATCH_SIZE          # the surviving batch is intact
+    assert len(items) == BATCH_SIZE  # the surviving batch is intact
     assert cost == 0.01
     assert len(issues) == 1
     assert "batch of 3 article(s) failed" in issues[0]
     assert "absent from this digest" in issues[0]
-    assert "headline 15" in issues[0]        # names where the hole is
+    assert "headline 15" in issues[0]  # names where the hole is
 
 
 @pytest.mark.anyio
 async def test_every_batch_failing_raises_instead_of_looking_like_no_news(monkeypatch):
     """An empty digest is a legitimate result for a quiet ticker, so it must
     not also be what a total failure produces."""
+
     async def always_fail(client, batch, ticker):
         raise VendorError("Haiku returned non-JSON digest")
 
@@ -355,8 +382,10 @@ async def test_concurrency_is_bounded(monkeypatch):
         await asyncio.sleep(0.01)
         in_flight -= 1
         return (
-            [{"index": i, "summary": f"s{i}", "sentiment": "neutral", "relevance": "primary"}
-             for i in range(len(batch))],
+            [
+                {"index": i, "summary": f"s{i}", "sentiment": "neutral", "relevance": "primary"}
+                for i in range(len(batch))
+            ],
             _fake_usage(),
         )
 
@@ -386,8 +415,9 @@ async def test_build_digest_empty_input_skips_llm_entirely(monkeypatch):
 # Test 6 (unit form) — budget typo-catcher
 # ---------------------------------------------------------------------------
 
+
 def test_budget_guard_trips_over_threshold_and_passes_under_it():
-    _assert_within_budget(None)      # pricing unconfigured: nothing to check
-    _assert_within_budget(0.02)      # a normal run, ~10x under
+    _assert_within_budget(None)  # pricing unconfigured: nothing to check
+    _assert_within_budget(0.02)  # a normal run, ~10x under
     with pytest.raises(AssertionError, match="exceeds"):
         _assert_within_budget(0.50)  # a Haiku run cannot cost this — wrong model

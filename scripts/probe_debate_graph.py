@@ -112,7 +112,11 @@ async def _main(thread_ids: list[str]) -> None:
             totals[key] += result[key]
 
     if totals["claims"]:
-        ratio = totals["rebuts_resolved"] / totals["rebuts_total"] if totals["rebuts_total"] else float("nan")
+        ratio = (
+            totals["rebuts_resolved"] / totals["rebuts_total"]
+            if totals["rebuts_total"]
+            else float("nan")
+        )
         print(
             f"\nTOTAL: claims={totals['claims']} distinct_ids={totals['distinct_ids']} "
             f"rebuts_resolved/total={totals['rebuts_resolved']}/{totals['rebuts_total']} "

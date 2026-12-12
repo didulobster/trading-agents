@@ -38,20 +38,19 @@ def _art(headline: str, dt: datetime | None, source: str = "wire") -> dict:
 # Test 1 — point-in-time filter
 # ---------------------------------------------------------------------------
 
+
 def test_articles_after_probe_date_are_dropped():
     raw = [
-        _art("in window",       datetime(2025, 3, 10, tzinfo=timezone.utc)),
+        _art("in window", datetime(2025, 3, 10, tzinfo=timezone.utc)),
         # 23:30 UTC on the probe date — `to` is inclusive of the day, and an
         # over-strict filter that drops it silently loses the most recent
         # (most decision-relevant) article.
         _art("on the boundary", datetime(2025, 3, 15, 23, 30, tzinfo=timezone.utc)),
-        _art("ONE DAY LATE",    datetime(2025, 3, 16, 0, 1, tzinfo=timezone.utc)),
-        _art("WAY LATE",        datetime(2025, 6, 1, tzinfo=timezone.utc)),
-        _art("before window",   datetime(2025, 2, 20, tzinfo=timezone.utc)),
+        _art("ONE DAY LATE", datetime(2025, 3, 16, 0, 1, tzinfo=timezone.utc)),
+        _art("WAY LATE", datetime(2025, 6, 1, tzinfo=timezone.utc)),
+        _art("before window", datetime(2025, 2, 20, tzinfo=timezone.utc)),
     ]
-    clean, dropped_win, dropped_missing, truncated = filter_and_dedup(
-        raw, AS_OF, WINDOW_START
-    )
+    clean, dropped_win, dropped_missing, truncated = filter_and_dedup(raw, AS_OF, WINDOW_START)
 
     headlines = {a["headline"] for a in clean}
     assert headlines == {"in window", "on the boundary"}
@@ -68,10 +67,10 @@ def test_articles_after_probe_date_are_dropped():
 # The 16:00–23:59 UTC band is where UTC+8 rolls to the next local day —
 # without an article in that band the cross-TZ comparison passes vacuously.
 RAW_TZ_FIXTURE = [
-    _art("evening utc in window",  datetime(2025, 3, 15, 20, 0, tzinfo=timezone.utc)),
-    _art("evening utc late",       datetime(2025, 3, 16, 20, 0, tzinfo=timezone.utc)),
-    _art("morning utc in window",  datetime(2025, 3, 10, 9, 0, tzinfo=timezone.utc)),
-    _art("window edge evening",    datetime(2025, 2, 28, 22, 0, tzinfo=timezone.utc)),
+    _art("evening utc in window", datetime(2025, 3, 15, 20, 0, tzinfo=timezone.utc)),
+    _art("evening utc late", datetime(2025, 3, 16, 20, 0, tzinfo=timezone.utc)),
+    _art("morning utc in window", datetime(2025, 3, 10, 9, 0, tzinfo=timezone.utc)),
+    _art("window edge evening", datetime(2025, 2, 28, 22, 0, tzinfo=timezone.utc)),
 ]
 
 
@@ -83,9 +82,7 @@ def test_filter_is_timezone_independent():
         for tz in ("UTC", "Asia/Singapore", "America/Los_Angeles"):
             os.environ["TZ"] = tz
             time.tzset()
-            clean, *_ = filter_and_dedup(
-                [dict(a) for a in RAW_TZ_FIXTURE], AS_OF, WINDOW_START
-            )
+            clean, *_ = filter_and_dedup([dict(a) for a in RAW_TZ_FIXTURE], AS_OF, WINDOW_START)
             results.append({a["headline"] for a in clean})
     finally:
         if original_tz is None:
@@ -101,6 +98,7 @@ def test_filter_is_timezone_independent():
 # ---------------------------------------------------------------------------
 # Test 3 — missing/zero timestamp
 # ---------------------------------------------------------------------------
+
 
 def test_zero_or_missing_timestamp_is_dropped_not_dated_1970():
     raw = [
@@ -120,20 +118,24 @@ def test_to_utc_date_treats_zero_as_missing():
     assert _to_utc_date(0) is None
     assert _to_utc_date(None) is None
     # sanity: a real timestamp converts on the UTC calendar
-    assert _to_utc_date(
-        datetime(2025, 3, 15, 23, 59, tzinfo=timezone.utc).timestamp()
-    ) == date(2025, 3, 15)
+    assert _to_utc_date(datetime(2025, 3, 15, 23, 59, tzinfo=timezone.utc).timestamp()) == date(
+        2025, 3, 15
+    )
 
 
 # ---------------------------------------------------------------------------
 # Dedup + cap behaviour
 # ---------------------------------------------------------------------------
 
+
 def test_syndicated_reprints_dedup_on_normalized_headline_and_date():
     dt = datetime(2025, 3, 10, tzinfo=timezone.utc)
     raw = [
         _art("Acme beats estimates", dt, source="reuters"),
-        {**_art("ACME  beats   Estimates", dt, source="yahoo"), "headline": "ACME  beats   Estimates"},
+        {
+            **_art("ACME  beats   Estimates", dt, source="yahoo"),
+            "headline": "ACME  beats   Estimates",
+        },
         # same headline on a different day is a different story, kept
         _art("Acme beats estimates", datetime(2025, 3, 11, tzinfo=timezone.utc)),
         # empty headline is dropped
@@ -158,7 +160,5 @@ def test_cap_truncates_oldest_after_newest_first_sort():
     assert dates == sorted(dates, reverse=True)
     # the dropped articles are the oldest, not an arbitrary slice
     kept_oldest = min(dates)
-    all_dates = sorted(
-        (_to_utc_date(a["datetime"]) for a in raw), reverse=True
-    )
+    all_dates = sorted((_to_utc_date(a["datetime"]) for a in raw), reverse=True)
     assert kept_oldest >= all_dates[MAX_ARTICLES - 1]

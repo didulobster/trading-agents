@@ -64,7 +64,9 @@ def annual_facts(companyfacts: dict, as_of: date, years: int = 6) -> list[Annual
     """The latest `years` 10-Ks filed on or before `as_of`, newest first,
     each holding its own fiscal year as originally reported. Empty for a
     filer with no US-GAAP 10-K (e.g. a 20-F filer reporting under IFRS)."""
-    filings = sorted(_annual_filings(companyfacts, as_of).items(), key=lambda kv: kv[1][0], reverse=True)
+    filings = sorted(
+        _annual_filings(companyfacts, as_of).items(), key=lambda kv: kv[1][0], reverse=True
+    )
     return [_annual(companyfacts, accn, filed, end) for accn, (filed, end) in filings[:years]]
 
 
@@ -124,7 +126,8 @@ def _annual(companyfacts: dict, accn: str, filed: date, end: date) -> AnnualFact
         capital_expenditure=usd(CAPITAL_EXPENDITURE_TAGS, flow),
         operating_income=usd(OPERATING_INCOME_TAGS, flow),
         net_income=usd(NET_INCOME_TAGS, flow),
-        total_debt=usd(TOTAL_DEBT_TAGS, instant) or _sum(usd(NONCURRENT_DEBT_TAGS, instant), usd(CURRENT_DEBT_TAGS, instant)),
+        total_debt=usd(TOTAL_DEBT_TAGS, instant)
+        or _sum(usd(NONCURRENT_DEBT_TAGS, instant), usd(CURRENT_DEBT_TAGS, instant)),
         cash=usd(CASH_TAGS, instant),
         shares_outstanding=(
             _first(companyfacts, "dei", "shares", COVER_SHARES_TAGS, cover)
@@ -140,10 +143,14 @@ def _sum(noncurrent: Fact | None, current: Fact | None) -> Fact | None:
         return None
     if current is None:
         return noncurrent
-    return noncurrent.model_copy(update={"tag": f"{noncurrent.tag}+{current.tag}", "value": noncurrent.value + current.value})
+    return noncurrent.model_copy(
+        update={"tag": f"{noncurrent.tag}+{current.tag}", "value": noncurrent.value + current.value}
+    )
 
 
-def _first(companyfacts: dict, taxonomy: str, unit: str, tags: tuple[str, ...], match: Match) -> Fact | None:
+def _first(
+    companyfacts: dict, taxonomy: str, unit: str, tags: tuple[str, ...], match: Match
+) -> Fact | None:
     for tag in tags:
         for f in _facts(companyfacts, taxonomy, tag, unit):
             if match(f):
@@ -152,7 +159,9 @@ def _first(companyfacts: dict, taxonomy: str, unit: str, tags: tuple[str, ...], 
 
 
 def _facts(companyfacts: dict, taxonomy: str, tag: str, unit: str) -> list[dict]:
-    return companyfacts.get("facts", {}).get(taxonomy, {}).get(tag, {}).get("units", {}).get(unit, [])
+    return (
+        companyfacts.get("facts", {}).get(taxonomy, {}).get(tag, {}).get("units", {}).get(unit, [])
+    )
 
 
 def _is_annual(f: dict) -> bool:

@@ -22,14 +22,14 @@ SOURCE = Path(researcher.__file__).read_text()
 def test_the_task_message_states_the_turn_budget():
     """Stated up front, not only warned about near the end, so the agent can
     plan the 12-item checklist against it."""
-    assert 'You have {MAX_TURNS} tool-calling turns' in SOURCE
+    assert "You have {MAX_TURNS} tool-calling turns" in SOURCE
 
 
 def test_the_budget_is_in_the_task_not_the_system_prompt():
     """The system block carries its own cache breakpoint and is identical
     across every run. Interpolating a runtime number into it would rewrite
     that cache whenever the config moved."""
-    system_block = SOURCE[SOURCE.index('"text": system_prompt'):]
+    system_block = SOURCE[SOURCE.index('"text": system_prompt') :]
     assert "MAX_TURNS" not in system_block[:200]
 
 
@@ -56,7 +56,7 @@ def test_tool_results_still_come_first_in_the_user_message():
     """The API requires tool_result blocks at the head of the user message;
     a trailing text block is legal after them. Appending the notice the
     other way round would 400 the whole run."""
-    block = SOURCE[SOURCE.index("content = list(tool_results)"):]
+    block = SOURCE[SOURCE.index("content = list(tool_results)") :]
     append_index = block.index("content.append(")
     assert append_index > 0
     assert "messages.append" in block[append_index:]

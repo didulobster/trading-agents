@@ -69,10 +69,7 @@ class SanitizedText(BaseModel):
 
 def _strip_invisible(text: str) -> str:
     return "".join(
-        ch
-        for ch in text
-        if ch in _KEEP_CONTROL
-        or unicodedata.category(ch) not in ("Cf", "Cc")
+        ch for ch in text if ch in _KEEP_CONTROL or unicodedata.category(ch) not in ("Cf", "Cc")
     )
 
 
@@ -93,9 +90,7 @@ def sanitize_external_text(
         if pattern.search(text):
             flags.append(f"instruction-like pattern: {pattern.pattern!r}")
 
-    return SanitizedText(
-        body=text, source=source, retrieved_at=date.today(), flags=flags
-    )
+    return SanitizedText(body=text, source=source, retrieved_at=date.today(), flags=flags)
 
 
 # A quote field asks for a verbatim span, and the model sometimes labels the span

@@ -75,9 +75,7 @@ def test_the_battery_records_the_registrys_list_not_a_copy():
     not be checked against the configuration that produced the original."""
     import importlib.util
 
-    spec = importlib.util.spec_from_file_location(
-        "_battery", "scripts/run_p9_battery.py"
-    )
+    spec = importlib.util.spec_from_file_location("_battery", "scripts/run_p9_battery.py")
     battery = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(battery)
 

@@ -36,10 +36,15 @@ class _Payload(BaseModel):
 
 
 def _usage(**over):
-    return SimpleNamespace(**{
-        "input_tokens": 10, "cache_creation_input_tokens": 0,
-        "cache_read_input_tokens": 0, "output_tokens": 5, **over,
-    })
+    return SimpleNamespace(
+        **{
+            "input_tokens": 10,
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 0,
+            "output_tokens": 5,
+            **over,
+        }
+    )
 
 
 def _tool_use(payload: dict, tool_id: str = "t1"):
@@ -56,6 +61,7 @@ GOOD = {"side": "bull", "claim": "margins expanded"}
 # ---------------------------------------------------------------------------
 # Extraction
 # ---------------------------------------------------------------------------
+
 
 def test_a_valid_tool_call_becomes_the_payload():
     assert extract(_response([_tool_use(GOOD)]), _Payload, "submit").side == "bull"
@@ -79,12 +85,15 @@ def test_tool_block_finds_the_first_tool_use_among_others():
 # The correction turn
 # ---------------------------------------------------------------------------
 
+
 def test_the_correction_answers_every_tool_use_with_a_tool_result():
     """A tool_use block MUST be answered by a tool_result in the next
     message — a plain user turn after one is a 400. Answering only the first
     of several is the same 400 in a different disguise."""
     response = _response([_tool_use(GOOD, "a"), _tool_use(GOOD, "b")])
-    turns = retry_messages([{"role": "user", "content": "go"}], response, ValueError("bad"), "submit")
+    turns = retry_messages(
+        [{"role": "user", "content": "go"}], response, ValueError("bad"), "submit"
+    )
 
     results = turns[-1]["content"]
     assert [r["tool_use_id"] for r in results] == ["a", "b"]
@@ -95,7 +104,9 @@ def test_the_correction_answers_every_tool_use_with_a_tool_result():
 def test_a_response_with_no_tool_call_gets_plain_user_text():
     """There is no id to attach a tool_result to."""
     response = _response([SimpleNamespace(type="text", text="sorry")])
-    turns = retry_messages([{"role": "user", "content": "go"}], response, ValueError("bad"), "submit")
+    turns = retry_messages(
+        [{"role": "user", "content": "go"}], response, ValueError("bad"), "submit"
+    )
     assert isinstance(turns[-1]["content"], str)
     assert "did not validate" in turns[-1]["content"]
 
@@ -103,6 +114,7 @@ def test_a_response_with_no_tool_call_gets_plain_user_text():
 # ---------------------------------------------------------------------------
 # The loop
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.anyio
 async def test_a_clean_call_makes_one_request():
@@ -114,8 +126,12 @@ async def test_a_clean_call_makes_one_request():
 
     usage = UsageSummary()
     payload = await call_with_schema_retry(
-        submit, payload_cls=_Payload, tool_name="submit",
-        messages=[{"role": "user", "content": "go"}], usage=usage, label="[t]",
+        submit,
+        payload_cls=_Payload,
+        tool_name="submit",
+        messages=[{"role": "user", "content": "go"}],
+        usage=usage,
+        label="[t]",
     )
     assert payload.claim == "margins expanded"
     assert len(calls) == 1
@@ -131,8 +147,12 @@ async def test_a_schema_violation_gets_exactly_one_retry():
 
     usage = UsageSummary()
     payload = await call_with_schema_retry(
-        submit, payload_cls=_Payload, tool_name="submit",
-        messages=[{"role": "user", "content": "go"}], usage=usage, label="[t]",
+        submit,
+        payload_cls=_Payload,
+        tool_name="submit",
+        messages=[{"role": "user", "content": "go"}],
+        usage=usage,
+        label="[t]",
     )
     assert payload.side == "bull"
     assert responses == []
@@ -148,8 +168,12 @@ async def test_both_attempts_are_billed_even_when_the_first_failed():
 
     usage = UsageSummary()
     await call_with_schema_retry(
-        submit, payload_cls=_Payload, tool_name="submit",
-        messages=[{"role": "user", "content": "go"}], usage=usage, label="[t]",
+        submit,
+        payload_cls=_Payload,
+        tool_name="submit",
+        messages=[{"role": "user", "content": "go"}],
+        usage=usage,
+        label="[t]",
     )
     assert usage.input_tokens == 20 and usage.output_tokens == 10
 
@@ -167,9 +191,12 @@ async def test_a_second_failure_raises_out_rather_than_looping():
 
     with pytest.raises(ValidationError):
         await call_with_schema_retry(
-            submit, payload_cls=_Payload, tool_name="submit",
+            submit,
+            payload_cls=_Payload,
+            tool_name="submit",
             messages=[{"role": "user", "content": "go"}],
-            usage=UsageSummary(), label="[t]",
+            usage=UsageSummary(),
+            label="[t]",
         )
     assert attempts == 2
 
@@ -184,34 +211,47 @@ def test_accumulate_treats_a_missing_cache_field_as_zero():
 # The spend ceiling, in the four wordings the ports had
 # ---------------------------------------------------------------------------
 
+
 def test_under_the_ceiling_is_silent():
     assert_within_budget(0.10, 0.35, what="debate", budget="b", check="c") is None
 
 
-@pytest.mark.parametrize("kwargs,expected", [
-    (
-        dict(what="debate", context=" for ACN",
-             budget="per-debate budget after 4 turn(s)",
-             check="DEBATE_MODEL routing and the evidence pack size"),
-        "debate cost $0.4000 for ACN exceeds the $0.35 per-debate budget after "
-        "4 turn(s) — check DEBATE_MODEL routing and the evidence pack size "
-        "before rerunning",
-    ),
-    (
-        dict(what="risk panel", context=" for ACN",
-             budget="per-panel budget after 4 turn(s)",
-             check="RISK_MODEL routing and the evidence pack size"),
-        "risk panel cost $0.4000 for ACN exceeds the $0.35 per-panel budget "
-        "after 4 turn(s) — check RISK_MODEL routing and the evidence pack "
-        "size before rerunning",
-    ),
-    (
-        dict(what="news digest", budget="per-run budget",
-             check="TRADING_NEWS_DIGEST_MODEL routing"),
-        "news digest cost $0.4000 exceeds the $0.35 per-run budget — check "
-        "TRADING_NEWS_DIGEST_MODEL routing before rerunning",
-    ),
-])
+@pytest.mark.parametrize(
+    "kwargs,expected",
+    [
+        (
+            dict(
+                what="debate",
+                context=" for ACN",
+                budget="per-debate budget after 4 turn(s)",
+                check="DEBATE_MODEL routing and the evidence pack size",
+            ),
+            "debate cost $0.4000 for ACN exceeds the $0.35 per-debate budget after "
+            "4 turn(s) — check DEBATE_MODEL routing and the evidence pack size "
+            "before rerunning",
+        ),
+        (
+            dict(
+                what="risk panel",
+                context=" for ACN",
+                budget="per-panel budget after 4 turn(s)",
+                check="RISK_MODEL routing and the evidence pack size",
+            ),
+            "risk panel cost $0.4000 for ACN exceeds the $0.35 per-panel budget "
+            "after 4 turn(s) — check RISK_MODEL routing and the evidence pack "
+            "size before rerunning",
+        ),
+        (
+            dict(
+                what="news digest",
+                budget="per-run budget",
+                check="TRADING_NEWS_DIGEST_MODEL routing",
+            ),
+            "news digest cost $0.4000 exceeds the $0.35 per-run budget — check "
+            "TRADING_NEWS_DIGEST_MODEL routing before rerunning",
+        ),
+    ],
+)
 def test_each_ports_message_is_preserved(kwargs, expected):
     """The wording says which knob to check, and that was the useful part of
     having four copies. It survives."""

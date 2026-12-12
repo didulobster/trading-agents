@@ -44,7 +44,9 @@ async def test_bull_turn_returns_a_single_element_delta(monkeypatch):
     exactly like the runaway loop the round cap exists to bound."""
     _patch_port(monkeypatch)
 
-    update = await debate_nodes.bull_turn_node({"ticker": "ACN", "debate_turns": [_turn(0), _turn(1)]})
+    update = await debate_nodes.bull_turn_node(
+        {"ticker": "ACN", "debate_turns": [_turn(0), _turn(1)]}
+    )
 
     assert set(update) == {"debate_turns", "cost_events"}
     assert len(update["debate_turns"]) == 1
@@ -57,9 +59,7 @@ async def test_turn_index_and_round_come_from_the_transcript_length(monkeypatch)
     _patch_port(monkeypatch, calls)
 
     await debate_nodes.bull_turn_node({"ticker": "ACN"})
-    await debate_nodes.bear_turn_node(
-        {"ticker": "ACN", "debate_turns": [_turn(0)]}
-    )
+    await debate_nodes.bear_turn_node({"ticker": "ACN", "debate_turns": [_turn(0)]})
 
     assert calls == [("bull", 0), ("bear", 1)]
 
@@ -80,11 +80,11 @@ async def test_node_refuses_to_break_alternation(monkeypatch):
     _patch_port(monkeypatch)
 
     with pytest.raises(RuntimeError, match="Alternation broken"):
-        await debate_nodes.bear_turn_node({"ticker": "ACN"})   # bear at index 0
+        await debate_nodes.bear_turn_node({"ticker": "ACN"})  # bear at index 0
 
     with pytest.raises(RuntimeError, match="Alternation broken"):
         await debate_nodes.bull_turn_node(
-            {"ticker": "ACN", "debate_turns": [_turn(0)]}       # bull at index 1
+            {"ticker": "ACN", "debate_turns": [_turn(0)]}  # bull at index 1
         )
 
 
@@ -127,13 +127,12 @@ async def test_node_names_a_stale_checkpoint_rather_than_failing_later(monkeypat
 # debate_close
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.anyio
 async def test_close_node_records_the_cap():
     state = {"ticker": "ACN", "debate_turns": [_turn(i) for i in range(MAX_TURNS)]}
 
-    assert await debate_nodes.debate_close_node(state) == {
-        "debate_terminated_by": "round_cap"
-    }
+    assert await debate_nodes.debate_close_node(state) == {"debate_terminated_by": "round_cap"}
 
 
 @pytest.mark.anyio

@@ -16,6 +16,7 @@ def format_citation_tag(chunk: RetrievedChunk) -> str:
     suffix = f" §{item_label}" if item_label else ""
     return f"[{c.ticker} {c.filing_type} {c.filed_date.year}{suffix}]"
 
+
 def format_context_block(chunks: list[RetrievedChunk]) -> str:
     """Build the context section of the LLM prompt with citation tags."""
     lines = []
@@ -23,7 +24,6 @@ def format_context_block(chunks: list[RetrievedChunk]) -> str:
         tag = format_citation_tag(ch)
         section = " > ".join(ch.chunk.section_path)
         lines.append(
-            f"{tag} (similarity={ch.similarity:.3f}, section: {section})\n"
-            f"{ch.chunk.content}"
+            f"{tag} (similarity={ch.similarity:.3f}, section: {section})\n{ch.chunk.content}"
         )
     return "\n\n---\n\n".join(lines)

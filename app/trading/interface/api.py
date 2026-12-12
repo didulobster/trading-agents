@@ -35,6 +35,7 @@ class TradingAnalysisRequest(BaseModel):
     max_usd: float = Field(DEFAULT_MAX_USD, gt=0)
     wall_clock_timeout_s: float = Field(DEFAULT_WALL_CLOCK_TIMEOUT_S, gt=0)
 
+
 class TradingAnalysisResponse(BaseModel):
     ticker: str
     thread_id: str
@@ -61,8 +62,12 @@ async def trading_analyze(req: TradingAnalysisRequest, request: Request) -> Trad
 
     with vault_run():
         outcome = await start_or_resume(
-            graph, ticker, thread_id, as_of,
-            max_usd=req.max_usd, wall_clock_timeout_s=req.wall_clock_timeout_s,
+            graph,
+            ticker,
+            thread_id,
+            as_of,
+            max_usd=req.max_usd,
+            wall_clock_timeout_s=req.wall_clock_timeout_s,
         )
         if outcome.status == "refused":
             raise HTTPException(409, outcome.refusal)

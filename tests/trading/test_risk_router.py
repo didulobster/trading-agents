@@ -53,6 +53,7 @@ def _state(n: int, with_debate: bool = True, **extra) -> dict:
 # with whether a debate happened at all.
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.parametrize("n", range(0, RISK_MAX_TURNS + 5))
 @pytest.mark.parametrize("with_debate", [True, False])
 def test_router_is_total_and_alternates_below_the_cap(n, with_debate):
@@ -84,6 +85,7 @@ def test_router_reaches_the_cap_regardless_of_turn_content():
 # No-debate entry guard
 # ---------------------------------------------------------------------------
 
+
 def test_router_skips_the_panel_when_no_debate_took_place():
     assert next_risk_step({}) == "done"
     assert next_risk_step({"risk_turns": []}) == "done"
@@ -98,7 +100,7 @@ def test_no_debate_check_only_applies_on_the_opening_turn():
     """Once turns exist the debate question is settled — re-asking it mid-
     panel would end a live panel the moment debate_turns read empty under a
     different state shape, mirroring the debate router's own guard."""
-    state = {"risk_turns": [_risk_turn(0)]}   # no debate_turns key at all
+    state = {"risk_turns": [_risk_turn(0)]}  # no debate_turns key at all
     assert next_risk_step(state) == "aggressive"
 
 
@@ -106,10 +108,17 @@ def test_no_debate_check_only_applies_on_the_opening_turn():
 # Rotation order
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.parametrize(
     "n,expected",
-    [(0, "neutral"), (1, "aggressive"), (2, "conservative"),
-     (3, "neutral"), (4, "aggressive"), (5, "conservative")],
+    [
+        (0, "neutral"),
+        (1, "aggressive"),
+        (2, "conservative"),
+        (3, "neutral"),
+        (4, "aggressive"),
+        (5, "conservative"),
+    ],
 )
 def test_persona_rotation_order(n, expected):
     assert next_risk_step(_state(n)) == expected

@@ -54,7 +54,7 @@ def _chunk_one_section(
     tokens = _ENCODER.encode(text)
     if len(tokens) <= target_tokens:
         if len(tokens) < min_chunk_tokens:
-            return []   # drop trivially small sections (headers only, etc.)
+            return []  # drop trivially small sections (headers only, etc.)
         return [(text, len(tokens))]
 
     # Prefer to split on paragraph boundaries; fall back to token windows.
@@ -79,15 +79,11 @@ def _chunk_one_section(
                 # A rendered table (the parser emits one row per line). Split
                 # it on row boundaries and repeat its headings, rather than
                 # cutting mid-row and leaving the numbers unlabelled.
-                chunks.extend(
-                    _table_split(para, paragraphs[:position], target_tokens)
-                )
+                chunks.extend(_table_split(para, paragraphs[:position], target_tokens))
             else:
                 # Then split the oversized paragraph by token window
                 chunks.extend(
-                    _token_window_split(
-                        _ENCODER.encode(para), target_tokens, overlap_tokens
-                    )
+                    _token_window_split(_ENCODER.encode(para), target_tokens, overlap_tokens)
                 )
             continue
 
@@ -142,11 +138,7 @@ def _split_headings(rows: list[str]) -> tuple[list[str], list[str]]:
     seen_data = False
     for row in rows:
         seen_data = seen_data or _is_data_row(row)
-        if (
-            not seen_data
-            and len(headings) < _MAX_HEADER_ROWS
-            and len(_cells(row)) >= 2
-        ):
+        if not seen_data and len(headings) < _MAX_HEADER_ROWS and len(_cells(row)) >= 2:
             headings.append(row)
         else:
             body.append(row)
@@ -165,9 +157,7 @@ def _table_context(preceding: list[str]) -> list[str]:
     return context
 
 
-def _table_split(
-    para: str, preceding: list[str], target_tokens: int
-) -> list[tuple[str, int]]:
+def _table_split(para: str, preceding: list[str], target_tokens: int) -> list[tuple[str, int]]:
     """Split a rendered table on row boundaries, repeating its caption and
     column headings on every piece.
 

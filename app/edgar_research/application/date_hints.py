@@ -24,9 +24,7 @@ from app.edgar_research.infrastructure.repositories.chunk_repo import ChunkSearc
 _MONTHS = {name.lower(): i for i, name in enumerate(calendar.month_name) if name}
 _MONTH = "|".join(_MONTHS)
 
-_AFTER = re.compile(
-    rf"\b(?:after|since)\s+({_MONTH})\s+(\d{{1,2}}),?\s+(\d{{4}})\b", re.IGNORECASE
-)
+_AFTER = re.compile(rf"\b(?:after|since)\s+({_MONTH})\s+(\d{{1,2}}),?\s+(\d{{4}})\b", re.IGNORECASE)
 _IN_MONTH = re.compile(rf"\b(?:in|during)\s+({_MONTH})\s+(\d{{4}})\b", re.IGNORECASE)
 
 

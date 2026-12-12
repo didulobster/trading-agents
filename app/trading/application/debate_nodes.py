@@ -80,8 +80,7 @@ async def _debate_turn(state: TradingState, side: Side) -> dict:
     expected = "bull" if turn_index % 2 == 0 else "bear"
     if side != expected:
         raise RuntimeError(
-            f"Alternation broken: {side} ran at turn_index={turn_index}, "
-            f"expected {expected}."
+            f"Alternation broken: {side} ran at turn_index={turn_index}, expected {expected}."
         )
 
     turn = await run_debate_turn(state=state, side=side, turn_index=turn_index)

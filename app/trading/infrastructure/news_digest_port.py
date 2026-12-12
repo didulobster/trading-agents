@@ -119,7 +119,7 @@ def _render_batch(articles: list[dict[str, Any]], ticker: str) -> str:
     sell-off ended up as a data point in MSFT's aggregate."""
     lines = [f"COMPANY UNDER ANALYSIS: {ticker.upper()}", ""]
     for i, a in enumerate(articles):
-        body = (a.get("summary") or "").strip()[:600]   # truncate long bodies
+        body = (a.get("summary") or "").strip()[:600]  # truncate long bodies
         lines.append(f"[{i}] HEADLINE: {a.get('headline', '')}\n    BODY: {body}")
     return "\n".join(lines[:2]) + "\n" + "\n\n".join(lines[2:])
 
@@ -141,9 +141,7 @@ async def _summarize_batch(
     except json.JSONDecodeError as e:
         raise VendorError(f"Haiku returned non-JSON digest: {e}") from e
     if not isinstance(parsed, list):
-        raise VendorError(
-            f"Haiku digest is {type(parsed).__name__}, expected a JSON array"
-        )
+        raise VendorError(f"Haiku digest is {type(parsed).__name__}, expected a JSON array")
 
     return parsed, resp.usage
 
@@ -258,8 +256,8 @@ def _join(
 
         items.append(
             NewsItem(
-                headline=art.get("headline", ""),   # from vendor, not model
-                published_date=art["_pub_date"],    # from vendor, not model
+                headline=art.get("headline", ""),  # from vendor, not model
+                published_date=art["_pub_date"],  # from vendor, not model
                 source=art.get("source", "unknown"),
                 url=art.get("url", ""),
                 summary=str(obj.get("summary", "")).strip(),
@@ -283,7 +281,8 @@ def _assert_within_budget(cost: float | None) -> None:
     if cost is None:
         return
     assert_within_budget(
-        cost, NEWS_BUDGET_USD,
+        cost,
+        NEWS_BUDGET_USD,
         what="news digest",
         budget="per-run budget",
         check="TRADING_NEWS_DIGEST_MODEL routing",
@@ -315,8 +314,7 @@ async def build_digest(
     issues: list[str] = []
 
     batches = [
-        articles[start : start + BATCH_SIZE]
-        for start in range(0, len(articles), BATCH_SIZE)
+        articles[start : start + BATCH_SIZE] for start in range(0, len(articles), BATCH_SIZE)
     ]
     limit = asyncio.Semaphore(MAX_CONCURRENT_BATCHES)
 
@@ -367,7 +365,12 @@ async def build_digest(
 
     event_id = new_event_id("news")
     cost = log_cost(
-        ticker, "trading-news", usage, model=NEWS_DIGEST_MODEL, run_id=run_id, event_id=event_id,
+        ticker,
+        "trading-news",
+        usage,
+        model=NEWS_DIGEST_MODEL,
+        run_id=run_id,
+        event_id=event_id,
     )
     _assert_within_budget(cost)
     cost_event = record_cost_event(event_id, "news", usage, NEWS_DIGEST_MODEL, cost)
@@ -404,8 +407,7 @@ def _format_sentiment_markdown(
         f"| Negative | {summary.negative} |",
         f"| Neutral | {summary.neutral} |",
         f"| Articles counted | {summary.article_count} |",
-        f"| Excluded as not primarily about {digest.ticker} | "
-        f"{summary.excluded_by_relevance} |",
+        f"| Excluded as not primarily about {digest.ticker} | {summary.excluded_by_relevance} |",
         "",
     ]
 
@@ -474,19 +476,21 @@ def _format_sentiment_markdown(
         ]
         for i in other:
             headline = i.headline.replace("|", "\\|")
-            lines.append(
-                f"| {i.published_date} | {i.relevance} | {i.sentiment} | {headline} |"
-            )
+            lines.append(f"| {i.published_date} | {i.relevance} | {i.sentiment} | {headline} |")
         lines.append("")
 
     if issues:
-        lines += [
-            "## Digest integrity issues",
-            "",
-            "Structural problems in the model's response, surfaced rather than "
-            "absorbed. A missing index means an article was dropped from the digest.",
-            "",
-        ] + [f"- {i}" for i in issues] + [""]
+        lines += (
+            [
+                "## Digest integrity issues",
+                "",
+                "Structural problems in the model's response, surfaced rather than "
+                "absorbed. A missing index means an article was dropped from the digest.",
+                "",
+            ]
+            + [f"- {i}" for i in issues]
+            + [""]
+        )
 
     return "\n".join(lines)
 

@@ -1,10 +1,11 @@
 """initial schema with pgvector
 
 Revision ID: e420dedd72c0
-Revises: 
+Revises:
 Create Date: 2026-06-21 21:17:18.230355
 
 """
+
 from typing import Sequence, Union
 
 import sqlalchemy as sa
@@ -12,7 +13,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
-revision: str = 'e420dedd72c0'
+revision: str = "e420dedd72c0"
 down_revision: Union[str, Sequence[str], None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
@@ -44,21 +45,22 @@ def upgrade() -> None:
             server_default=sa.text("now()"),
         ),
     )
-    op.create_index(
-        "ix_listed_securities_cik_uq", "listed_securities", ["cik"], unique=True
-    )
-    op.create_index(
-        "ix_listed_securities_ticker_uq", "listed_securities", ["ticker"], unique=True
-    )
+    op.create_index("ix_listed_securities_cik_uq", "listed_securities", ["cik"], unique=True)
+    op.create_index("ix_listed_securities_ticker_uq", "listed_securities", ["ticker"], unique=True)
 
     # --- filings ---
     filing_status_enum = postgresql.ENUM(
-        "discovered", "downloaded", "parsed", "chunked", "embedded", "failed",
+        "discovered",
+        "downloaded",
+        "parsed",
+        "chunked",
+        "embedded",
+        "failed",
         name="filing_status",
-        create_type=False,   # ← critical: don't auto-create from create_table
+        create_type=False,  # ← critical: don't auto-create from create_table
     )
     filing_status_enum.create(op.get_bind(), checkfirst=True)
-    
+
     op.create_table(
         "filings",
         sa.Column("id", sa.BigInteger, primary_key=True),
@@ -92,9 +94,7 @@ def upgrade() -> None:
             server_default=sa.text("now()"),
         ),
     )
-    op.create_index(
-        "ix_filings_accession_uq", "filings", ["accession_number"], unique=True
-    )
+    op.create_index("ix_filings_accession_uq", "filings", ["accession_number"], unique=True)
     op.create_index("ix_filings_security", "filings", ["security_id"])
     op.create_index("ix_filings_status", "filings", ["status"])
 
@@ -176,9 +176,7 @@ def upgrade() -> None:
     op.create_index("ix_chunks_filed_date", "chunks", ["filed_date"])
     op.create_index("ix_chunks_filing_type", "chunks", ["filing_type"])
     # GIN for array containment queries: WHERE 'Risk Factors' = ANY(section_path)
-    op.execute(
-        "CREATE INDEX ix_chunks_section_path ON chunks USING gin (section_path)"
-    )
+    op.execute("CREATE INDEX ix_chunks_section_path ON chunks USING gin (section_path)")
     # HNSW for cosine similarity. ef_construction/m at defaults; tune later.
     op.execute(
         """
@@ -208,7 +206,7 @@ def downgrade() -> None:
     op.drop_index("ix_filings_security", table_name="filings")
     op.drop_index("ix_filings_accession_uq", table_name="filings")
     op.drop_table("filings")
-    
+
     filing_status_enum = postgresql.ENUM(name="filing_status")
     filing_status_enum.drop(op.get_bind(), checkfirst=True)
 

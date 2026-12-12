@@ -24,8 +24,14 @@ from app.edgar_research.infrastructure.repositories.chunk_repo import RetrievedC
 
 def _rc(cid: int, sim: float, vec: float | None = None) -> RetrievedChunk:
     chunk = Chunk(
-        id=cid, section_id=1, content="x", chunk_index=cid, token_count=1,
-        ticker="ACN", filed_date=date(2025, 10, 10), filing_type="10-K",
+        id=cid,
+        section_id=1,
+        content="x",
+        chunk_index=cid,
+        token_count=1,
+        ticker="ACN",
+        filed_date=date(2025, 10, 10),
+        filing_type="10-K",
         section_path=["Part II", "Item 7"],
     )
     return RetrievedChunk(chunk=chunk, similarity=sim, vector_similarity=vec)
@@ -34,6 +40,7 @@ def _rc(cid: int, sim: float, vec: float | None = None) -> RetrievedChunk:
 # ---------------------------------------------------------------------------
 # Fusion across sub-queries
 # ---------------------------------------------------------------------------
+
 
 def test_a_chunk_two_sub_queries_agree_on_outranks_one_only_a_single_query_found():
     fused = _fuse_across_queries([[_rc(1, 0.030)], [_rc(2, 0.020)], [_rc(2, 0.025)]], k=8)
@@ -45,10 +52,11 @@ def test_the_max_merge_would_have_ranked_them_the_other_way():
     per_query = [[_rc(1, 0.030)], [_rc(2, 0.020)], [_rc(2, 0.025)]]
     by_max = sorted(
         {c.chunk.id: c.similarity for q in per_query for c in q}.items(),
-        key=lambda kv: kv[1], reverse=True,
+        key=lambda kv: kv[1],
+        reverse=True,
     )
-    assert by_max[0][0] == 1                       # old: the single-query chunk won
-    assert _fuse_across_queries(per_query, k=8)[0].chunk.id == 2   # new: agreement wins
+    assert by_max[0][0] == 1  # old: the single-query chunk won
+    assert _fuse_across_queries(per_query, k=8)[0].chunk.id == 2  # new: agreement wins
 
 
 def test_a_chunk_found_once_still_participates():
@@ -78,6 +86,7 @@ def test_no_results_fuse_to_nothing():
 # The dead knob, and the dead method
 # ---------------------------------------------------------------------------
 
+
 def test_the_service_no_longer_takes_a_switch_it_never_read():
     with pytest.raises(TypeError):
         RetrievalService(embedding_service=None, chunk_repo=None, use_hybrid=True)
@@ -87,4 +96,3 @@ def test_the_vector_only_decomposition_path_is_gone():
     """Its only caller was the eval harness, measuring a path /ask does not
     take. Keeping it would keep that measurement available."""
     assert not hasattr(RetrievalService, "retrieve_with_decomposition")
-

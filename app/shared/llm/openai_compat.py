@@ -43,6 +43,7 @@ class LLMBadRequestError(Exception):
 # Response shim — Anthropic-shaped, so callers cannot tell the difference
 # ---------------------------------------------------------------------------
 
+
 @dataclass
 class TextBlock:
     text: str
@@ -66,6 +67,7 @@ class ShimUsage:
     that needed special-casing at every accounting site would defeat the
     point of shimming at all.
     """
+
     input_tokens: int = 0
     output_tokens: int = 0
     cache_creation_input_tokens: int = 0
@@ -97,6 +99,7 @@ _STOP_REASONS = {
 # ---------------------------------------------------------------------------
 # Request translation
 # ---------------------------------------------------------------------------
+
 
 def _as_dict(block: Any) -> dict[str, Any]:
     """Content blocks reach us as plain dicts (hand-built turns) or as
@@ -355,6 +358,7 @@ def _warn_once(key: str, message: str) -> None:
 # The client
 # ---------------------------------------------------------------------------
 
+
 class _Messages:
     def __init__(self, owner: "OpenAICompatClient") -> None:
         self._owner = owner
@@ -418,9 +422,7 @@ class OpenAICompatClient:
         forces_a_tool = tool_choice is not None and tool_choice != "auto"
         # Skipped entirely for a provider with no reasoning toggle — writing
         # an unknown key into extra_body is a 400 on a strict server.
-        thinking = (
-            _translate_thinking(kwargs, forces_a_tool) if self._thinking_param else None
-        )
+        thinking = _translate_thinking(kwargs, forces_a_tool) if self._thinking_param else None
         if forces_a_tool and thinking == {"type": "disabled"} and kwargs.get("thinking"):
             _warn_once(
                 f"{self._provider}:thinking-vs-tool_choice",

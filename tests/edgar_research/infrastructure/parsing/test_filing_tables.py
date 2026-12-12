@@ -24,9 +24,7 @@ warnings.filterwarnings("ignore", category=XMLParsedAsHTMLWarning)
 
 
 def _table(rows: list[list[str]]) -> str:
-    body = "".join(
-        "<tr>" + "".join(f"<td>{c}</td>" for c in row) + "</tr>" for row in rows
-    )
+    body = "".join("<tr>" + "".join(f"<td>{c}</td>" for c in row) + "</tr>" for row in rows)
     return f"<table>{body}</table>"
 
 
@@ -68,9 +66,7 @@ def test_the_rendered_table_is_one_paragraph(tmp_path):
     # The chunker splits paragraphs on blank lines; a table separated that way
     # would be cut back into unlabelled fragments.
     sections = _parse(tmp_path, "<p>Item 8. Financial Statements</p>" + _CASH_FLOWS)
-    table_block = [
-        p for p in sections[0].content.split("\n\n") if "Net income" in p
-    ]
+    table_block = [p for p in sections[0].content.split("\n\n") if "Net income" in p]
     assert len(table_block) == 1
     assert table_block[0].count("\n") == 3
 
@@ -89,9 +85,7 @@ def test_a_table_of_contents_is_not_treated_as_data(tmp_path):
 
 def test_a_single_row_layout_table_is_not_treated_as_data(tmp_path):
     layout = _table([["Revenue for 2025", "100,000"]])
-    sections = _parse(
-        tmp_path, "<p>Item 7. MD&amp;A</p>" + layout + "<p>Discussion follows.</p>"
-    )
+    sections = _parse(tmp_path, "<p>Item 7. MD&amp;A</p>" + layout + "<p>Discussion follows.</p>")
     assert "Revenue for 2025 | 100,000" not in sections[0].content
     assert "Revenue for 2025" in sections[0].content
 
@@ -120,16 +114,22 @@ def test_item_headings_inside_tables_are_still_found(tmp_path):
 
 
 def test_a_title_sharing_a_div_with_its_table_is_kept_before_the_table(tmp_path):
-    html = ("<p>Item 8. Financial Statements</p>"
-            f"<div><span>CONSOLIDATED STATEMENTS OF CASH FLOWS</span>{_CASH_FLOWS}</div>")
+    html = (
+        "<p>Item 8. Financial Statements</p>"
+        f"<div><span>CONSOLIDATED STATEMENTS OF CASH FLOWS</span>{_CASH_FLOWS}</div>"
+    )
     content = _parse(tmp_path, html)[0].content
     assert "CONSOLIDATED STATEMENTS OF CASH FLOWS" in content
-    assert content.index("CONSOLIDATED STATEMENTS OF CASH FLOWS") < content.index("Net income | 7,832,400")
+    assert content.index("CONSOLIDATED STATEMENTS OF CASH FLOWS") < content.index(
+        "Net income | 7,832,400"
+    )
 
 
 def test_text_after_the_nested_block_is_not_moved_ahead_of_it(tmp_path):
-    html = ("<p>Item 8. Financial Statements</p>"
-            f"<div>{_CASH_FLOWS}<span>Amounts in table may not total due to rounding.</span></div>")
+    html = (
+        "<p>Item 8. Financial Statements</p>"
+        f"<div>{_CASH_FLOWS}<span>Amounts in table may not total due to rounding.</span></div>"
+    )
     content = _parse(tmp_path, html)[0].content
     assert "Amounts in table may not total" not in content.split("Net income")[0]
 

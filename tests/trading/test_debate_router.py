@@ -58,6 +58,7 @@ def _state(n: int, productive: bool = True, **extra) -> dict:
 # Exhaustive: every reachable turn count, plus five past the cap
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.parametrize("n", range(0, MAX_TURNS + 5))
 def test_router_alternates_below_the_cap_and_stops_at_or_above_it(n):
     step = next_debate_step(_state(n))
@@ -88,12 +89,11 @@ def test_max_turns_is_derived_from_max_rounds():
 # cap rather than stopping early, or the dead branch is back.
 # ---------------------------------------------------------------------------
 
+
 def test_the_router_alternates_through_unproductive_turns_to_the_cap():
     turns = [_stub_turn(i, productive=False) for i in range(MAX_TURNS - 1)]
     state = {"debate_turns": turns, "fundamentals_report": object()}
-    assert next_debate_step(state) == (
-        "bull" if len(turns) % 2 == 0 else "bear"
-    )
+    assert next_debate_step(state) == ("bull" if len(turns) % 2 == 0 else "bear")
 
 
 def test_an_all_unproductive_transcript_still_needs_the_cap_to_stop():
@@ -111,9 +111,7 @@ def test_router_skips_the_debate_when_no_analyst_ran():
     assert next_debate_step({"debate_turns": []}) == "done"
 
 
-@pytest.mark.parametrize(
-    "key", ["fundamentals_report", "technical_report", "news_digest"]
-)
+@pytest.mark.parametrize("key", ["fundamentals_report", "technical_report", "news_digest"])
 def test_router_opens_with_bull_when_any_analyst_output_is_present(key):
     assert next_debate_step({key: object()}) == "bull"
 
@@ -122,13 +120,14 @@ def test_no_evidence_check_only_applies_on_the_opening_turn():
     """Once turns exist the pack question is settled; re-asking it mid-debate
     would end a live debate the moment a report was read out of state under a
     different key."""
-    state = {"debate_turns": [_stub_turn(0)]}   # no analyst outputs at all
+    state = {"debate_turns": [_stub_turn(0)]}  # no analyst outputs at all
     assert next_debate_step(state) == "bear"
 
 
 # ---------------------------------------------------------------------------
 # termination_reason
 # ---------------------------------------------------------------------------
+
 
 def test_termination_reason_reports_the_cap():
     assert termination_reason(_state(MAX_TURNS)) == "round_cap"
@@ -139,7 +138,7 @@ def test_termination_reason_reports_no_evidence():
 
 
 def test_termination_reason_has_no_third_outcome():
-    """"unproductive" was a reachable termination_reason before 2026-08-24.
+    """ "unproductive" was a reachable termination_reason before 2026-08-24.
     It no longer is, because the router clause that produced it is gone —
     the only inputs where next_debate_step returns "done" are the cap and
     the empty-evidence case, so those are the only two reasons left."""

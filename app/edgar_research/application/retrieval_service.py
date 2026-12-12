@@ -19,9 +19,7 @@ from .repeats import collapse_repeats
 logger = logging.getLogger(__name__)
 
 
-def _fuse_across_queries(
-    per_query: list[list[RetrievedChunk]], k: int
-) -> list[RetrievedChunk]:
+def _fuse_across_queries(per_query: list[list[RetrievedChunk]], k: int) -> list[RetrievedChunk]:
     """Fuse several sub-queries' result lists into one ranking.
 
     Scores are SUMMED across sub-queries, not maxed. Each list is already
@@ -64,13 +62,14 @@ class RetrievalService:
     services. Doesn't know about the LLM or how chunks become answers — that's
     the next layer up.
     """
+
     METRIC_QUERIES = {
         "income_statement": "revenue gross profit cost of revenue gross margin net income loss",
         "cash_flow": "free cash flow operating cash flow capital expenditures",
         "sbc": "stock-based compensation expense percentage of revenue",
         "retention": "net dollar retention rate customer retention",
     }
-    
+
     def __init__(
         self,
         embedding_service: EmbeddingService,
@@ -99,7 +98,6 @@ class RetrievalService:
         vectors = await self.embedder.embed_many([question])
         query_vector = vectors[0]
         return await self.retrieve_by_embedding(query_vector, k, filters)
-
 
     async def retrieve_by_embedding(
         self,
@@ -151,23 +149,37 @@ class RetrievalService:
         vectors = await self.embedder.embed_many([question])
         narrowed = narrow_by_date_hints(question, filters)
         vector_results, bm25_results = await self._search_both(
-            question, vectors[0], candidate_k, narrowed,
+            question,
+            vectors[0],
+            candidate_k,
+            narrowed,
         )
         if narrowed != filters and not vector_results and not bm25_results:
             # A date read out of the question matched no filing at all; a
             # wrong guess about what the date meant must not empty the answer.
             vector_results, bm25_results = await self._search_both(
-                question, vectors[0], candidate_k, filters,
+                question,
+                vectors[0],
+                candidate_k,
+                filters,
             )
 
         # Fuse the whole pool, so the slots freed by collapsing repeats refill.
-        merged = collapse_repeats(self._reciprocal_rank_fusion(
-            vector_results, bm25_results, rrf_k=rrf_k, k=candidate_k,
-        ))[:k]
+        merged = collapse_repeats(
+            self._reciprocal_rank_fusion(
+                vector_results,
+                bm25_results,
+                rrf_k=rrf_k,
+                k=candidate_k,
+            )
+        )[:k]
 
         logger.info(
             "Hybrid retrieval: %d vector + %d bm25 -> %d merged (top %d)",
-            len(vector_results), len(bm25_results), len(merged), k,
+            len(vector_results),
+            len(bm25_results),
+            len(merged),
+            k,
         )
 
         return merged
@@ -181,10 +193,14 @@ class RetrievalService:
     ) -> tuple[list[RetrievedChunk], list[RetrievedChunk]]:
         """The vector and keyword candidates for one question."""
         vector_results = await self.chunk_repo.search_by_embedding(
-            query_embedding=query_vector, k=candidate_k, filters=filters,
+            query_embedding=query_vector,
+            k=candidate_k,
+            filters=filters,
         )
         bm25_results = await self.chunk_repo.search_by_text(
-            query=with_filer_terms(question), k=candidate_k, filters=filters,
+            query=with_filer_terms(question),
+            k=candidate_k,
+            filters=filters,
         )
         return vector_results, bm25_results
 
@@ -244,19 +260,22 @@ class RetrievalService:
                 original_query=question, was_decomposed=False, sub_queries=[question]
             )
             return chunks, result
-    
+
         decomposition = await self.decomposer.decompose(question)
-    
+
         if not decomposition.was_decomposed:
             chunks = await self.retrieve_hybrid(question, k=k, filters=filters)
             return chunks, decomposition
-    
+
         # Hybrid-retrieve per sub-query, then fuse across them.
         # Independent of each other, so concurrent: each sub-query is an
         # embedding call plus two SQL searches, and a decomposed question has
         # 2-4 of them. One after another they added up on every /ask the
         # agent made.
         per_query = await asyncio.gather(
-            *(self.retrieve_hybrid(sub_q, k=k, filters=filters) for sub_q in decomposition.sub_queries)
+            *(
+                self.retrieve_hybrid(sub_q, k=k, filters=filters)
+                for sub_q in decomposition.sub_queries
+            )
         )
         return _fuse_across_queries(per_query, k=k), decomposition

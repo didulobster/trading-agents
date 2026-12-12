@@ -24,7 +24,9 @@ _SECTIONS = {
 }
 _ITEM = re.compile(r"^- \*\*(figure|quote):\*\*")
 _KINDS = {"fundamental": "fundamentals", "news": "news", None: "research"}
-_NAME = re.compile(r"^(?P<ticker>[A-Z.\-]+?)(?:-(?P<stem>[a-z\-]+?))?(?:-(?P<ts>\d{8}-\d{6}))?\.md$")
+_NAME = re.compile(
+    r"^(?P<ticker>[A-Z.\-]+?)(?:-(?P<stem>[a-z\-]+?))?(?:-(?P<ts>\d{8}-\d{6}))?\.md$"
+)
 _RUN_FOLDER = re.compile(r"^\d{4}-\d{4}-\d{6}$")
 
 
@@ -58,7 +60,9 @@ def memo_run(path: Path) -> tuple[str, str, datetime] | None:
     return m["ticker"], _KINDS[m["stem"]], when
 
 
-def collect(vault: Path, ticker: str | None = None) -> list[tuple[datetime, str, str, dict[str, int]]]:
+def collect(
+    vault: Path, ticker: str | None = None
+) -> list[tuple[datetime, str, str, dict[str, int]]]:
     rows = []
     for path in vault.rglob("*.md"):
         run = memo_run(path.relative_to(vault))
@@ -68,9 +72,13 @@ def collect(vault: Path, ticker: str | None = None) -> list[tuple[datetime, str,
 
 
 def _print_runs(rows, limit: int) -> None:
-    print(f"{'run':<17} {'ticker':<6} {'kind':<13} {'unverified':>10} {'unbacked':>9} {'underived':>10}")
+    print(
+        f"{'run':<17} {'ticker':<6} {'kind':<13} {'unverified':>10} {'unbacked':>9} {'underived':>10}"
+    )
     for when, ticker, kind, c in rows[-limit:]:
-        print(f"{when:%Y-%m-%d %H:%M}  {ticker:<6} {kind:<13} {c['unverified']:>10} {c['unbacked']:>9} {c['underived']:>10}")
+        print(
+            f"{when:%Y-%m-%d %H:%M}  {ticker:<6} {kind:<13} {c['unverified']:>10} {c['unbacked']:>9} {c['underived']:>10}"
+        )
 
 
 def _print_weeks(rows) -> None:
@@ -80,8 +88,10 @@ def _print_weeks(rows) -> None:
     print(f"\n{'week':<9} {'memos':>5} {'unverified/memo':>16} {'memos with any':>15}")
     for week, counts in sorted(weeks.items()):
         unverified = [c["unverified"] for c in counts]
-        print(f"{week:<9} {len(counts):>5} {sum(unverified) / len(counts):>16.1f} "
-              f"{sum(u > 0 for u in unverified):>10} / {len(counts)}")
+        print(
+            f"{week:<9} {len(counts):>5} {sum(unverified) / len(counts):>16.1f} "
+            f"{sum(u > 0 for u in unverified):>10} / {len(counts)}"
+        )
 
 
 def main() -> None:
@@ -91,6 +101,7 @@ def main() -> None:
     args = parser.parse_args()
 
     from app.shared.config import load_env
+
     load_env()
     from app.shared.vault import MEMO_DIR
 

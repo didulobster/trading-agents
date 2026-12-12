@@ -28,27 +28,27 @@ class NewsItem(BaseModel):
     them."""
 
     headline: str
-    published_date: date        # UTC date, derived in Python from the unix ts
+    published_date: date  # UTC date, derived in Python from the unix ts
     source: str
     url: str
-    summary: str                # LLM-generated, one line
-    sentiment: Sentiment        # LLM-generated, enum-constrained
-    relevance: Relevance        # LLM-generated, enum-constrained
+    summary: str  # LLM-generated, one line
+    sentiment: Sentiment  # LLM-generated, enum-constrained
+    relevance: Relevance  # LLM-generated, enum-constrained
 
 
 class NewsDigest(BaseModel):
     ticker: str
-    as_of_date: date            # the probe/analysis date — the upper bound
-    window_start: date          # as_of_date - lookback_days
+    as_of_date: date  # the probe/analysis date — the upper bound
+    window_start: date  # as_of_date - lookback_days
     items: list[NewsItem]
 
     # Provenance / audit fields. These exist so the digest can be
     # inspected without re-running the fetch.
-    raw_article_count: int      # what the vendor returned
-    deduped_count: int          # after dedup + window filter
+    raw_article_count: int  # what the vendor returned
+    deduped_count: int  # after dedup + window filter
     dropped_out_of_window: int  # articles the Python-side date filter rejected
     dropped_missing_date: int
-    truncated_by_cap: bool      # did MAX_ARTICLES bite?
+    truncated_by_cap: bool  # did MAX_ARTICLES bite?
     data_source: str = "finnhub"
     cost_event: CostEvent | None = None
     # Sanitizer hits (Phase 8) across every article's headline/body at
@@ -75,6 +75,6 @@ class SentimentSummary(BaseModel):
     positive: int
     negative: int
     neutral: int
-    net_score: float            # (pos - neg) / total, 0.0 when total == 0
-    article_count: int          # articles the aggregate covers
+    net_score: float  # (pos - neg) / total, 0.0 when total == 0
+    article_count: int  # articles the aggregate covers
     excluded_by_relevance: int  # digest items dropped before aggregating

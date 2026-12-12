@@ -32,6 +32,7 @@ def _fresh():
 
 # --- calculate memoisation -------------------------------------------------
 
+
 def test_whitespace_is_the_only_thing_normalized():
     assert tools._normalize_expression("10149273 - 688220") == "10149273-688220"
     assert tools._normalize_expression(" a  +\tb ") == "a+b"
@@ -86,7 +87,7 @@ async def test_the_repeat_note_carries_no_digits_of_its_own():
     await tools._dispatch("calculate", args)
     second = await tools._dispatch("calculate", dict(args))
 
-    note = second[second.index("["):]
+    note = second[second.index("[") :]
     assert not any(ch.isdigit() for ch in note)
 
 
@@ -131,6 +132,7 @@ def test_the_cache_is_per_run():
 
 # --- check_latest_filings narrowing ---------------------------------------
 
+
 def test_domestic_narrows_to_periodic_reports():
     assert periodic_forms(DOMESTIC_FORM_TYPES) == ["10-K", "10-Q"]
 
@@ -148,7 +150,5 @@ def test_an_explicitly_named_family_is_left_alone():
 
 
 def test_the_agent_can_ask_for_event_filings_when_it_needs_them():
-    schema = next(
-        t for t in tools.TOOLS if t["name"] == "check_latest_filings"
-    )["input_schema"]
+    schema = next(t for t in tools.TOOLS if t["name"] == "check_latest_filings")["input_schema"]
     assert "form_types" in schema["properties"]

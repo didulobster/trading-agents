@@ -47,8 +47,7 @@ async def _risk_turn(state: TradingState, persona: Persona) -> dict:
     expected = PERSONAS[turn_index % len(PERSONAS)]
     if persona != expected:
         raise RuntimeError(
-            f"Rotation broken: {persona} ran at turn_index={turn_index}, "
-            f"expected {expected}."
+            f"Rotation broken: {persona} ran at turn_index={turn_index}, expected {expected}."
         )
 
     turn = await run_risk_turn(state=state, persona=persona, turn_index=turn_index)

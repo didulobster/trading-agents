@@ -49,9 +49,7 @@ async def test_turn_index_and_persona_come_from_the_transcript_length(monkeypatc
 
     await risk_nodes.neutral_turn_node({"ticker": "ACN"})
     await risk_nodes.aggressive_turn_node({"ticker": "ACN", "risk_turns": [_turn(0)]})
-    await risk_nodes.conservative_turn_node(
-        {"ticker": "ACN", "risk_turns": [_turn(0), _turn(1)]}
-    )
+    await risk_nodes.conservative_turn_node({"ticker": "ACN", "risk_turns": [_turn(0), _turn(1)]})
 
     assert calls == [("neutral", 0), ("aggressive", 1), ("conservative", 2)]
 
@@ -70,11 +68,11 @@ async def test_node_refuses_to_break_rotation(monkeypatch):
     _patch_port(monkeypatch)
 
     with pytest.raises(RuntimeError, match="Rotation broken"):
-        await risk_nodes.aggressive_turn_node({"ticker": "ACN"})   # aggressive at index 0
+        await risk_nodes.aggressive_turn_node({"ticker": "ACN"})  # aggressive at index 0
 
     with pytest.raises(RuntimeError, match="Rotation broken"):
         await risk_nodes.neutral_turn_node(
-            {"ticker": "ACN", "risk_turns": [_turn(0)]}   # neutral at index 1
+            {"ticker": "ACN", "risk_turns": [_turn(0)]}  # neutral at index 1
         )
 
 
@@ -111,6 +109,7 @@ async def test_node_names_a_stale_checkpoint_rather_than_failing_later(monkeypat
 # ---------------------------------------------------------------------------
 # risk_close
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.anyio
 async def test_close_node_records_the_cap():
