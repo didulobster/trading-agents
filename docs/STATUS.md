@@ -82,4 +82,6 @@ with its evidence.
       fixes from it (`docs/track-record-pilot-2026-12.md`). API server restarted on
       b51f9dc and both repeated (hold, hold, $0.296): fixes confirmed live. The batch
       now refuses to start while the server runs another commit
+      PR #239 merged. 4.6 skipped by the user. Next: 4.7's January batch, MSFT and
+      NFLX as of 2026-12-31, run 2–3 January 2027 on the user's yes
 - [ ] Step 5, paper-trading execution: outline; needs a design session
