@@ -84,4 +84,6 @@ with its evidence.
       now refuses to start while the server runs another commit
       PR #239 merged. 4.6 skipped by the user. Next: 4.7's January batch, MSFT and
       NFLX as of 2026-12-31, run 2–3 January 2027 on the user's yes
+      4.7's insider hand check done: the first insider citation (NFLX rerun) is correct;
+      no buy yet for the trade check (no trade 6 of 6)
 - [ ] Step 5, paper-trading execution: outline; needs a design session

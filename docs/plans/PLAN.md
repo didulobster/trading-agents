@@ -399,7 +399,8 @@ cite the insider report correctly.
       director and CEO purchases"), correct; ACN's insider gap reached the memo as stated
 - [ ] A claim cites `insider` with a quote that matches the report. **Not exercised:** 0
       of 58 debate claims and 0 of 10 risk factors cited it. Waived by the user on
-      2026-12-13 and carried to step 4 (see Pipeline below)
+      2026-12-13 and carried to step 4 (see Pipeline below). *First exercised in step 4:
+      NFLX's rerun quoted the report correctly (4.7)*
 - [x] Results written up in `docs/insider-live-check-2026-12-12.md`
 
 **2.9 Hand-check fixes** (D22–D25, from the user's check of MSFT on 2026-12-13). Undirected
@@ -816,12 +817,19 @@ ran (D45). Its two hand checks move to 4.7.
       refuses otherwise)
 - [ ] January batch, `as_of` 2026-12-31, run 2–3 January 2027: MSFT and NFLX, two live
       entries
-- [ ] Step 2's caveat: the first claims that cite `insider` are checked by hand against
+- [x] Step 2's caveat: the first claims that cite `insider` are checked by hand against
       their checkpointed reports; how often debaters cite it is counted over every run,
-      the pilot's included
+      the pilot's included. Checked 2026-12-13 over the six runs in the track record:
+      0 of 159 debate claims and 1 of 33 risk factors cite it. The one is NFLX's rerun
+      (`track-NFLX-2026-06-12-r2`, RF98E7), quoting "0 discretionary buys; 17 discretionary
+      sells ($21.6M) by 5 insiders". Recounted from the report's Form 4 rows: 17 sells,
+      $21.61M, 5 insiders. All 21 rows are code S with the 10b5-1 box unchecked, dated
+      2025-08-05 to 2026-05-07; no footnote mentions a plan. The factor keeps NFLX's 30
+      plan sells apart, as it says. Correct. The count goes on after each batch
 - [ ] Step 3's caveat: the first run whose trader chooses buy is checked by hand, its
       size and stop against the checkpointed technical report, and the risk panel's
-      review of them; how often the trader chooses buy, sell and no trade is counted
+      review of them; how often the trader chooses buy, sell and no trade is counted.
+      So far no trade 6 of 6 (step 3's two, the pilot's four); no buy to check yet
 - [ ] One batch a month after that, each logged, with the tickers the user approves
 - [ ] After each batch, the scoring report shows how many live buys have 63-day scores
 - [ ] The bar read once 8 live buys have them: pass or fail, written up, and the user
