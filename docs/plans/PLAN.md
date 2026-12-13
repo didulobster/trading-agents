@@ -647,7 +647,7 @@ only live runs decide step 5's bar.
 | D42 | The track record is `docs/track-record.jsonl`, tracked in git: the runner appends one line per finished memo with ticker, `as_of`, run time, thread id, verdict, ruling, proposal, the `as_of` close, the models, the git commit it ran on, and live or backdated. Aborted runs are not logged. Scores are computed by a script each time, never stored. |
 | D43 | Tickers: the six watchlist names (AVGO, ACN, MSFT, NFLX, ASML, FIG) are the scope. While this is a proof of concept, runs use the pilot's two, MSFT and NFLX (D44, D51). |
 | D44 | Live runs: one batch a month, run the first weekend after month end with `as_of` the last close, by a script started on the user's yes. No scheduler: a scheduled job would spend without asking. Batches start in January with MSFT and NFLX; the other four join only when the user says the code is stable. More tickers bring the bar (D50) closer: with 1 memo in 3 a buy, 2 tickers reach 8 buys after about 12 batches, 6 after about 4. |
-| D45 | Backdated runs: 11, the six tickers as of 2026-06-12 and five as of 2026-03-13. FIG is left out of March: it listed on 2025-07-31 and has 156 bars by then, short of the 210 the 200-day SMA needs (219 by June). After a free probe of how far back Finnhub's news goes, and after the pilot (D51), which is two of the 11. |
+| D45 | Backdated runs: 11, the six tickers as of 2026-06-12 and five as of 2026-03-13. FIG is left out of March: it listed on 2025-07-31 and has 156 bars by then, short of the 210 the 200-day SMA needs (219 by June). After a free probe of how far back Finnhub's news goes, and after the pilot (D51), which is two of the 11. *Skipped after the pilot, 2026-12-13, by the user: only the pilot's two ran. No other ticker is planned, and backdated scores are only an upper bound (D39).* |
 | D46 | Horizons: 21, 63 and 126 trading days after the `as_of` close, counted on QQQ's bars. 63 (3 months, as D31's horizon) decides; 21 and 126 are reported. |
 | D47 | The models stay fixed while the record builds. Each entry records its models; a change starts a series scored apart. A code fix is told apart by the entry's git commit. |
 | D51 | *Added 2026-12-13, as a proof of concept.* Pilot first: MSFT and NFLX as of 2026-06-12, 2 runs, before any other paid run. MSFT is the baseline (warm corpus, measured cost, Form 4s). NFLX has no filings in the corpus, so it tests fetching them from EDGAR, and its 10-for-1 split (November 2025) falls inside the price window. Every horizon is reached for 2026-06-12: its 126th trading day was 2026-12-11. The pilot's fixes land before the other 9 backdated runs are asked. |
@@ -660,8 +660,8 @@ only live runs decide step 5's bar.
 | Stage | Runs | Estimate |
 |---|---|---|
 | Pilot (D51), approved $1 | 2 + 2 repeated | Measured: MSFT $0.149, NFLX's first run $0.151; repeated $0.145 + $0.152; $0.595 in all |
-| The other 9 backdated (D45), decided after the pilot | 9 | 9 × $0.17 = $1.53 (a first run measured no dearer) |
-| A live batch, MSFT and NFLX, each month asked | 2 | $0.33 |
+| The other 9 backdated (D45): skipped by the user after the pilot | 0 | $0 |
+| A live batch, MSFT and NFLX, each month asked | 2 | $0.30 (the pilot's repeat: $0.145 + $0.152) |
 | A live batch, all six, once the user widens it | 6 | $1.02 (FIG's first run $0.50 if it has not run yet) |
 | Look-ahead test, news probe, scoring, QQQ prices | none | $0 |
 
@@ -797,8 +797,8 @@ the CLI's `main`, runs, saves to the vault and appends to the track record. Thre
       reverted (7 mutations): ingestion bounded by the run's date; the batch in one event
       loop; the track record left out of the dirty check; series split only by a shared
       node on another model; an empty news answer stated as one
-- [ ] `npm run check` passes; plan ticked; STATUS updated; PR merged on the user's yes.
-      Check passes (1434 passed, 1 skipped, coverage 85.32%); waits on the merge
+- [x] `npm run check` passes; plan ticked; STATUS updated; PR merged on the user's yes.
+      1441 passed, 1 skipped, coverage 85.37%; PR #239 merged 2026-12-13
 
 The EDGAR API server on port 8000 was stale (commit `7fd608f`, research tools on
 `gpt-5.6-luna`). It was restarted on `b51f9dc` and both runs repeated (`-r2`, hold and
@@ -807,29 +807,21 @@ errors. The reruns are scored as their own series (D47). From then on the batch 
 to start unless the server reports this checkout's commit (asked by the user 2026-12-13:
 restart the server before every run).
 
-**4.6 The other 9 backdated runs (paid, asked first: about $1.53).** ACN, AVGO, ASML
-and FIG as of 2026-06-12; MSFT, NFLX, ACN, AVGO and ASML as of 2026-03-13. They can be
-trimmed if the pilot shows the upper-bound score is not worth them.
-
-- [ ] Free first: ASML, which files no Form 4s, gets an insider report that says so,
-      and the run goes on
-- [ ] 9 backdated entries in the track record, or each missing one explained
-- [ ] The look-ahead audit on one checkpoint per date
-- [ ] Step 2's caveat: the first claims that cite `insider` are checked by hand against
-      their checkpointed reports; how often debaters cite it is counted
-- [ ] Step 3's caveat: the first run whose trader chooses buy is checked by hand, its
-      size and stop against the checkpointed technical report, and the risk panel's
-      review of them; how often the trader chooses buy, sell and no trade is counted.
-      Both caveats are checked on the first run that has the case, the pilot's included,
-      and counted over all 11
-- [ ] Each run's measured cost replaces its estimate in the cost table
-- [ ] Their scores at 21/63/126 days, written up in
-      `docs/track-record-backdated-2026-12.md` as an upper bound, the pilot's two included
-- [ ] `npm run check` passes; plan ticked; STATUS updated; PR merged on the user's yes
+**4.6 The other 9 backdated runs: skipped (2026-12-13, the user).** Only the pilot's two
+ran (D45). Its two hand checks move to 4.7.
 
 **4.7 Live batches and the bar (paid, each batch asked first).**
 
-- [ ] January batch, `as_of` 2026-12-31: MSFT and NFLX, two live entries
+- [ ] Before each batch: the EDGAR API server restarted on the checkout (the batch
+      refuses otherwise)
+- [ ] January batch, `as_of` 2026-12-31, run 2–3 January 2027: MSFT and NFLX, two live
+      entries
+- [ ] Step 2's caveat: the first claims that cite `insider` are checked by hand against
+      their checkpointed reports; how often debaters cite it is counted over every run,
+      the pilot's included
+- [ ] Step 3's caveat: the first run whose trader chooses buy is checked by hand, its
+      size and stop against the checkpointed technical report, and the risk panel's
+      review of them; how often the trader chooses buy, sell and no trade is counted
 - [ ] One batch a month after that, each logged, with the tickers the user approves
 - [ ] After each batch, the scoring report shows how many live buys have 63-day scores
 - [ ] The bar read once 8 live buys have them: pass or fail, written up, and the user
