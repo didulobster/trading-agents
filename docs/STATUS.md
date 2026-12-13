@@ -91,5 +91,6 @@ with its evidence.
       No trade 6 of 6 traced to the Research Manager's stale rule 3 (told the Risk Judge
       picks the side, not to lean; every thesis said "balanced"); rewritten to name the
       trader and ask which side is stronger. A replay from the Research Manager on
-      (`scripts/replay_from_research_manager.py`) tries it before January, on the user's yes
+      (`scripts/replay_from_research_manager.py`) tried it on MSFT's pilot rerun ($0.034):
+      the thesis now names the stronger side (the bear); the trader still chose no trade
 - [ ] Step 5, paper-trading execution: outline; needs a design session
