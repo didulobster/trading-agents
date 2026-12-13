@@ -77,5 +77,6 @@ with its evidence.
       Building: 4.1 done (track record entry, the CLI appends it, step 3's two runs
       backfilled); 4.2 done (excess return over QQQ, the bar, the scoring report);
       4.3 done (look-ahead: every source's bound tested, the checkpoint audit, news
-      history probed)
+      history probed); 4.4 done (the batch, `python -m app.trading.interface.batch`).
+      Next: the pilot, 2 paid runs, asked first
 - [ ] Step 5, paper-trading execution: outline; needs a design session

@@ -261,15 +261,35 @@ def main() -> None:
     # nodes while the graph is still executing; sentiment, decision and the
     # debate transcript save here afterwards. Only a folder fixed before the
     # first of those puts them all in one place.
+    run_and_save(
+        args.ticker,
+        args.thread_id,
+        args.as_of,
+        args.only,
+        max_usd=args.max_usd,
+        wall_clock_timeout_s=args.wall_clock_timeout_s,
+    )
+
+
+def run_and_save(
+    ticker: str,
+    thread_id: str | None,
+    as_of: date,
+    analysts: list[str] | None,
+    max_usd: float = DEFAULT_MAX_USD,
+    wall_clock_timeout_s: float = DEFAULT_WALL_CLOCK_TIMEOUT_S,
+) -> dict | None:
+    """One run as the command line makes it: run, log, save to the vault.
+    Shared with the batch script. None only when a resume was refused."""
     with capture_terminal_log() as run_log, vault_run() as folder:
         result = asyncio.run(
             run(
-                args.ticker,
-                args.thread_id,
-                args.as_of,
-                args.only,
-                max_usd=args.max_usd,
-                wall_clock_timeout_s=args.wall_clock_timeout_s,
+                ticker,
+                thread_id,
+                as_of,
+                analysts,
+                max_usd=max_usd,
+                wall_clock_timeout_s=wall_clock_timeout_s,
             )
         )
         # None only when a resume was refused — nothing ran, nothing to save.
@@ -279,6 +299,7 @@ def main() -> None:
         print(f"\n[vault] run {folder}: {saved[0].parent}")
     for path in saved:
         print(f"[vault]   {path.name}")
+    return result
 
 
 if __name__ == "__main__":

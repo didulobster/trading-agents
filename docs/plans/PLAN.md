@@ -758,11 +758,19 @@ audit, and a probe of Finnhub's news history.
 **4.4 The batch script.** `scripts/run_batch.py --as-of DATE [TICKERS]` runs each ticker
 in turn with a $0.60 cap and logs each finished memo.
 
-- [ ] With a stub runner: six tickers give six runs in order; a failed run is reported
-      and the batch goes on; the total cost is printed
-- [ ] `--dry` names each run and its estimated cost and calls nothing: the six tickers
-      as of 2026-12-31 print about $1.0
-- [ ] `npm run check` passes
+- [x] With a stub runner: six tickers give six runs in order; a failed run is reported
+      and the batch goes on; the total cost is printed (`test_batch.py`, 7 tests)
+- [x] `--dry` names each run and its estimated cost and calls nothing: the six tickers
+      as of 2026-12-31 print about $1.0 ($1.02, plus up to $0.33 for each ticker whose
+      filings are not in the corpus yet)
+- [x] `npm run check` passes: 1425 passed, 1 skipped, coverage 85.13%. 7 of 7 mutations
+      caught
+
+Settled while building: the batch is `app.trading.interface.batch` (run with
+`uv run python -m app.trading.interface.batch`), not a script, so it is type-checked and
+tested with the app. Each run is the command line's own: `cli.run_and_save`, taken out of
+the CLI's `main`, runs, saves to the vault and appends to the track record. Threads are
+`track-TICKER-AS_OF`, and `--thread-suffix -r2` retries on new ones.
 
 **4.5 The pilot (paid, asked first: 2 runs, about $0.48).** MSFT and NFLX as of
 2026-06-12 (D51).
