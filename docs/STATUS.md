@@ -58,6 +58,18 @@ with its evidence.
 - [x] Step 2, insider transactions: done, every criterion ticked (PRs #209–#212,
       #226–#234). The Pipeline check passed with a caveat, carried to step 4: no paid
       run has quoted the insider report yet, so a quoted figure is still unchecked
-- [ ] Step 3, trader: designed 2026-12-13 (D26–D38, phases 3.1–3.6); waiting to be implemented
+- [x] Step 3, trader: done, every criterion ticked (PR #237). Accepted by the user
+      2026-12-13 with a caveat, carried to step 4: the trader has not chosen buy in a
+      live run, so its first buy is checked by hand there:
+      - [x] 3.1 ATR(14) and the proposal domain
+      - [x] 3.2 Research Manager runs once, after the debate
+      - [x] 3.3 Trader node: chooses a side; Python sizes the proposal
+      - [x] 3.4 Risk panel reviews the proposal
+      - [x] 3.5 The manager rules approve / halve / reject; the memo shows the proposal
+      - [x] 3.6 Live check: free ATR check passed on six tickers; paid runs on MSFT
+            ($0.162) and ACN ($0.168) completed with no trade; a replay of the risk
+            panel and manager on an ACN buy ($0.034) reviewed its stop and horizon and
+            halved it to 5% (`docs/trader-live-check-2026-12-13.md`). Caveat: the
+            trader has not chosen buy live
 - [ ] Step 4, track record: outline; needs a design session
 - [ ] Step 5, paper-trading execution: outline; needs a design session

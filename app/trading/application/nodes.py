@@ -25,6 +25,7 @@ from app.trading.application.risk_ledger import (
 from app.trading.application.risk_router import RISK_MAX_TURNS
 from app.trading.application.technical_indicators import compute_indicators
 from app.trading.domain.budget import NodeBudgetExceeded, RunTermination
+from app.trading.domain.debate import canonical_claims
 from app.trading.domain.decision_memo import Verdict
 from app.trading.domain.errors import VendorError
 from app.trading.domain.news_digest import (
@@ -33,6 +34,7 @@ from app.trading.domain.news_digest import (
     NewsItem,
     SentimentSummary,
 )
+from app.trading.domain.proposal import Side, apply_ruling, combine_rulings
 from app.trading.domain.risk import PERSONAS
 from app.trading.domain.technical_report import TechnicalReport
 from app.trading.domain.trading_state import ANALYST_OUTPUTS, TradingState
@@ -52,6 +54,7 @@ from app.trading.infrastructure.synthesis_port import (
     MemoVerificationError,
     SynthesisFabricationError,
     SynthesisReferenceError,
+    run_research_manager,
     run_synthesis,
     verdict_agreement,
     verify_decision_memo,
@@ -60,6 +63,7 @@ from app.trading.infrastructure.technical_interpreter_port import (
     interpret_indicators,
     save_technical_report,
 )
+from app.trading.infrastructure.trader_port import run_trader
 from app.trading.infrastructure.valuation_port import get_valuation_report
 
 # Phase 6 exit-criteria fix (2026-08-26, code review): post-fix measurement
@@ -686,6 +690,31 @@ def _verify_or_raise(memo, state, ledger, debate_turns):
     return result
 
 
+async def research_manager_node(state: TradingState) -> dict:
+    """Synthesizes the debate once, after it closes (D26): the trader and every
+    risk-verdict sample read this one output from state."""
+    print(f"[research_manager] running for {state['ticker']}")
+    claims = canonical_claims(state.get("debate_turns") or [])
+    research, _, gaps, cost_event = await run_research_manager(state, claims=claims)
+    return {"research": research, "research_gaps": gaps, "cost_events": [cost_event]}
+
+
+async def trader_node(state: TradingState) -> dict:
+    """Chooses a side from the Research Manager's synthesis and the debate's
+    claims; the proposal's numbers come from the technical report (D28)."""
+    print(f"[trader] running for {state['ticker']}")
+    proposal, gaps, cost_event = await run_trader(state)
+    print(f"[trader] {proposal.chosen} -> {proposal.side}, size {proposal.size}")
+    return {"proposal": proposal, "proposal_gaps": gaps, "cost_events": [cost_event]}
+
+
+def _proposal_caveats(state: TradingState) -> list[str]:
+    proposal = state.get("proposal")
+    if proposal is None:
+        return ["no proposal: the trader did not run"]
+    return proposal.gaps + (state.get("proposal_gaps") or [])
+
+
 async def synthesizer_node(state: TradingState) -> dict:
     print(f"[synthesizer] running for {state['ticker']}")
     # Defaulting here would date the memo by wall-clock time while it
@@ -704,6 +733,7 @@ async def synthesizer_node(state: TradingState) -> dict:
         + _insider_caveats(state)
         + news_gaps
         + debate_gaps
+        + _proposal_caveats(state)
         + risk_gaps
     )
     base_evidence = news_evidence + debate_evidence + risk_evidence
@@ -850,28 +880,36 @@ async def synthesizer_node(state: TradingState) -> dict:
         )
 
     verdicts = [m.verdict.value for m in memos]
-    top_verdict, top_count = Counter(verdicts).most_common(1)[0]
-    has_majority = top_count > len(memos) / 2
+    rulings = [m.ruling for m in memos]
+    ruling = combine_rulings(rulings)
+    shown = [str(r) for r in rulings]
 
-    if has_majority:
-        # Reuse the first sample whose OWN verdict agrees with the
-        # majority, so the memo's narrative and its verdict label are
-        # never inconsistent with each other (a memo arguing `sell` should
-        # never be labeled `hold` because sample 1 happened to say `hold`
-        # while 2 and 3 said `sell`).
-        final_idx = next(i for i, m in enumerate(memos) if m.verdict.value == top_verdict)
-        split_note = f"risk verdict sampled N={len(memos)}: {verdicts} — majority {top_verdict}"
+    if ruling is not None:
+        # Reuse the first sample whose OWN ruling is the majority's, so the
+        # memo's reasoning and its ruling are never inconsistent with each
+        # other.
+        final_idx = rulings.index(ruling)
+        split_note = f"manager's ruling sampled N={len(memos)}: {shown} — majority {ruling}"
     else:
         final_idx = 0
         split_note = (
-            f"risk verdict sampled N={len(memos)}: {verdicts} — no majority, "
-            f"reported as UNRESOLVED rather than picking one sample's answer"
+            f"manager's ruling sampled N={len(memos)}: {shown} — no majority, so no trade (D33)"
         )
 
     final = memos[final_idx]
     final_state, final_ledger = contexts[final_idx]
-    if not has_majority:
-        final = final.model_copy(update={"verdict": Verdict.UNRESOLVED})
+    if ruling is None:
+        proposal = final.proposal
+        assert proposal is not None  # run_synthesis puts it on every sample
+        # A proposal of no trade is no trade whatever the ruling: hold, not
+        # unresolved.
+        final = final.model_copy(
+            update={
+                "ruling": None,
+                "final_proposal": apply_ruling(proposal, None),
+                "verdict": Verdict.HOLD if proposal.side is Side.NO_TRADE else Verdict.UNRESOLVED,
+            }
+        )
 
     extra_gaps = [split_note]
     if dropped:
@@ -898,11 +936,13 @@ async def synthesizer_node(state: TradingState) -> dict:
     final = final.model_copy(
         update={
             "verdict_samples": verdicts,
+            "ruling_samples": rulings,
             # Reported beside `evidence_quality`, never folded into it: one is
-            # agreement about the VERDICT across trials, the other is coverage
+            # agreement about the DECISION across trials, the other is coverage
             # and within-trial factor agreement. Conflating them is what made a
-            # 2-1 split able to report 0.97. See `verdict_agreement`.
-            "verdict_agreement": verdict_agreement(verdicts),
+            # 2-1 split able to report 0.97. See `verdict_agreement`. Counted
+            # over the rulings, since they are what the vote decides (D33).
+            "verdict_agreement": verdict_agreement(shown),
             "data_gaps": final.data_gaps + extra_gaps,
         }
     )

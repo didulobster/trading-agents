@@ -1,6 +1,6 @@
 # Trading pipeline
 
-Analysts report on a ticker, bull and bear debaters argue over those reports, a risk panel scores the risks, and synthesis turns it all into a decision memo.
+Analysts report on a ticker, bull and bear debaters argue over those reports, the Research Manager sums up the debate, a trader proposes a trade, a risk panel scores the risks of that proposal, and the Risk Judge rules on it in a decision memo.
 
 ## Language
 

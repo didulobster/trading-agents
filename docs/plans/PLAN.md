@@ -12,15 +12,17 @@ with the evidence beside it.
 **Status (2026-12-13).** Step 1 done: every criterion ticked (record in
 `docs/valuation-live-check-2026-12-12.md`). Step 2 done: every criterion ticked, the
 Pipeline check accepted with a caveat carried to step 4 (record in
-`docs/insider-live-check-2026-12-12.md`). Step 3 designed (D26–D38), waiting to be
-implemented. Steps 4–5 are outlined; each gets its own design session, which writes its
-detailed criteria, before it starts.
+`docs/insider-live-check-2026-12-12.md`). Step 3 done: every criterion ticked, accepted
+by the user with a caveat carried to step 4 (record in
+`docs/trader-live-check-2026-12-13.md`): both paid runs chose no trade, a replay closed
+the buy path, and the trader has not yet chosen buy live. Steps 4–5 are outlined; each
+gets its own design session, which writes its detailed criteria, before it starts.
 
 | Step | What | Status |
 |---|---|---|
 | 1 | Valuation report, own-history benchmark | Done (PRs #201–#208) |
 | 2 | Insider transactions (Form 4) | Done (PRs #209–#212, #226–#234) |
-| 3 | Trader: a transaction proposal the risk panel reviews | Designed; waiting to be implemented |
+| 3 | Trader: a transaction proposal the risk panel reviews | Done (PR #237) |
 | 4 | Track record: score verdicts at 1/3/6 months, replay past dates | Outline |
 | 5 | Paper-trading execution, human approves each order | Outline |
 
@@ -498,6 +500,22 @@ plan's goal. The memo stays for the user's own use (paper trading, each order ap
 The cap binds for most large caps at today's volatility; the rule shrinks only volatile
 names. Kept as agreed; step 4's results can revisit it.
 
+**Settled while building** (2026-12-13), within the decisions above:
+
+- A sell has no size, so halving it leaves it a sell; rejecting it gives hold.
+- A no-trade proposal is hold whatever the ruling, even with no majority: there is
+  nothing to rule on, so UNRESOLVED applies only to a buy or a sell.
+- The majority counts the samples actually taken, as the verdict vote did: 2 of 3
+  survivors is a majority, 2 of 4 is not.
+- `verdict_samples` still lists each sample's verdict, so step 4 scores as before;
+  `ruling_samples` lists the rulings. The agreement figure, shown as "Ruling agreement",
+  counts the rulings, since they are what the vote decides.
+- The trader runs in every run, `--only` included; a buy with no technical report is
+  no trade with a gap. Its model is `TRADING_TRADER_MODEL`, falling back to
+  `LLM_CLAUDE_MODEL`.
+- Tests now refuse any non-local connection: one test had reached the real Research
+  Manager and trader (97 calls, about $0.024) before its stubs were added.
+
 #### Phases and success criteria
 
 Built in order without stopping, per `docs/PROCESS.md`: one branch, a commit per phase, one
@@ -508,73 +526,99 @@ PR at the end, merged on the user's yes. Every phase is free (stub models in tes
 `TransactionProposal` and pure functions: size a buy (D29–D31, D36), the sell and
 no-trade cases (D37), apply a ruling (D32), combine 5 rulings (D33).
 
-- [ ] ATR(14) in `TechnicalIndicators`, `compute_indicators` and the technical pack text;
-      a test on a hand-built price frame matches a hand-computed ATR
-- [ ] Sizing tests with hand-computed values: MSFT's figures above give stop about $408.05
+- [x] ATR(14) in `TechnicalIndicators`, `compute_indicators` and the technical pack text
+      (a computed relation: "ATR(14) ... is 15.93 (3.62% of the last close)"); bars of one
+      constant range give that range, and the fixture matches an independent Wilder ATR
+      to 1e-4 (`test_technical_indicators.py`)
+- [x] Sizing tests with hand-computed values: MSFT's figures above give stop about $408.05
       (439.91 − 2 × 15.93) and size 10% (cap); a volatile case below the cap
-- [ ] No ATR, or no technical report: a buy becomes no trade, with a data gap naming why
-- [ ] A sell has side "sell" and no size, stop or horizon
-- [ ] Rulings: approve keeps the size, halve halves it, reject gives no trade
-- [ ] Combining: 3 of 5 decides; 2-2-1 gives no majority → UNRESOLVED, with the split
-- [ ] Every rule broken on purpose fails a test (mutations all caught)
+- [x] No ATR, or no technical report: a buy becomes no trade, with a data gap naming why
+- [x] A sell has side "sell" and no size, stop or horizon
+- [x] Rulings: approve keeps the size, halve halves it, reject gives no trade
+- [x] Combining: 3 of 5 decides; 2-2-1 gives no majority → UNRESOLVED, with the split
+- [x] Every rule broken on purpose fails a test: 14 of 14 mutations caught
+      (`test_proposal.py`, 18 tests)
 
 **3.2 The Research Manager moves before the risk panel (D26).** A `research_manager`
 node after the debate puts its output in state; synthesis reads it from state instead
 of calling it per sample.
 
-- [ ] Graph order test: debate → research_manager → … → synthesizer
-- [ ] With stub models, the Research Manager is called once per run, not once per sample
-- [ ] The memo's bull case, bear case and research thesis are unchanged in content and
+- [x] Graph order test: debate → research_manager → … → synthesizer; its incoming edge is
+      guarded like every LLM node's
+- [x] With stub models, the Research Manager is called once per run, not once per sample
+      (1 call, 5 samples, each reading it from state; its cost event reaches the ledger once)
+- [x] The memo's bull case, bear case and research thesis are unchanged in content and
       source (existing synthesis tests pass)
-- [ ] The output survives a msgpack checkpoint round trip; the allowlist test passes
+- [x] The output survives a msgpack checkpoint round trip; the allowlist test passes.
+      5 of 5 mutations caught
 
 **3.3 The trader (D27, D28, D34).** A `trader` node after the Research Manager: one model
 call returns a side and its reasons; Python builds the `TransactionProposal` from the
 technical report.
 
-- [ ] The tool schema offers only buy, sell and no trade, and no numeric field
-- [ ] With a stub model: the node puts a proposal in state whose numbers equal 3.1's
+- [x] The tool schema offers only buy, sell and no trade, and no numeric field
+- [x] With a stub model: the node puts a proposal in state whose numbers equal 3.1's
       functions on the technical report; reasons citing an unknown `[C:id]` are rejected
       and retried as the Research Manager's are
-- [ ] The trader's prompt holds the Research Manager's output and the claims, and not
+- [x] The trader's prompt holds the Research Manager's output and the claims, and not
       the evidence pack
-- [ ] Its cost is logged as a `trading-trader` cost event and counts toward the run's cap
-- [ ] The proposal survives a checkpoint round trip; `--only` runs without the trader
-      still finish, with "no proposal" stated as a gap
+- [x] Its cost is logged as a `trading-trader` cost event and counts toward the run's cap
+      (a cap the trader's cost crosses aborts the run before the risk panel)
+- [x] The proposal survives a checkpoint round trip; `--only` runs without the trader
+      still finish, with "no proposal" stated as a gap. Built: the trader runs in every
+      run, `--only` included, so an `--only fundamentals` buy becomes no trade with "the buy
+      cannot be sized: no technical report" in the memo's gaps; a state with no proposal
+      says "no proposal: the trader did not run". Unbacked numbers in the reasons are a
+      gap, as in the Research Manager's cases. Model role `TRADING_TRADER_MODEL`. 9 of 9
+      mutations caught (`test_trader_port.py`, 11 tests)
 
 **3.4 The risk panel reviews the proposal (D35).** The proposal's text goes at the top
 of the risk pack; the panel's prompt asks it to review that proposal.
 
-- [ ] `build_risk_evidence_pack` opens with the proposal; a test pins its text
-- [ ] The risk panel's prompt names the proposal's size, stop and horizon as what it
+- [x] `build_risk_evidence_pack` opens with the proposal; a test pins its text (and
+      "none — the trader did not run" when there is none)
+- [x] The risk panel's prompt names the proposal's size, stop and horizon as what it
       reviews; the debate and grounding rules are unchanged (existing tests pass)
-- [ ] A factor may cite the proposal (`evidence_ref "proposal"`), and its quote is
-      checked against the proposal text like any other report
+- [x] A factor may cite the proposal (`evidence_ref "proposal"`), and its quote is
+      checked against the proposal text like any other report; a figure from the proposal
+      is not an unbacked number. 8 of 8 mutations caught
 
 **3.5 The manager rules; the memo shows it (D32, D33, D38).** The Risk Judge's payload
 gains a ruling from the closed list; the 5 samples' rulings combine as D33 says; the
 memo gains its proposal section.
 
-- [ ] The Risk Judge's tool schema offers only approve, halve and reject
-- [ ] With stub models: approve ×5 gives the proposal's size; halve ×3 gives half;
+- [x] The Risk Judge's tool schema offers only approve, halve and reject (and no verdict
+      or number)
+- [x] With stub models: approve ×5 gives the proposal's size; halve ×3 gives half;
       reject ×3 gives verdict hold; a 2-2-1 split gives UNRESOLVED and shows the split
-- [ ] `verdict` equals the final side: buy (approved or halved), sell, hold, unresolved
-- [ ] The memo's markdown shows the proposal section; the vault file and the API
+- [x] `verdict` equals the final side: buy (approved or halved), sell, hold, unresolved
+- [x] The memo's markdown shows the proposal section; the vault file and the API
       response carry it
-- [ ] A full graph run with stub models goes from analysts to memo with a proposal
-- [ ] `npm run check` passes
+- [x] A full graph run with stub models goes from analysts to memo with a proposal
+      (prices stubbed at the vendor: ATR 2.00, stop 96.00, size capped at 10%, approved).
+      13 of 13 mutations caught (`test_manager_ruling.py`)
+- [x] `npm run check` passes: 1372 passed, coverage 84.68%
 
 **3.6 Free live check, then one paid run.**
 
-- [ ] Free: ATR(14) from the price data equals an independent computation on all six
-      tickers above; each proposal's size equals the table above for its `as_of`
-- [ ] Paid, asked first: one MSFT run as of 2026-12-12, ~$0.25, cap $0.60
-- [ ] The proposal's numbers match the checkpointed technical report, checked by hand
-- [ ] The risk panel's turns address the proposal (at least one factor or argument
-      names its size, stop or horizon)
-- [ ] The manager's ruling is applied as D32–D33 say, checked against the samples
-- [ ] Result written up in `docs/trader-live-check-<date>.md`; plan ticked; STATUS
-      updated; `npm run check` passes and its result is reported
+- [x] Free: ATR(14) from the price data equals an independent computation on all six
+      tickers above; each proposal's size equals the table above for its `as_of` (within
+      1e-14; `docs/trader-live-check-2026-12-13.md`, `scripts/trader_atr_check.py`)
+- [x] Paid, asked first: one MSFT run as of 2026-12-12, ~$0.25, cap $0.60. Ran
+      2026-12-13: completed, $0.162, 454 s; the trader chose no trade, approved 5 of 5
+      A second run on ACN, approved after: $0.168, 538 s, also no trade, approved 5 of 5
+- [x] The proposal's numbers match the checkpointed technical report, checked by hand.
+      Both runs' proposals were no trade, with no numbers; a replay of the risk panel and
+      manager on ACN with Python's buy (approved, $0.034) shows 10%, stop 217.46, as the
+      report's close 238.93 and ATR 10.7356 give
+- [x] The risk panel's turns address the proposal (at least one factor or argument
+      names its size, stop or horizon). On the runs' no trade, 6 of 9 turns name it; on
+      the replayed buy, 8 of 9 name its stop or horizon. None discusses the size
+- [x] The manager's ruling is applied as D32–D33 say, checked against the samples:
+      approve ×5 on no trade gives hold; on the replayed buy, halve 4 to 1 gives buy 5%
+- [x] Result written up in `docs/trader-live-check-2026-12-13.md`; plan ticked; STATUS
+      updated; `npm run check` passes and its result is reported. Caveat: the trader has
+      not chosen buy in a live run; its buy is replayed, not chosen
 
 ### Step 4 — Track record
 
@@ -588,6 +632,9 @@ anything given run-to-run variance and API cost, and the bar step 5 has to clear
 - [ ] Step 2's caveat: the first claims in step 4's runs that cite `insider` are checked
       by hand against their checkpointed reports, and how often debaters cite it is
       counted
+- [ ] Step 3's caveat: the first run whose trader chooses buy is checked by hand: its
+      size and stop against the checkpointed technical report, and the risk panel's
+      review of them. How often the trader chooses buy, sell and no trade is counted
 - [ ] A replay of a past date sees nothing filed or priced after it (look-ahead test)
 - [ ] Verdicts scored at 1, 3 and 6 months against the benchmark, with the bar for
       step 5 agreed before the scores are read

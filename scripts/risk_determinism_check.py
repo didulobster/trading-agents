@@ -77,12 +77,17 @@ from app.trading.application.debate_router import MAX_TURNS as DEBATE_MAX_TURNS
 from app.trading.application.risk_ledger import build_risk_ledger
 from app.trading.application.risk_router import RISK_MAX_TURNS
 from app.trading.application.technical_indicators import compute_indicators
+from app.trading.domain.debate import canonical_claims
 from app.trading.domain.risk import PERSONAS
 from app.trading.domain.technical_report import TechnicalReport
 from app.trading.infrastructure.debate_port import run_debate_turn
 from app.trading.infrastructure.price_data_port import get_price_history
 from app.trading.infrastructure.risk_port import run_risk_turn
-from app.trading.infrastructure.synthesis_port import extract_refs, run_synthesis
+from app.trading.infrastructure.synthesis_port import (
+    extract_refs,
+    run_research_manager,
+    run_synthesis,
+)
 from app.trading.infrastructure.technical_interpreter_port import interpret_indicators
 
 
@@ -177,14 +182,19 @@ async def run_pipeline_once(
     debate_gaps, debate_evidence = nodes._debate_caveats(trial_state)
     risk_gaps, risk_evidence, _ = nodes._risk_caveats(trial_state)
 
-    memo = await run_synthesis(
+    research, _, research_gaps, _ = await run_research_manager(
         trial_state,
+        claims=canonical_claims(trial_state.get("debate_turns") or []),
+        client=client,
+        temperature=temperature,
+    )
+    memo = await run_synthesis(
+        {**trial_state, "research": research, "research_gaps": research_gaps},
         ledger=ledger,
         base_gaps=debate_gaps + risk_gaps,
         base_evidence=debate_evidence + risk_evidence,
         as_of=trial_state["as_of_date"],
         client=client,
-        research_temperature=temperature,
         risk_temperature=temperature,
     )
 

@@ -25,8 +25,11 @@ from app.trading.application.debate_router import MAX_ROUNDS, MAX_TURNS
 from app.trading.domain.debate import DebateClaim, DebateTurn, DebateTurnPayload
 from app.trading.domain.decision_memo import DecisionMemo, EvidenceQuality, Verdict
 from app.trading.domain.fundamentals_report import FundamentalsReport
+from app.trading.domain.proposal import Ruling
 from app.trading.domain.risk import PERSONAS, RiskTurn, RiskTurnPayload
 from app.trading.infrastructure.graph import build_trading_graph
+from tests.trading.stubs import STUB_RESEARCH, stub_research_manager, stub_trader
+from tests.trading.test_risk_verdict_sampling import _turn as sampling_turn
 
 AS_OF = date(2026, 8, 19)
 
@@ -65,6 +68,8 @@ def _stub_synthesis(monkeypatch):
             reasoning="stub reasoning",
             watch_items=[],
             verdict=Verdict.HOLD,
+            proposal=state.get("proposal"),
+            ruling=Ruling.APPROVE,
             evidence_quality=EvidenceQuality(
                 score=0.0, analyst_coverage=1.0, panel_dispersion=0.0, guard_flags=0
             ),
@@ -75,6 +80,8 @@ def _stub_synthesis(monkeypatch):
         )
 
     monkeypatch.setattr(nodes, "run_synthesis", fake_run_synthesis)
+    stub_research_manager(monkeypatch)
+    stub_trader(monkeypatch)
 
 
 def _stub_debate(monkeypatch, *, productive=True, cost=0.01):
@@ -159,12 +166,23 @@ def test_both_debate_nodes_carry_the_full_route_map():
         assert targets == {"bull_turn", "bear_turn", "debate_close", "graceful_abort"}
 
 
+def test_the_research_manager_and_trader_run_once_between_the_debate_and_the_risk_panel():
+    """D26: debate -> research_manager -> trader -> risk panel. Each has one
+    guarded way in, so each runs once a run."""
+    graph = build_trading_graph(InMemorySaver()).get_graph()
+
+    for node, before in (("research_manager", "debate_close"), ("trader", "research_manager")):
+        incoming = {(e.source, e.conditional) for e in graph.edges if e.target == node}
+        assert incoming == {(before, True)}
+        assert {e.target for e in graph.edges if e.source == before} == {node, "graceful_abort"}
+
+
 def test_the_risk_panel_entry_edge_is_conditional():
     """Same reasoning as the debate's own entry edge, one cycle up: a plain
     edge into neutral_turn would run one turn before any router saw the
     state, and risk_router's no-debate skip could never fire."""
     graph = build_trading_graph(InMemorySaver()).get_graph()
-    entry = [e for e in graph.edges if e.source == "debate_close"]
+    entry = [e for e in graph.edges if e.source == "trader"]
 
     assert {e.target for e in entry} == {
         "neutral_turn",
@@ -208,9 +226,9 @@ def test_the_post_risk_chain_is_still_linear():
     assert ("synthesizer", "__end__") in conditional
     assert ("synthesizer", "graceful_abort") in conditional
     assert ("graceful_abort", "__end__") in linear
-    # and debate_close -> risk is NOT linear — it's the risk panel's
+    # and trader -> neutral_turn is NOT linear — it's the risk panel's
     # conditional entry edge, asserted above
-    assert ("debate_close", "risk") not in linear
+    assert ("trader", "neutral_turn") not in linear
 
 
 def test_guard_precedes_every_llm_node():
@@ -231,6 +249,8 @@ def test_guard_precedes_every_llm_node():
         "neutral_turn",
         "aggressive_turn",
         "conservative_turn",
+        "research_manager",
+        "trader",
         "synthesizer",
     }
 
@@ -281,6 +301,41 @@ async def test_a_productive_debate_stops_at_the_round_cap(monkeypatch):
     assert [t.side for t in turns] == ["bull", "bear"] * MAX_ROUNDS
     assert [t.round_num for t in turns] == [(i // 2) + 1 for i in range(MAX_TURNS)]
     assert result["debate_terminated_by"] == "round_cap"
+
+
+@pytest.mark.anyio
+async def test_the_research_manager_is_called_once_a_run_not_once_a_sample(monkeypatch):
+    """D26: every risk-verdict sample reads the one Research Manager output
+    from state, after the debate has closed."""
+    _stub_debate(monkeypatch)
+    _stub_fundamentals(monkeypatch)
+    _stub_synthesis(monkeypatch)
+
+    async def proposing_turn(state, persona, turn_index):
+        # A factor on turn 0 makes a non-empty ledger, so the synthesizer samples.
+        return sampling_turn(turn_index, persona, propose=turn_index == 0)
+
+    monkeypatch.setattr(risk_nodes, "run_risk_turn", proposing_turn)
+    research_calls: list = []
+    stub_research_manager(monkeypatch, research_calls)
+    sampled: list = []
+    stubbed_synthesis = nodes.run_synthesis
+
+    async def capture(state, **kwargs):
+        sampled.append(state)
+        return await stubbed_synthesis(state, **kwargs)
+
+    monkeypatch.setattr(nodes, "run_synthesis", capture)
+
+    result, _ = await _run(build_trading_graph(InMemorySaver(), analysts=["fundamentals"]))
+
+    assert len(research_calls) == 1
+    assert len(research_calls[0]["debate_turns"]) == MAX_TURNS
+    assert not research_calls[0].get("risk_turns")
+    assert len(sampled) == nodes.RISK_VERDICT_SAMPLES
+    assert all(s["research"] == STUB_RESEARCH for s in sampled)
+    assert result["research"] == STUB_RESEARCH
+    assert [e.node for e in result["cost_events"]].count("research_manager") == 1
 
 
 @pytest.mark.anyio

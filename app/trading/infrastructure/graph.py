@@ -16,9 +16,11 @@ from app.trading.application.nodes import (
     graceful_abort_node,
     insider_node,
     news_node,
+    research_manager_node,
     sentiment_node,
     synthesizer_node,
     technical_node,
+    trader_node,
     valuation_node,
 )
 from app.trading.application.risk_nodes import (
@@ -113,12 +115,16 @@ RISK_NODES = (
 
 # debate_close is the single point every exit path from the debate cycle
 # passes through (cap or no-evidence), which is where the termination
-# reason gets recorded and where the risk panel's conditional ENTRY edge
-# attaches — same reason the analyst->debate entry edge is conditional
-# rather than plain: a plain edge into neutral_turn would run one turn
-# before any router saw the state, so risk_router's no-debate short-circuit
-# could never skip the panel.
-POST_DEBATE_NODES = (("debate_close", debate_close_node),)
+# reason gets recorded. The Research Manager follows it (D26), and the risk
+# panel's conditional ENTRY edge attaches to the last node here — same
+# reason the analyst->debate entry edge is conditional rather than plain: a
+# plain edge into neutral_turn would run one turn before any router saw the
+# state, so risk_router's no-debate short-circuit could never skip the panel.
+POST_DEBATE_NODES = (
+    ("debate_close", debate_close_node),
+    ("research_manager", research_manager_node),
+    ("trader", trader_node),
+)
 
 # risk_close plays the identical role for the risk cycle that debate_close
 # plays for the debate: it is where risk_terminated_by gets recorded, and
@@ -197,11 +203,11 @@ def build_trading_graph(checkpointer, interrupt_after=None, analysts=None):
         builder.add_conditional_edges(src, _guarded(next_debate_step), debate_route_map)
 
     for (prev, _), (nxt, _) in zip(debate_tail, debate_tail[1:]):
-        builder.add_edge(prev, nxt)
+        builder.add_conditional_edges(prev, _guarded(nxt), {nxt: nxt, "abort": "graceful_abort"})
 
-    # Same shape one cycle up: debate_close is the risk panel's conditional
-    # entry point, and every risk node carries the full three-way route map
-    # plus "done".
+    # Same shape one cycle up: the end of the post-debate chain is the risk
+    # panel's conditional entry point, and every risk node carries the full
+    # three-way route map plus "done".
     risk_route_map: dict[Hashable, str] = {
         "neutral": "neutral_turn",
         "aggressive": "aggressive_turn",

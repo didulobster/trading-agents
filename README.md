@@ -125,7 +125,7 @@ uv run alembic upgrade head
 
 Provider is inferred from the model id's prefix — `claude-*` → Anthropic, `deepseek*` →
 DeepSeek, `gpt-*`/`o1`/`o3`/`o4` → OpenAI — so one run can mix providers per role without a
-global switch. Ten roles each read their own variable, all falling back to
+global switch. Eleven roles each read their own variable, all falling back to
 `LLM_CLAUDE_MODEL`, which is the only required one:
 
 | Role | Variable |
@@ -139,6 +139,7 @@ global switch. Ten roles each read their own variable, all falling back to
 | bull/bear debate turns | `TRADING_DEBATE_MODEL` |
 | risk panel personas | `TRADING_RISK_MODEL` |
 | research manager synthesis | `TRADING_RESEARCH_MANAGER_MODEL` |
+| trader: buy, sell or no trade | `TRADING_TRADER_MODEL` |
 | risk judge, final verdict | `TRADING_RISK_JUDGE_MODEL` |
 
 Print what a run will actually use — role, model, provider, and whether it is priced:

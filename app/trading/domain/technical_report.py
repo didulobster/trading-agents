@@ -21,6 +21,7 @@ class TechnicalIndicators(BaseModel):
     bb_lower: float | None = None
     last_close: float
     volume_vs_20d_avg: float | None = None  # ratio, e.g. 1.4 = 40% above avg
+    atr_14: float | None = None  # Wilder's average true range, in price units
 
 
 class TechnicalReport(BaseModel):

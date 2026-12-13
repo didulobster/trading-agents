@@ -3,7 +3,8 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from app.trading.application.technical_indicators import compute_indicators
+from app.trading.application.technical_indicators import compute_indicators, derive_relations
+from app.trading.domain.technical_report import TechnicalIndicators
 
 FIXTURE = Path(__file__).resolve().parents[2] / "tests/fixtures/avgo_ohlcv_sample.csv"
 
@@ -35,6 +36,7 @@ def test_compute_indicators_known_values():
     assert result.bb_lower == pytest.approx(364.4453, abs=0.01)
     assert result.last_close == pytest.approx(392.9900, abs=0.01)
     assert result.volume_vs_20d_avg == pytest.approx(1.6262, abs=0.01)
+    assert result.atr_14 == pytest.approx(16.6224, abs=0.01)  # recorded 2026-12-13
 
 
 def test_compute_indicators_handles_insufficient_history_for_sma_200():
@@ -144,3 +146,54 @@ def test_the_wrong_rsi_convention_would_be_caught():
     close = df["Close"]
 
     assert abs(_wilder_rsi(close) - _sma_rsi(close)) > 5.0
+
+
+def _wilder_atr(df: pd.DataFrame, length: int = 14) -> float:
+    """ATR from Wilder's definition: true range is the largest of high − low,
+    |high − previous close| and |low − previous close|; seed with the plain
+    mean of the first `length` true ranges, then smooth recursively by
+    ((prev * (length - 1)) + current) / length. A loop, sharing no code path
+    with the library under test."""
+    high, low, close = df["High"], df["Low"], df["Close"]
+    true_ranges = [
+        max(
+            high.iloc[i] - low.iloc[i],
+            abs(high.iloc[i] - close.iloc[i - 1]),
+            abs(low.iloc[i] - close.iloc[i - 1]),
+        )
+        for i in range(1, len(df))
+    ]
+    atr = sum(true_ranges[:length]) / length
+    for tr in true_ranges[length:]:
+        atr = (atr * (length - 1) + tr) / length
+    return atr
+
+
+def test_atr_matches_an_independent_wilder_implementation():
+    """Step 3 sizes positions on ATR (D29). By 251 bars any difference in
+    seeding has decayed, so the match is exact to 1e-4."""
+    df = pd.read_csv(FIXTURE, index_col=0, parse_dates=True)
+    assert compute_indicators(df).atr_14 == pytest.approx(_wilder_atr(df), abs=1e-4)
+
+
+def test_atr_of_bars_with_one_constant_range_is_that_range():
+    """Hand-computed: every bar spans 2.00 around an unchanged close, so every
+    true range is 2.00, and so is any average of them."""
+    bars = pd.DataFrame(
+        {"Open": 100.0, "High": 101.0, "Low": 99.0, "Close": 100.0, "Volume": 1000},
+        index=pd.date_range("2026-01-01", periods=30),
+    )
+    assert compute_indicators(bars).atr_14 == pytest.approx(2.0)
+
+
+def test_too_short_for_an_atr_gives_none():
+    df = pd.read_csv(FIXTURE, index_col=0, parse_dates=True).tail(5)
+    assert compute_indicators(df).atr_14 is None
+
+
+def test_atr_is_stated_with_its_share_of_the_close():
+    # 15.93 / 439.91 = 3.62%.
+    relations = derive_relations(TechnicalIndicators(last_close=439.91, atr_14=15.93))
+    assert relations == [
+        "ATR(14), the average daily range over 14 days, is 15.93 (3.62% of the last close)"
+    ]

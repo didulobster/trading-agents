@@ -23,6 +23,7 @@ from app.trading.domain.budget import NodeBudgetExceeded, RunTermination
 from app.trading.domain.decision_memo import Verdict
 from app.trading.infrastructure.graph import build_trading_graph
 from tests.trading.states import partial_state
+from tests.trading.stubs import stub_research_manager, stub_trader
 from tests.trading.test_debate_graph import (
     _run,
     _stub_debate,
@@ -55,6 +56,8 @@ def _synthesis_calls(monkeypatch, outcomes):
         return outcome
 
     monkeypatch.setattr(nodes, "run_synthesis", fake)
+    stub_research_manager(monkeypatch)
+    stub_trader(monkeypatch)
 
 
 # ---------------------------------------------------------------------------
@@ -191,6 +194,8 @@ async def test_the_synthesizer_over_its_cap_aborts_instead_of_ending_without_a_m
         raise NodeBudgetExceeded("synthesis cost $0.40 for ACN exceeds the $0.30 budget")
 
     monkeypatch.setattr(nodes, "run_synthesis", capped)
+    stub_research_manager(monkeypatch)
+    stub_trader(monkeypatch)
 
     result, _ = await _run(build_trading_graph(InMemorySaver(), analysts=["fundamentals"]))
 

@@ -29,7 +29,15 @@ PERSONAS: tuple[Persona, ...] = ("neutral", "aggressive", "conservative")
 Horizon = Literal["days", "weeks", "quarters", "years"]
 
 EvidenceRef = Literal[
-    "fundamentals", "technical", "valuation", "insider", "news", "sentiment", "debate", "none"
+    "proposal",
+    "fundamentals",
+    "technical",
+    "valuation",
+    "insider",
+    "news",
+    "sentiment",
+    "debate",
+    "none",
 ]
 
 # Same fix as domain/debate.py's _BLANK_SENTINELS, same reason: the model

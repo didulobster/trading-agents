@@ -611,3 +611,72 @@ def test_a_verbatim_label_on_a_risk_factor_quote_is_stripped_too():
     )
 
     assert factor.evidence_quote == "operating margin of 34.1%"
+
+
+# ---------------------------------------------------------------------------
+# Step 3.4: the panel reviews the trader's proposal (D35)
+# ---------------------------------------------------------------------------
+
+
+def _with_proposal(**extra) -> dict:
+    from app.trading.domain.proposal import Side, propose
+    from tests.trading.test_proposal import _technical
+
+    return _state(proposal=propose(Side.BUY, _technical(), "Margins hold [C:m1]."), **extra)
+
+
+def test_the_risk_pack_opens_with_the_proposal():
+    pack = port.build_risk_evidence_pack(_with_proposal())
+
+    assert pack.startswith(
+        "EVIDENCE PACK — ACN\n\n"
+        "TRADER'S PROPOSAL (computed in code from the trader's chosen side):\n"
+        "Side: buy\n"
+        "Size: 10.00% of the portfolio (sized to lose at most 1% of the portfolio at the "
+        "stop-loss, capped at 10%)\n"
+        "Entry: 439.91 (the last close)\n"
+        "Stop-loss: 408.05 (2 x ATR(14) below the entry, 7.24% down)\n"
+        "Horizon: 3 months\n"
+        "Trader's reasons: Margins hold [C:m1].\n\n"
+        "FUNDAMENTALS:\nRevenue grew."
+    )
+
+
+def test_a_pack_without_a_proposal_says_so_first():
+    pack = port.build_risk_evidence_pack(_state())
+    assert pack.startswith(
+        "EVIDENCE PACK — ACN\n\nTRADER'S PROPOSAL: none — the trader did not run."
+    )
+
+
+@pytest.mark.parametrize("persona", ["neutral", "aggressive", "conservative"])
+def test_every_panelist_is_asked_to_review_the_proposals_size_stop_and_horizon(persona):
+    system = port._build_system(persona)
+    assert "reviews the TRADER'S PROPOSAL at the top of the pack" in system
+    assert "size, stop-loss and horizon" in system
+
+
+@pytest.mark.anyio
+async def test_a_factor_may_quote_the_proposal_and_the_quote_is_checked():
+    real = _factor_payload(
+        text="Stop too tight", evidence_ref="proposal", evidence_quote="Stop-loss: 408.05"
+    )
+    fake = _factor_payload(
+        text="Stop too loose", evidence_ref="proposal", evidence_quote="Stop-loss: 390.00"
+    )
+    client = _FakeClient([_turn_payload(proposes=[real, fake])])
+
+    turn = await port.run_risk_turn(_with_proposal(), "neutral", 0, client=client)
+
+    _, fake_id = (f.factor_id for f in turn.payload.proposes)
+    assert turn.unquoted_evidence == [fake_id]
+
+
+@pytest.mark.anyio
+async def test_a_figure_from_the_proposal_is_not_an_unbacked_number():
+    payload = _turn_payload(argument="A stop at 408.05 sits inside a normal two-week swing.")
+    client = _FakeClient([payload])
+
+    turn = await port.run_risk_turn(_with_proposal(), "neutral", 0, client=client)
+
+    assert not any("408.05" in f for f in turn.guard_flags)

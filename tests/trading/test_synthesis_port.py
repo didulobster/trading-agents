@@ -14,13 +14,20 @@ from datetime import date
 import pytest
 
 import app.trading.infrastructure.synthesis_port as port
-from app.trading.domain.debate import DebateClaim, DebateTurn, DebateTurnPayload
+from app.trading.domain.debate import (
+    DebateClaim,
+    DebateTurn,
+    DebateTurnPayload,
+    canonical_claims,
+)
 from app.trading.domain.decision_memo import (
     EvidenceQuality,
     Verdict,
 )
 from app.trading.domain.fundamentals_report import FundamentalsReport
+from app.trading.domain.proposal import Side, TransactionProposal
 from app.trading.domain.risk import RiskLedgerEntry
+from tests.trading.stubs import schema_types
 
 
 class _Block:
@@ -65,6 +72,9 @@ class _FakeClient:
         self.messages = _FakeMessages(payloads)
 
 
+NO_TRADE = TransactionProposal(chosen=Side.NO_TRADE, side=Side.NO_TRADE, reasons="r")
+
+
 def _research_payload(**overrides) -> dict:
     base = {
         "bull_case": "Margins are stable [C:margin-hold].",
@@ -80,7 +90,7 @@ def _risk_payload(**overrides) -> dict:
         "risk_narrative": "Customer concentration is the key risk [RF00].",
         "reasoning": "Affirming the Research Manager's hold [RF00] [C:margin-hold].",
         "watch_items": ["Watch for a break below the trigger level [RF00]."],
-        "verdict": "hold",
+        "ruling": "approve",
     }
     base.update(overrides)
     return base
@@ -142,6 +152,7 @@ def _state(**extra) -> dict:
         ),
         "debate_turns": _debate_turns(),
         "risk_turns": [],
+        "proposal": NO_TRADE,
     }
     state.update(extra)
     return state
@@ -152,19 +163,31 @@ def _no_cost_log(monkeypatch):
     monkeypatch.setattr(port, "log_cost", lambda *a, **k: 0.02)
 
 
-def _run(payloads, **state_extra):
-    """payloads are consumed in call order: research (+ retries), then risk
-    judge (+ retries)."""
-    client = _FakeClient(payloads)
-    state = _state(**state_extra)
-    return port.run_synthesis(
+async def _research_then_synthesis(state, client, temperature=None):
+    """The production order (D26): the Research Manager's node runs once and
+    puts its output in state; synthesis reads it from there."""
+    research, _, gaps, _ = await port.run_research_manager(
         state,
+        claims=canonical_claims(state["debate_turns"]),
+        client=client,
+        temperature=temperature,
+    )
+    return await port.run_synthesis(
+        {**state, "research": research, "research_gaps": gaps},
         ledger=_ledger(),
         base_gaps=["a base gap"],
         base_evidence=["a base evidence line"],
         as_of=state["as_of_date"],
         client=client,
-    ), client
+        risk_temperature=temperature,
+    )
+
+
+def _run(payloads, **state_extra):
+    """payloads are consumed in call order: research (+ retries), then risk
+    judge (+ retries)."""
+    client = _FakeClient(payloads)
+    return _research_then_synthesis(_state(**state_extra), client), client
 
 
 # ---------------------------------------------------------------------------
@@ -379,31 +402,59 @@ async def test_a_faithfully_cited_number_from_the_pack_is_not_flagged():
 # ---------------------------------------------------------------------------
 
 
+BUY = TransactionProposal(
+    chosen=Side.BUY, side=Side.BUY, size=0.1, entry=439.91, stop=408.05, horizon_months=3
+)
+SELL = TransactionProposal(chosen=Side.SELL, side=Side.SELL)
+
+
+@pytest.mark.parametrize(
+    "proposal, ruling, verdict, size",
+    [
+        (BUY, "approve", Verdict.BUY, 0.1),
+        (BUY, "halve", Verdict.BUY, 0.05),
+        (BUY, "reject", Verdict.HOLD, None),
+        (SELL, "approve", Verdict.SELL, None),
+        (SELL, "halve", Verdict.SELL, None),
+        (SELL, "reject", Verdict.HOLD, None),
+        (NO_TRADE, "approve", Verdict.HOLD, None),
+        (NO_TRADE, "halve", Verdict.HOLD, None),
+    ],
+)
 @pytest.mark.anyio
-async def test_the_risk_judges_verdict_is_the_memos_only_verdict():
-    coro, _ = _run([_research_payload(), _risk_payload(verdict="sell")])
+async def test_the_verdict_is_the_side_left_after_the_ruling(proposal, ruling, verdict, size):
+    """D38: Python applies the manager's ruling to the trader's proposal, and
+    the memo's verdict is the side that is left."""
+    coro, _ = _run([_research_payload(), _risk_payload(ruling=ruling)], proposal=proposal)
 
     memo = await coro
 
-    assert memo.verdict == Verdict.SELL
-    assert not hasattr(memo, "research_preliminary_verdict")
+    assert memo.verdict == verdict
+    assert (memo.proposal, memo.ruling) == (proposal, ruling)
+    assert memo.final_proposal is not None and memo.final_proposal.size == size
 
 
-def test_the_risk_judge_tool_schema_never_offers_unresolved():
-    """`Verdict.UNRESOLVED` (added 2026-08-26 alongside majority-of-N
-    sampling in application/nodes.py) is a Python-computed aggregate over
-    several Risk Judge calls — no single call should ever be ABLE to pick
-    it. `RiskJudgePayload.verdict` uses the narrower `IndividualVerdict`
-    type specifically so the tool schema sent to the model enforces this
-    structurally, not by prompt instruction alone. Reading the actual
-    schema `_risk_judge_tool()` sends, not just the Python type, since a
-    stale `.model_json_schema()` cache or a schema-generation quirk would
-    be exactly the kind of gap a type-only assertion misses."""
+def test_the_risk_judge_tool_schema_offers_only_approve_halve_and_reject():
+    """D32: the manager rules from a closed list and writes no size. Read off
+    the schema `_risk_judge_tool()` actually sends, not the Python type. No
+    verdict field either: UNRESOLVED stays a Python aggregate (D33)."""
     schema = port._risk_judge_tool()["input_schema"]
-    verdict_enum = schema["properties"]["verdict"]["enum"]
 
-    assert "unresolved" not in verdict_enum
-    assert set(verdict_enum) == {"buy", "sell", "hold"}
+    assert schema["properties"]["ruling"]["enum"] == ["approve", "halve", "reject"]
+    assert "verdict" not in schema["properties"]
+    assert schema_types(schema) <= {"object", "string", "array"}
+
+
+@pytest.mark.anyio
+async def test_the_manager_is_shown_the_proposal_first():
+    coro, client = _run([_research_payload(), _risk_payload()], proposal=BUY)
+    await coro
+
+    system = "\n".join(b["text"] for b in client.messages.calls[1]["system"])
+    pack = client.messages.calls[1]["system"][1]["text"]
+    assert pack.startswith("TRADER'S PROPOSAL (computed in code from the trader's chosen side):")
+    assert "Stop-loss: 408.05" in pack
+    assert "`ruling` is approve, halve or reject" in system
 
 
 @pytest.mark.anyio
@@ -798,18 +849,8 @@ async def test_production_calls_omit_temperature_by_default():
 @pytest.mark.anyio
 async def test_an_explicit_temperature_is_threaded_to_both_calls_and_disables_thinking():
     client = _FakeClient([_research_payload(), _risk_payload()])
-    state = _state()
 
-    await port.run_synthesis(
-        state,
-        ledger=_ledger(),
-        base_gaps=[],
-        base_evidence=[],
-        as_of=state["as_of_date"],
-        client=client,
-        research_temperature=0.0,
-        risk_temperature=0.0,
-    )
+    await _research_then_synthesis(_state(), client, temperature=0.0)
 
     for call in client.messages.calls:
         assert call["temperature"] == 0.0

@@ -15,6 +15,7 @@ configured.
 """
 
 import os
+import socket
 
 import pytest
 
@@ -71,3 +72,33 @@ def _placeholder_provider_keys(monkeypatch):
     for name in _PLACEHOLDER_KEY_ENVS:
         if not os.getenv(name):
             monkeypatch.setenv(name, "test-placeholder-not-a-real-key")
+
+
+_real_connect = socket.socket.connect
+_real_connect_ex = socket.socket.connect_ex
+
+
+def _refuse_remote(address) -> None:
+    """Tests never call a model or a vendor. A test that reached one spent real
+    money through the key in .env (step 3.2, 2026-12-13); this makes that a
+    failure instead. Local addresses stay open for Postgres."""
+    host = address[0] if isinstance(address, tuple) else address
+    if isinstance(host, str) and (
+        host.startswith("/") or host.startswith("127.") or host in ("::1", "localhost")
+    ):
+        return
+    raise ConnectionRefusedError(f"tests may not open a remote connection: {address}")
+
+
+@pytest.fixture(autouse=True)
+def _no_remote_connections(monkeypatch):
+    def connect(sock, address):
+        _refuse_remote(address)
+        return _real_connect(sock, address)
+
+    def connect_ex(sock, address):
+        _refuse_remote(address)
+        return _real_connect_ex(sock, address)
+
+    monkeypatch.setattr(socket.socket, "connect", connect)
+    monkeypatch.setattr(socket.socket, "connect_ex", connect_ex)

@@ -33,6 +33,7 @@ from app.trading.application.risk_ledger import (
     contested_ids,
 )
 from app.trading.domain.debate import DebateTurn, canonical_claims
+from app.trading.domain.proposal import render_proposal
 from app.trading.domain.risk import (
     PERSONAS,
     Persona,
@@ -173,8 +174,14 @@ equity position, run AFTER a bull/bear debate over the same evidence.
 
 {STANCE}
 
-You will be given an EVIDENCE PACK (the analyst reports and the debate
-transcript) and the risk panel's transcript so far.
+You will be given an EVIDENCE PACK (the trader's proposal, the analyst
+reports and the debate transcript) and the risk panel's transcript so far.
+
+The panel reviews the TRADER'S PROPOSAL at the top of the pack: whether its
+size, stop-loss and horizon suit the risks you find, and what could hit the
+stop or play out beyond the horizon. A manager rules on the proposal after
+you: approve it, halve its size, or reject it. A proposal of no trade, or a
+sell, is reviewed the same way: what would make it the wrong call.
 
 {EXTERNAL_TEXT_FRAMING}
 
@@ -186,8 +193,8 @@ HARD RULES — checked in code after you answer:
 2. A factor's `trigger` must be a falsifiable OBSERVABLE — a specific price,
    a specific metric threshold, or a dated event. "if sentiment sours" is not
    a trigger; "closes below its 200-day average" is.
-3. Each proposed factor carries an `evidence_ref`. If it rests on a report or
-   the debate, name that source and quote it: `evidence_quote` must be a
+3. Each proposed factor carries an `evidence_ref`. If it rests on the
+   proposal, a report or the debate, name that source and quote it: `evidence_quote` must be a
    VERBATIM, CONTIGUOUS span of at most 25 words — never spliced with "...".
    If it is your own reasoning rather than a specific citation, set
    evidence_ref='none' and evidence_quote='none'. NEVER send an empty string
@@ -228,9 +235,16 @@ def _build_system(persona: Persona) -> str:
 # ---------------------------------------------------------------------------
 
 
+def risk_texts(state) -> dict[str, str]:
+    """One text per `evidence_ref` a risk factor may cite: the trader's
+    proposal (D35), then the reports."""
+    return {"proposal": render_proposal(state.get("proposal")), **report_texts(state)}
+
+
 def build_risk_evidence_pack(state) -> str:
-    texts = report_texts(state)
-    order = list(ANALYST_OUTPUTS) + ["sentiment"]
+    """Opens with the proposal under review (D35)."""
+    texts = risk_texts(state)
+    order = ["proposal", *ANALYST_OUTPUTS, "sentiment"]
     debate_turns: list[DebateTurn] = state.get("debate_turns") or []
     return (
         f"EVIDENCE PACK — {state['ticker'].upper()}\n\n"
@@ -554,7 +568,7 @@ async def run_risk_turn(
     slate = build_slate(turns)
     expected_ids = contested_ids(turns) if phase in ("adjudicate", "respond") else slate
 
-    texts = report_texts(state)
+    texts = risk_texts(state)
     debate_corpus = _debate_claim_corpus(debate_turns)
     pack = build_risk_evidence_pack(state)
     client = client or get_client(RISK_MODEL)

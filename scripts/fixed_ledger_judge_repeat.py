@@ -95,10 +95,10 @@ async def main(ticker: str, as_of: date, n: int) -> None:
             client=client,
             temperature=None,
         )
-        verdicts.append(payload.verdict.value)
+        verdicts.append(payload.ruling.value)
         cost_str = f"${cost:.4f}" if cost is not None else "unknown"
         print(
-            f"  [judge-{i + 1}] verdict={payload.verdict.value} "
+            f"  [judge-{i + 1}] ruling={payload.ruling.value} "
             f"confidence-inputs unchanged (ledger frozen) cost={cost_str}"
         )
 
