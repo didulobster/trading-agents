@@ -97,3 +97,7 @@ $0.296 in all, so the pilot spent $0.595 of its $1.
   stale-server runs, step 3's two live entries included; series 2 holds the reruns and
   every run from here on. Step 3's live entries will therefore not pool with future live
   runs; both are holds, and the bar counts buys.
+
+**The batch now refuses a stale server.** Before any run it reads the commit from the
+server's `/health`. It stops, naming the restart command, when that commit is not this
+checkout's or the server does not answer. A warning in the log was not enough.

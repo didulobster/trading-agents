@@ -3,7 +3,8 @@
 Each run is the command line's own (`cli.run_and_save`): capped, saved to
 the vault, and appended to the track record when it finishes. A run that
 fails is reported and the batch goes on. Started only on the user's yes:
-nothing schedules it.
+nothing schedules it. It refuses to start while the EDGAR API server runs
+other code than this checkout: the fundamentals tools run there.
 
     uv run python -m app.trading.interface.batch --as-of 2026-06-12 MSFT NFLX
     uv run python -m app.trading.interface.batch --as-of 2026-06-12 MSFT NFLX --dry
@@ -17,11 +18,13 @@ if __name__ == "__main__":
 
 import argparse
 import asyncio
+import sys
 import traceback
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import date
 
+from app.edgar_research.fundamentals_memo import server_problem
 from app.shared.ticker import ticker_arg
 from app.trading.domain.budget import total_spend
 from app.trading.interface.cli import run_and_save
@@ -117,6 +120,10 @@ def main() -> None:
     if args.dry:
         print(dry_run(args.tickers, args.as_of, args.thread_suffix))
         return
+
+    problem = server_problem()
+    if problem:
+        sys.exit(f"Not started: {problem}")
 
     asyncio.run(
         run_batch(

@@ -138,6 +138,7 @@ def test_each_run_is_the_command_lines_own_capped_at_sixty_cents(monkeypatch):
         return _finished(ticker)
 
     monkeypatch.setattr(batch, "run_and_save", run_and_save)
+    monkeypatch.setattr(batch, "server_problem", lambda: None)
     monkeypatch.setattr(sys, "argv", ["batch", "--as-of", "2026-06-12", "msft", "nflx"])
     batch.main()
 
@@ -148,3 +149,19 @@ def test_each_run_is_the_command_lines_own_capped_at_sixty_cents(monkeypatch):
     # One event loop for the whole batch: clients a run leaves behind are
     # closed on the loop that is running when they are collected.
     assert len(loops) == 1
+
+
+def test_a_stale_server_stops_the_batch_before_any_run(monkeypatch):
+    """Step 4's pilot ran on a server 63 files behind; only a warning said so."""
+    calls = []
+
+    async def run_and_save(*a, **k):
+        calls.append(a)
+
+    monkeypatch.setattr(batch, "run_and_save", run_and_save)
+    monkeypatch.setattr(batch, "server_problem", lambda: "the API server runs 7fd608f")
+    monkeypatch.setattr(sys, "argv", ["batch", "--as-of", "2026-06-12", "MSFT"])
+
+    with pytest.raises(SystemExit, match="Not started: the API server runs 7fd608f"):
+        batch.main()
+    assert calls == []

@@ -9,13 +9,17 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Callable
 
+import httpx
+
 from app.edgar_research.agent.prompts import ANALYST_SYSTEM_PROMPT
 from app.edgar_research.agent.researcher import AGENT_MODEL, run_agent
 from app.edgar_research.agent.tools import (
+    API_BASE,
     get_delegated_usage,
     get_session_log,
     tool_usage_by_model,
 )
+from app.edgar_research.infrastructure.build_info import COMMIT
 from app.shared.cost import UsageSummary, compute_cost
 from app.shared.token_usage import TokenUsage
 
@@ -100,3 +104,33 @@ def _spend_so_far(usage: UsageSummary) -> float:
     for model, tool_usage in get_delegated_usage().items():
         total += compute_cost(tool_usage, model or AGENT_MODEL) or 0.0
     return total
+
+
+def server_problem() -> str | None:
+    """Why a run must not start yet, or None: the API server the tools call
+    is not running this checkout's commit.
+
+    Step 4's pilot ran on a server 63 files behind, with its research tools
+    on an older model; the tools only log a warning. A paid run on it is
+    spent verifying code that is not running.
+    """
+    return problem_with(served_commit(), COMMIT)
+
+
+def served_commit() -> str | None:
+    """The commit the API server reports it started on, or None when it
+    does not answer."""
+    try:
+        resp = httpx.get(f"{API_BASE}/health", timeout=5)
+    except httpx.HTTPError:
+        return None
+    return resp.json().get("commit") if resp.status_code == 200 else None
+
+
+def problem_with(served: str | None, local: str | None) -> str | None:
+    restart = "restart it on this checkout: uv run uvicorn app.main:app --port 8000"
+    if served is None:
+        return f"the API server at {API_BASE} does not report a commit; {restart}"
+    if local is not None and served != local:
+        return f"the API server runs {served} but this checkout is {local}; {restart}"
+    return None

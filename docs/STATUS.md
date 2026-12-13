@@ -80,5 +80,6 @@ with its evidence.
       history probed); 4.4 done (the batch, `python -m app.trading.interface.batch`).
       4.5 pilot run 2026-12-13 (MSFT, NFLX as of 2026-06-12: both hold, $0.299); five
       fixes from it (`docs/track-record-pilot-2026-12.md`). API server restarted on
-      b51f9dc and both repeated (hold, hold, $0.296): fixes confirmed live
+      b51f9dc and both repeated (hold, hold, $0.296): fixes confirmed live. The batch
+      now refuses to start while the server runs another commit
 - [ ] Step 5, paper-trading execution: outline; needs a design session

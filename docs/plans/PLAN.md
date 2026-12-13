@@ -803,7 +803,9 @@ the CLI's `main`, runs, saves to the vault and appends to the track record. Thre
 The EDGAR API server on port 8000 was stale (commit `7fd608f`, research tools on
 `gpt-5.6-luna`). It was restarted on `b51f9dc` and both runs repeated (`-r2`, hold and
 hold, $0.296; the pilot spent $0.595). NFLX now cites its April 2026 10-Q; no event-loop
-errors. The reruns are scored as their own series (D47).
+errors. The reruns are scored as their own series (D47). From then on the batch refuses
+to start unless the server reports this checkout's commit (asked by the user 2026-12-13:
+restart the server before every run).
 
 **4.6 The other 9 backdated runs (paid, asked first: about $1.53).** ACN, AVGO, ASML
 and FIG as of 2026-06-12; MSFT, NFLX, ACN, AVGO and ASML as of 2026-03-13. They can be
