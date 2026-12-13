@@ -82,3 +82,43 @@ as what could validate it"). The ruling is applied as D32–D33 say. A buy would
 Both runs are HOLD, as the step 2 runs on the same tickers and date were before the
 trader existed, so the trader's no trade agrees with the pipeline's verdict. Two runs say
 nothing about whether it ever buys. The buy path is still unrun live.
+
+## Paid: the risk panel and the manager replayed on a buy
+
+With no buy from two runs, the user approved a replay of only the stages after the
+trader: ACN's state right after its trader (thread `trader-check-acn-2026-12-12`) copied
+to a new thread `trader-replay-acn-buy-2026-12-12`, with Python's buy proposal in place of
+the trader's no trade, then the risk panel, `risk_close` and the synthesizer run live. To
+rerun on a new thread:
+
+    uv run python -m scripts.replay_risk_on_buy trader-check-acn-2026-12-12 NEW_THREAD
+
+The trader's choice is what this skips: the buy is forced, and its reasons reuse three
+claims ACN's trader itself cited for the case in favour. Nothing was written to the vault.
+
+| | |
+|---|---|
+| Cost | $0.034 (risk panel $0.024, Risk Judge $0.010) |
+| Proposal | buy, 10% (cap), entry 238.93, stop 217.46, 3 months |
+| Manager | halve 4, reject 1: **halve** |
+| Final | buy 5%, same entry, stop and horizon; verdict **BUY** |
+
+**What the plan asked, checked against the checkpoint.**
+
+- *The proposal's numbers match the technical report.* The checkpointed report has close
+  238.93 and ATR(14) 10.7356. Stop 238.93 − 2 × 10.7356 = 217.46, 8.99% below the entry;
+  1% ÷ 8.99% = 11.1%, capped at 10%. The pack opens with exactly those figures.
+- *The risk panel addresses the proposal.* 8 of 9 turns name its stop or horizon. The
+  neutral opener: "reaching the stop would terminate the position, while the three-month
+  horizon may not encompass longer-running legal or leverage developments"; the
+  conservative: "The stop makes the proposed loss boundary explicit but does not remove
+  gap or post-horizon risk." No turn discusses the 10% size itself.
+- *The ruling is applied as D32–D33 say.* 4 of 5 is a majority for halve; Python halved
+  10% to 5% and kept the stop and horizon; verdict buy (approved or halved). The manager's
+  reasoning names why halve rather than reject: the AFS investigation against cash
+  generation and a cheap valuation versus its own history.
+
+**What this shows.** With live models, the panel reviews a sized proposal's stop and
+horizon, and the manager's ruling changes the size as the rules say. What has not run
+live is the trader choosing buy: in two runs it chose no trade, agreeing with the
+pipeline's HOLD on both tickers.

@@ -13,7 +13,8 @@ with the evidence beside it.
 `docs/valuation-live-check-2026-12-12.md`). Step 2 done: every criterion ticked, the
 Pipeline check accepted with a caveat carried to step 4 (record in
 `docs/insider-live-check-2026-12-12.md`). Step 3 built (D26–D38): every phase in; its
-two paid runs (MSFT, ACN) both chose no trade, so the buy path did not run live. Steps
+two paid runs (MSFT, ACN) both chose no trade; a replay of the risk panel and manager on
+a buy closed the rest. The trader has not yet chosen buy live. Steps
 4–5 are outlined; each gets its own design session, which writes its detailed criteria,
 before it starts.
 
@@ -606,15 +607,18 @@ memo gains its proposal section.
 - [x] Paid, asked first: one MSFT run as of 2026-12-12, ~$0.25, cap $0.60. Ran
       2026-12-13: completed, $0.162, 454 s; the trader chose no trade, approved 5 of 5
       A second run on ACN, approved after: $0.168, 538 s, also no trade, approved 5 of 5
-- [ ] The proposal's numbers match the checkpointed technical report, checked by hand.
-      Not exercised: the proposal was no trade, so it has no numbers
-- [ ] The risk panel's turns address the proposal (at least one factor or argument
-      names its size, stop or horizon). 6 of 9 turns name the no-trade proposal; none
-      can name a size, stop or horizon it does not have
+- [x] The proposal's numbers match the checkpointed technical report, checked by hand.
+      Both runs' proposals were no trade, with no numbers; a replay of the risk panel and
+      manager on ACN with Python's buy (approved, $0.034) shows 10%, stop 217.46, as the
+      report's close 238.93 and ATR 10.7356 give
+- [x] The risk panel's turns address the proposal (at least one factor or argument
+      names its size, stop or horizon). On the runs' no trade, 6 of 9 turns name it; on
+      the replayed buy, 8 of 9 name its stop or horizon. None discusses the size
 - [x] The manager's ruling is applied as D32–D33 say, checked against the samples:
-      approve ×5 on no trade gives hold
-- [ ] Result written up in `docs/trader-live-check-<date>.md`; plan ticked; STATUS
-      updated; `npm run check` passes and its result is reported
+      approve ×5 on no trade gives hold; on the replayed buy, halve 4 to 1 gives buy 5%
+- [x] Result written up in `docs/trader-live-check-2026-12-13.md`; plan ticked; STATUS
+      updated; `npm run check` passes and its result is reported. Caveat: the trader has
+      not chosen buy in a live run; its buy is replayed, not chosen
 
 ### Step 4 — Track record
 
