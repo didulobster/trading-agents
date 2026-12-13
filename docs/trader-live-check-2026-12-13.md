@@ -59,3 +59,26 @@ it is covered only by the stub-model tests (3.3–3.5) and the free ATR check ab
 
 Other gaps the memo lists are the pipeline's usual ones (a quote not found in its report,
 reused claim ids, the debate's round cap, unfalsifiable triggers); none comes from step 3.
+
+## Paid: one ACN run
+
+The MSFT run never reached the buy path, so the user approved a second run on ACN:
+thread `trader-check-acn-2026-12-12`, `as_of` 2026-12-12, cap $0.60.
+
+| | |
+|---|---|
+| Outcome | completed, 538 s |
+| Cost | $0.168 (63 events, no ledger gap); fundamentals $0.123 of it, trader $0.0005 |
+| Trader | **no trade** ("a genuine balance rather than a clear edge") |
+| Manager | approve, 5 of 5 |
+| Verdict | HOLD |
+
+The same result as MSFT. 6 of 9 risk turns name the no-trade proposal, and the neutral
+opener frames the panel's job around it ("what could make that restraint costly as well
+as what could validate it"). The ruling is applied as D32–D33 say. A buy would have been
+10% with a stop at 217.46 (the free check's figures; the checkpointed report has close
+238.93 and ATR(14) 10.7356).
+
+Both runs are HOLD, as the step 2 runs on the same tickers and date were before the
+trader existed, so the trader's no trade agrees with the pipeline's verdict. Two runs say
+nothing about whether it ever buys. The buy path is still unrun live.

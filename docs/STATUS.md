@@ -64,8 +64,8 @@ with its evidence.
       - [x] 3.3 Trader node: chooses a side; Python sizes the proposal
       - [x] 3.4 Risk panel reviews the proposal
       - [x] 3.5 The manager rules approve / halve / reject; the memo shows the proposal
-      - [ ] 3.6 Live check: free ATR check passed on six tickers; the paid MSFT run
-            completed ($0.162) but the trader chose no trade, so the buy path did not
-            run live (`docs/trader-live-check-2026-12-13.md`)
+      - [ ] 3.6 Live check: free ATR check passed on six tickers; paid runs on MSFT
+            ($0.162) and ACN ($0.168) completed, but the trader chose no trade in both,
+            so the buy path did not run live (`docs/trader-live-check-2026-12-13.md`)
 - [ ] Step 4, track record: outline; needs a design session
 - [ ] Step 5, paper-trading execution: outline; needs a design session

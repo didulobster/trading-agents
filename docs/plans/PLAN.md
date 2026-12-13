@@ -13,7 +13,7 @@ with the evidence beside it.
 `docs/valuation-live-check-2026-12-12.md`). Step 2 done: every criterion ticked, the
 Pipeline check accepted with a caveat carried to step 4 (record in
 `docs/insider-live-check-2026-12-12.md`). Step 3 built (D26–D38): every phase in; its
-paid check ran, but the trader chose no trade, so the buy path did not run live. Steps
+two paid runs (MSFT, ACN) both chose no trade, so the buy path did not run live. Steps
 4–5 are outlined; each gets its own design session, which writes its detailed criteria,
 before it starts.
 
@@ -605,6 +605,7 @@ memo gains its proposal section.
       1e-14; `docs/trader-live-check-2026-12-13.md`, `scripts/trader_atr_check.py`)
 - [x] Paid, asked first: one MSFT run as of 2026-12-12, ~$0.25, cap $0.60. Ran
       2026-12-13: completed, $0.162, 454 s; the trader chose no trade, approved 5 of 5
+      A second run on ACN, approved after: $0.168, 538 s, also no trade, approved 5 of 5
 - [ ] The proposal's numbers match the checkpointed technical report, checked by hand.
       Not exercised: the proposal was no trade, so it has no numbers
 - [ ] The risk panel's turns address the proposal (at least one factor or argument
