@@ -102,7 +102,9 @@ _PROVIDERS: dict[str, ProviderSpec] = {
         max_tokens_param="max_completion_tokens",
         # Verified live on gpt-5.6-luna 2026-09-11: "none" accepted,
         # "minimal" rejected. Supported: none/low/medium/high/xhigh.
-        reasoning_effort_models=("gpt-5.",),
+        # gpt-6-luna's model page (2026-12-13) lists none through max,
+        # default medium, and function tools only with "none".
+        reasoning_effort_models=("gpt-5.", "gpt-6-luna"),
     ),
     # Escape hatch: any endpoint speaking the OpenAI dialect, named
     # explicitly via LLM_PROVIDER because its model ids carry no prefix

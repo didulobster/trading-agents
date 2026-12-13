@@ -102,7 +102,8 @@ Because routing is per model id, splitting roles across providers is a
 | Roles | Model | Why |
 | --- | --- | --- |
 | `answer` (`/ask`), `extraction` (`/extract`) | `deepseek-v4-flash` | Reads filing tables reliably |
-| `agent`, `decomposer`, `news_digest`, `technical`, `debate`, `risk_panel`, `research_manager`, `risk_judge` | `gpt-5.6-luna` | About half the cost, and faster |
+| `decomposer`, `news_digest`, `technical`, `debate`, `risk_panel`, `research_manager`, `risk_judge` | `gpt-6-luna` | Same price as Haiku 5.5, half of gpt-5.6-luna's; replaced gpt-5.6-luna on 2026-12-13 |
+| `agent`, `trader`, and any role left unset | `claude-haiku-5-5` (`LLM_CLAUDE_MODEL`) | The default |
 
 **Why the two server-side roles went back to DeepSeek.** An all-Luna ACN run
 (as-of 2026-08-28) cost $0.120 in 418 s. That's half of DeepSeek's ~$0.24 /
