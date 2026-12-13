@@ -20,6 +20,7 @@ from app.trading.infrastructure.run_log import capture_terminal_log
 
 # The run lifecycle lives in runner.py so the API cannot drift from it. The
 # private names stay importable from here for the tests that pin them.
+from app.trading.infrastructure.track_record_port import git_commit
 from app.trading.interface.runner import (  # noqa: F401
     DEFAULT_MAX_USD,
     DEFAULT_WALL_CLOCK_TIMEOUT_S,
@@ -27,6 +28,7 @@ from app.trading.interface.runner import (  # noqa: F401
     _describe_stale_budget,
     _humanize,
     default_thread_id,
+    record_finished_run,
     start_or_resume,
 )
 from app.trading.interface.runner import save_vault_artifacts as _save_vault_artifacts
@@ -41,6 +43,7 @@ async def run(
     wall_clock_timeout_s: float = DEFAULT_WALL_CLOCK_TIMEOUT_S,
 ) -> dict | None:
     thread_id = thread_id or default_thread_id(ticker, analysts)
+    commit = git_commit()
     if analysts is not None:
         print(f"Analysts: {', '.join(sorted(analysts))} (others skipped)")
     async with build_checkpointer() as checkpointer:
@@ -66,6 +69,9 @@ async def run(
     )
     result = outcome.result
     assert result is not None  # None only when refused, handled above
+    entry = record_finished_run(outcome, git_commit=commit)
+    if entry is not None:
+        print(f"[track record] logged: {entry.kind} run, verdict {entry.verdict.value}")
 
     fundamentals = result.get("fundamentals_report")
     if fundamentals is not None:

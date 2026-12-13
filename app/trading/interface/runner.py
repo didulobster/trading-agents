@@ -15,19 +15,27 @@ leave part of it out.
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
 from typing import Literal
 
 from app.trading.application.debate_router import MAX_ROUNDS
 from app.trading.application.risk_router import RISK_MAX_ROUNDS
 from app.trading.domain.budget import RunBudget, RunTermination
+from app.trading.domain.track_record import TrackRecordEntry, entry_from_run, finished_memo
 from app.trading.infrastructure.cost_log import log_run_summary
 from app.trading.infrastructure.debate_port import save_debate_transcript
 from app.trading.infrastructure.decision_memo_port import save_decision_memo
 from app.trading.infrastructure.graph import ANALYST_CHAINS
 from app.trading.infrastructure.news_digest_port import save_sentiment_report
 from app.trading.infrastructure.risk_port import save_risk_transcript
+from app.trading.infrastructure.track_record_port import (
+    TRACK_RECORD,
+    append_entry,
+    latest_close_date,
+)
 
 # Gate B (Phase 6 plan §0): recursion_limit is a GLOBAL super-step budget for
 # the whole invocation, not per-cycle — Phase 5's "2 * MAX_ROUNDS + 12" only
@@ -236,6 +244,36 @@ def _log_summary(
         wall_clock_s=time.monotonic() - wall_clock_start,
         resumed=resumed,
     )
+
+
+def record_finished_run(
+    outcome: RunOutcome,
+    *,
+    git_commit: str,
+    latest_close: Callable[[], date] = latest_close_date,
+    path: Path = TRACK_RECORD,
+) -> TrackRecordEntry | None:
+    """Append a run that just finished to the track record (D42).
+
+    A replayed thread was logged when it ran, so only a started or resumed
+    run is appended; one that aborted or hit its cap has no entry.
+    `git_commit` is read before the run starts, since another session can
+    switch the checkout while it runs.
+    """
+    if outcome.status not in ("started", "resumed") or outcome.result is None:
+        return None
+    if finished_memo(outcome.result) is None:
+        return None
+    entry = entry_from_run(
+        outcome.result,
+        thread_id=outcome.thread_id,
+        run_at=datetime.now(timezone.utc),
+        latest_close=latest_close(),
+        git_commit=git_commit,
+    )
+    assert entry is not None  # a finished memo always makes an entry
+    append_entry(entry, path)
+    return entry
 
 
 def save_vault_artifacts(result: dict, run_log: str) -> list:

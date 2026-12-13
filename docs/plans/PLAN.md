@@ -681,17 +681,27 @@ come in their own PRs. Step 4 stays in progress until the bar is read (4.7).
 **4.1 The track record.** A `TrackRecordEntry` built from a finished run's state; the
 runner appends it; step 3's two runs are backfilled.
 
-- [ ] A test builds an entry from a stub run's state: every field of D42; the `as_of`
-      close equals the technical report's last close
-- [ ] Live or backdated: live when no close exists after `as_of` at run time (a Saturday
+- [x] A test builds an entry from a stub run's state: every field of D42; the `as_of`
+      close equals the technical report's last close (`test_track_record.py`, 20 tests)
+- [x] Live or backdated: live when no close exists after `as_of` at run time (a Saturday
       run with `as_of` the Friday is live; with `as_of` the Thursday, backdated); tests
-      for both, and for a run on a market holiday
-- [ ] A finished run appends exactly one line, parsed back to an equal entry; an aborted
-      run appends nothing; a run over the cost cap appends nothing
-- [ ] Backfill: `docs/track-record.jsonl` holds two lines, MSFT and ACN as of 2026-12-12,
+      for both, and for a run on a market holiday (Thanksgiving 2026)
+- [x] A finished run appends exactly one line, parsed back to an equal entry; an aborted
+      run appends nothing; a run over the cost cap appends nothing; nor does a replayed
+      or refused one
+- [x] Backfill: `docs/track-record.jsonl` holds two lines, MSFT and ACN as of 2026-12-12,
       both live, verdict hold, each close equal to its checkpointed technical report's
-      (threads `trader-check-msft-2026-12-12`, `trader-check-acn-2026-12-12`)
-- [ ] Every rule broken on purpose fails a test (mutations reported)
+      (threads `trader-check-msft-2026-12-12`, `trader-check-acn-2026-12-12`): 439.91
+      and 238.93, commits `32ad192fc381` and `8f16928d1ce1`
+      (`scripts/backfill_track_record.py`)
+- [x] Every rule broken on purpose fails a test: 11 of 11 mutations caught
+
+Settled while building: the CLI appends the entry, through the runner's
+`record_finished_run`; the API does not, since paid runs go through the CLI and the
+batch script. The commit is read before the run starts (another session can switch the
+checkout mid-run), and "-dirty" marks uncommitted changes to tracked files. `models`
+maps each node to the model its cost events name. Live or backdated is judged against
+QQQ's last bar on the day the entry is logged.
 
 **4.2 Scoring.** Pure functions for excess return and the bar, and a script that
 fetches adjusted closes and prints the report.

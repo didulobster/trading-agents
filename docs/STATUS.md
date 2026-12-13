@@ -73,6 +73,7 @@ with its evidence.
             trader has not chosen buy live
 - [ ] Step 4, track record: designed with the user 2026-12-13 (PLAN.md D39–D51,
       phases 4.1–4.7); a 2-run pilot (MSFT, NFLX), $1 approved, comes before any
-      other paid run; live batches start with the same two; money approved per stage;
-      not started
+      other paid run; live batches start with the same two; money approved per stage.
+      Building: 4.1 done (track record entry, the CLI appends it, step 3's two runs
+      backfilled)
 - [ ] Step 5, paper-trading execution: outline; needs a design session
