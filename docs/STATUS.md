@@ -43,6 +43,11 @@ Built so far:
 
 Every check PROCESS.md lists is built.
 
+## Models
+
+- [x] `gpt-6-luna` priced and sent `reasoning_effort="none"` with tools (2026-12-13).
+      The `.env` roles that ran `gpt-5.6-luna` run it now. No paid run has used it yet
+
 ## Plan (`docs/plans/PLAN.md`)
 
 From fundamentals to paper trading, in five steps. Each criterion is ticked in the plan

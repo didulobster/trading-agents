@@ -115,6 +115,17 @@ MODEL_PRICING: dict[str, dict[str, float]] = {
         "cache_write": 0.25,
         "cache_read": 0.02,
     },
+    # GPT-6 Luna. Standard-context rates; over 272K input tokens OpenAI bills
+    # $0.20/$0.75 with $0.02 cache reads. Cache writes price as input here,
+    # for the same shim reason as gpt-5.6-luna above.
+    #
+    # Verified 2026-12-13 against https://developers.openai.com/api/docs/pricing
+    "gpt-6-luna": {
+        "input": 0.10,
+        "output": 0.50,
+        "cache_write": 0.125,
+        "cache_read": 0.01,
+    },
 }
 
 _REQUIRED_KEYS = frozenset({"input", "output", "cache_write", "cache_read"})

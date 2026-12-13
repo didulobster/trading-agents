@@ -43,6 +43,7 @@ from app.shared.llm.openai_compat import (
         ("deepseek-v4-pro", "deepseek"),
         ("gpt-4.1-nano", "openai"),
         ("gpt-5.6-luna", "openai"),
+        ("gpt-6-luna", "openai"),
         # An id nothing matches must not silently pick a paid third party.
         ("some-unknown-model", "anthropic"),
         (None, "anthropic"),
@@ -723,6 +724,33 @@ async def test_gpt_5x_with_tools_pins_reasoning_effort_none(openai_capture, outp
         output_config=output_config,
     )
     assert sent["reasoning_effort"] == "none"
+
+
+@pytest.mark.anyio
+async def test_gpt_6_luna_with_tools_sends_reasoning_effort_none(openai_capture):
+    """gpt-6-luna's default effort is "medium", and its model page says Chat
+    Completions takes function tools only with reasoning_effort "none"."""
+    shim, sent = openai_capture
+    await shim.messages.create(
+        model="gpt-6-luna",
+        max_tokens=512,
+        messages=[{"role": "user", "content": "hi"}],
+        tools=[{"name": "f", "input_schema": {"type": "object"}}],
+        tool_choice={"type": "tool", "name": "f"},
+    )
+    assert sent["reasoning_effort"] == "none"
+    assert sent["max_completion_tokens"] == 512
+
+
+def test_gpt_6_luna_is_priced_so_the_budget_guards_can_fire():
+    from app.shared.llm.pricing import MODEL_PRICING
+
+    assert MODEL_PRICING["gpt-6-luna"] == {
+        "input": 0.10,
+        "output": 0.50,
+        "cache_write": 0.125,
+        "cache_read": 0.01,
+    }
 
 
 @pytest.mark.anyio
