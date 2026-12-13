@@ -815,6 +815,11 @@ ran (D45). Its two hand checks move to 4.7.
 
 - [ ] Before each batch: the EDGAR API server restarted on the checkout (the batch
       refuses otherwise)
+- [x] The batch refuses an `as_of` that has not closed yet, `as_of` today included:
+      such a run sees data only up to today but is logged and scored as of the later
+      date. Asked on 2026-12-13 to run January's batch, nothing stopped it; the user
+      chose to wait. The dry run still prints a later date's plan
+      (`test_batch.py`, 2 tests; 3 of 3 mutations caught)
 - [ ] January batch, `as_of` 2026-12-31, run 2–3 January 2027: MSFT and NFLX, two live
       entries
 - [x] Step 2's caveat: the first claims that cite `insider` are checked by hand against
