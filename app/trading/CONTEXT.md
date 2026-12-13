@@ -54,3 +54,23 @@ _Avoid_: scheduled sale
 **Fundamentals report**:
 The analyst report trading makes from a fundamentals memo, and the form in which it enters the evidence pack.
 _Avoid_: fundamentals memo, fundamentals analysis
+
+**Live run**:
+A full run whose `as_of` is the most recent close when it runs: a Saturday run with `as_of` the Friday is live. Only live runs can show whether verdicts beat the benchmark, because no model in it can remember what came next.
+_Avoid_: forward run, production run
+
+**Backdated run**:
+A full run whose `as_of` is before the most recent close when it runs. Every data source is cut off at `as_of`, but the models may remember what happened after it, so its score is an upper bound, not evidence.
+_Avoid_: replay (that is restarting one stage of a run from its checkpoint), backtest
+
+**Track record**:
+The log of every finished decision memo, one entry per run, live or backdated. Aborted runs are not in it.
+_Avoid_: history, results, performance log
+
+**Benchmark**:
+The index fund every decision memo's return is measured against.
+_Avoid_: market, index
+
+**Excess return**:
+A ticker's return from a decision memo's `as_of` close to the close a horizon later, minus the benchmark's return over the same span. Every verdict has one; a verdict is judged by whether buys' excess returns beat holds', and holds' beat sells'.
+_Avoid_: alpha, outperformance, P&L (no trade was made)

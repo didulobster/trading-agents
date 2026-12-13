@@ -71,5 +71,6 @@ with its evidence.
             panel and manager on an ACN buy ($0.034) reviewed its stop and horizon and
             halved it to 5% (`docs/trader-live-check-2026-12-13.md`). Caveat: the
             trader has not chosen buy live
-- [ ] Step 4, track record: outline; needs a design session
+- [ ] Step 4, track record: designed with the user 2026-12-13 (PLAN.md D39–D50,
+      phases 4.1–4.6); $10 budget approved; not started
 - [ ] Step 5, paper-trading execution: outline; needs a design session
