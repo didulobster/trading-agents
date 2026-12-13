@@ -838,6 +838,16 @@ dry run, ask the user with the count and cost, run, then score and count.
       size and stop against the checkpointed technical report, and the risk panel's
       review of them; how often the trader chooses buy, sell and no trade is counted.
       So far no trade 6 of 6 (step 3's two, the pilot's four); no buy to check yet
+- [x] Why no trade 6 of 6, read from the checkpoints (free, 2026-12-13): every Research
+      Manager thesis called the debate "a genuine tension", "contest" or "balance", and
+      every trader turned that into no trade under its rule "a balanced or unclear case is
+      a reason for no trade". Every debate ran to the round cap. The Research Manager's
+      rule 3 still said the Risk Judge decides buy/sell/hold and told it not to lean;
+      since step 3 the trader chooses the side from its thesis. Rule 3 now says so and
+      asks which side's evidence the debate supports more strongly, balanced only when it
+      is. The trader's rule is unchanged. Not run live: January's batch is the first on
+      it, and a prompt change does not split a series (D47), so entries before it are
+      told apart by their commit
 - [ ] One batch a month after that, each logged, with the tickers the user approves
 - [ ] After each batch, the scoring report shows how many live buys have 63-day scores
 - [ ] The bar read once 8 live buys have them: pass or fail, written up, and the user

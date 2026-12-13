@@ -88,4 +88,7 @@ with its evidence.
       no buy yet for the trade check (no trade 6 of 6)
       The batch also refuses an `as_of` not yet closed (asked to run January's on
       2026-12-13: nothing stopped it); the user chose to wait for 2–3 January
+      No trade 6 of 6 traced to the Research Manager's stale rule 3 (told the Risk Judge
+      picks the side, not to lean; every thesis said "balanced"); rewritten to name the
+      trader and ask which side is stronger. First live on January's batch
 - [ ] Step 5, paper-trading execution: outline; needs a design session

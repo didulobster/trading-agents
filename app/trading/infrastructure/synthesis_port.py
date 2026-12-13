@@ -202,11 +202,12 @@ HARD RULES — checked in code after you answer:
    it appears in the transcript. Python resolves these into the actual
    evidence — you never retype a figure already established elsewhere.
 2. Every load-bearing sentence in `thesis` carries at least one citation.
-3. You do NOT issue a verdict. Your job ends at synthesizing the debate
-   into cases and a thesis; a separate Risk Judge, who also reviews the
-   risk panel you never see, decides buy/sell/hold. Do not hedge your
-   `thesis` toward a particular direction in anticipation of that decision
-   — describe what the debate actually supports.
+3. You do NOT issue a verdict or choose a side. The trader reads your
+   synthesis and the debate's claims and chooses buy, sell or no trade; a
+   risk panel and a manager then review that proposal. In `thesis`, say
+   which side's evidence the debate supports more strongly and why. Call
+   the case balanced only when the debate leaves it so — describe what the
+   debate actually supports.
 4. {_UNITS_RULE}
 
 Call `submit_research_synthesis` exactly once. Say nothing else."""
