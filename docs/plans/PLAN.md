@@ -659,8 +659,8 @@ only live runs decide step 5's bar.
 
 | Stage | Runs | Estimate |
 |---|---|---|
-| Pilot (D51), approved $1 | 2 | MSFT $0.17 + NFLX's first run about $0.31 = $0.48 |
-| The other 9 backdated (D45), decided after the pilot | 9 | 8 warm × $0.17 + FIG's first run $0.50 = $1.86 |
+| Pilot (D51), approved $1 | 2 + 2 repeated | Measured: MSFT $0.149, NFLX's first run $0.151; repeated $0.145 + $0.152; $0.595 in all |
+| The other 9 backdated (D45), decided after the pilot | 9 | 9 × $0.17 = $1.53 (a first run measured no dearer) |
 | A live batch, MSFT and NFLX, each month asked | 2 | $0.33 |
 | A live batch, all six, once the user widens it | 6 | $1.02 (FIG's first run $0.50 if it has not run yet) |
 | Look-ahead test, news probe, scoring, QQQ prices | none | $0 |
@@ -681,78 +681,133 @@ come in their own PRs. Step 4 stays in progress until the bar is read (4.7).
 **4.1 The track record.** A `TrackRecordEntry` built from a finished run's state; the
 runner appends it; step 3's two runs are backfilled.
 
-- [ ] A test builds an entry from a stub run's state: every field of D42; the `as_of`
-      close equals the technical report's last close
-- [ ] Live or backdated: live when no close exists after `as_of` at run time (a Saturday
+- [x] A test builds an entry from a stub run's state: every field of D42; the `as_of`
+      close equals the technical report's last close (`test_track_record.py`, 20 tests)
+- [x] Live or backdated: live when no close exists after `as_of` at run time (a Saturday
       run with `as_of` the Friday is live; with `as_of` the Thursday, backdated); tests
-      for both, and for a run on a market holiday
-- [ ] A finished run appends exactly one line, parsed back to an equal entry; an aborted
-      run appends nothing; a run over the cost cap appends nothing
-- [ ] Backfill: `docs/track-record.jsonl` holds two lines, MSFT and ACN as of 2026-12-12,
+      for both, and for a run on a market holiday (Thanksgiving 2026)
+- [x] A finished run appends exactly one line, parsed back to an equal entry; an aborted
+      run appends nothing; a run over the cost cap appends nothing; nor does a replayed
+      or refused one
+- [x] Backfill: `docs/track-record.jsonl` holds two lines, MSFT and ACN as of 2026-12-12,
       both live, verdict hold, each close equal to its checkpointed technical report's
-      (threads `trader-check-msft-2026-12-12`, `trader-check-acn-2026-12-12`)
-- [ ] Every rule broken on purpose fails a test (mutations reported)
+      (threads `trader-check-msft-2026-12-12`, `trader-check-acn-2026-12-12`): 439.91
+      and 238.93, commits `32ad192fc381` and `8f16928d1ce1`
+      (`scripts/backfill_track_record.py`)
+- [x] Every rule broken on purpose fails a test: 11 of 11 mutations caught
+
+Settled while building: the CLI appends the entry, through the runner's
+`record_finished_run`; the API does not, since paid runs go through the CLI and the
+batch script. The commit is read before the run starts (another session can switch the
+checkout mid-run), and "-dirty" marks uncommitted changes to tracked files. `models`
+maps each node to the model its cost events name. Live or backdated is judged against
+QQQ's last bar on the day the entry is logged.
 
 **4.2 Scoring.** Pure functions for excess return and the bar, and a script that
 fetches adjusted closes and prints the report.
 
-- [ ] Excess return from hand-computed values: the ticker 100 → 110 and QQQ 100 → 105
+- [x] Excess return from hand-computed values: the ticker 100 → 110 and QQQ 100 → 105
       over 63 trading days gives +5.0 points (10% − 5%); a horizon not yet reached gives
-      no score, not zero
-- [ ] Horizons count QQQ's trading days: an `as_of` on a weekend or holiday starts from
+      no score, not zero (`test_scoring.py`, 17 tests)
+- [x] Horizons count QQQ's trading days: an `as_of` on a weekend or holiday starts from
       the last close on or before it
-- [ ] The bar (D50) from hand-built records: 7 buys gives "not readable"; 8 buys with
+- [x] The bar (D50) from hand-built records: 7 buys gives "not readable"; 8 buys with
       buys' mean above 0 and above holds' passes; buys above 0 but below holds fails;
       backdated entries that would pass are never counted; series with different models
       are scored apart
-- [ ] The report prints, per series and per kind (live, backdated): counts by verdict,
+- [x] The report prints, per series and per kind (live, backdated): counts by verdict,
       mean excess return by verdict at 21/63/126 days, the buy count, and the bar as
       pass, fail or not readable. Backdated scores carry "upper bound, not evidence"
-- [ ] Run on the two backfilled entries (free): the 21-day scores are not reached yet
+- [x] Run on the two backfilled entries (free): the 21-day scores are not reached yet
       and the report says so
-- [ ] Every rule broken on purpose fails a test (mutations reported)
+- [x] Every rule broken on purpose fails a test: 13 of 13 mutations caught
+
+Settled while building: with no scored hold to compare against, the bar is not readable.
+UNRESOLVED memos are listed with their count only. Series are told apart by the whole
+node-to-model map. `scripts/score_track_record.py` prints the report; on the two
+backfilled entries it shows each horizon "not reached" and the bar "not readable, 0 of 8
+buys scored at 63 days".
 
 **4.3 Look-ahead.** A free test that the run sees nothing after `as_of`, a checkpoint
 audit, and a probe of Finnhub's news history.
 
-- [ ] With stub vendors that serve prices, filings, Form 4s and news dated after
+- [x] With stub vendors that serve prices, filings, Form 4s and news dated after
       `as_of`, a stub-model run's state holds nothing dated after `as_of`; removing any
-      one source's bound fails the test
-- [ ] `scripts/audit_lookahead.py THREAD` prints the latest date of every price bar,
+      one source's bound fails the test. Built as each source's own bound, removed one at
+      a time against the whole free suite: 13 of 16 mutations caught. Caught: news;
+      Form 4s; 10-K facts and shares; the research tools' `filed_before` and its clamp;
+      the price filter in both vendor helpers and the last-resort check behind it; the
+      valuation close "on or before" and its refusal of later dates. Missed, three
+      request-side bounds (yfinance's and Finnhub's `end`, valuation's `end`): each has
+      the filter or the "on or before" behind it, which the suite does pin, so dropping
+      one alone lets no later bar through
+- [x] `scripts/audit_lookahead.py THREAD` prints the latest date of every price bar,
       filing, Form 4 and article in a checkpoint; run on step 3's MSFT checkpoint (free)
-      every date is on or before 2026-12-12
-- [ ] Free probe: Finnhub company news for MSFT in the 14 days before 2026-03-13 and
-      before 2026-06-12 returns articles, counted. If a window is empty, the dates in
-      D45 move and the user is told before 4.5
+      every date is on or before 2026-12-12. Built as a walk over the whole state, so a
+      source added later is audited too (`test_lookahead_audit.py`, 6 tests). Price bars
+      are not kept in state, so prices are checked as the technical report's last close
+      against the vendor's close on `as_of`. MSFT: latest Form 4 2026-11-12, article
+      2026-12-12, last close 439.91 = the vendor's on 2026-12-11; ACN the same (Form 4
+      2026-11-05, close 238.93). Both PASS
+- [x] Free probe: Finnhub company news for MSFT in the 14 days before 2026-03-13 and
+      before 2026-06-12 returns articles, counted. Run for all six tickers: every window
+      has articles, as many as the live date's (MSFT 242 and 249, against 248 on
+      2026-12-12; FIG the fewest, 29 and 20). MSFT and AVGO hit the vendor's cap of
+      about 250 and cover 3 to 9 days, as live runs do (known gap #3). D45's dates stand
 
 **4.4 The batch script.** `scripts/run_batch.py --as-of DATE [TICKERS]` runs each ticker
 in turn with a $0.60 cap and logs each finished memo.
 
-- [ ] With a stub runner: six tickers give six runs in order; a failed run is reported
-      and the batch goes on; the total cost is printed
-- [ ] `--dry` names each run and its estimated cost and calls nothing: the six tickers
-      as of 2026-12-31 print about $1.0
-- [ ] `npm run check` passes
+- [x] With a stub runner: six tickers give six runs in order; a failed run is reported
+      and the batch goes on; the total cost is printed (`test_batch.py`, 7 tests)
+- [x] `--dry` names each run and its estimated cost and calls nothing: the six tickers
+      as of 2026-12-31 print about $1.0 ($1.02, plus up to $0.33 for each ticker whose
+      filings are not in the corpus yet)
+- [x] `npm run check` passes: 1425 passed, 1 skipped, coverage 85.13%. 7 of 7 mutations
+      caught
+
+Settled while building: the batch is `app.trading.interface.batch` (run with
+`uv run python -m app.trading.interface.batch`), not a script, so it is type-checked and
+tested with the app. Each run is the command line's own: `cli.run_and_save`, taken out of
+the CLI's `main`, runs, saves to the vault and appends to the track record. Threads are
+`track-TICKER-AS_OF`, and `--thread-suffix -r2` retries on new ones.
 
 **4.5 The pilot (paid, asked first: 2 runs, about $0.48).** MSFT and NFLX as of
-2026-06-12 (D51).
+2026-06-12 (D51). Ran 2026-12-13: both completed, hold, $0.299 in all. Written up in
+`docs/track-record-pilot-2026-12.md`.
 
-- [ ] Two backdated entries in the track record, each with its git commit, or the
-      failure explained, fixed and the run repeated (asked first)
-- [ ] The look-ahead audit on both checkpoints: every date on or before 2026-06-12
-- [ ] NFLX's filings are fetched from EDGAR and its fundamentals report is built from
-      filings filed on or before 2026-06-12
-- [ ] NFLX's technical report is continuous across the split: no 10× jump in its closes,
+- [x] Two backdated entries in the track record, each with its git commit, or the
+      failure explained, fixed and the run repeated (asked first). Both logged at
+      `956daf1f7ff8`; NFLX's was wrongly marked dirty (fix 3) and corrected
+- [x] The look-ahead audit on both checkpoints: every date on or before 2026-06-12. Both
+      PASS; each last close equals the vendor's on 2026-06-12
+- [x] NFLX's filings are fetched from EDGAR and its fundamentals report is built from
+      filings filed on or before 2026-06-12. It cites only its 10-Ks filed 2025-01-27 and
+      2026-01-23. But ingestion fetched today's latest 10-Q, not June's, so the run had
+      no 10-Q at all (fix 1)
+- [x] NFLX's technical report is continuous across the split: no 10× jump in its closes,
       and its ATR and moving averages match an independent computation on split-adjusted
-      closes
-- [ ] Both runs scored at 21/63/126 days; each excess return matches a hand computation
-      from the adjusted closes of the ticker and QQQ
-- [ ] Each run's measured cost replaces its estimate in the cost table
-- [ ] Whatever broke is fixed with a test; result written up in
-      `docs/track-record-pilot-2026-12.md`
-- [ ] `npm run check` passes; plan ticked; STATUS updated; PR merged on the user's yes
+      closes (largest day +13.8% / −10.1%; SMA(50), SMA(200), ATR(14) and close equal)
+- [x] Both runs scored at 21/63/126 days; each excess return matches a hand computation
+      from the adjusted closes of the ticker and QQQ (MSFT +1.6/+31.2/+24.0 points,
+      NFLX −7.9/+1.6/−12.0)
+- [x] Each run's measured cost replaces its estimate in the cost table
+- [x] Whatever broke is fixed with a test; result written up in
+      `docs/track-record-pilot-2026-12.md`. Five fixes, each caught by its test when
+      reverted (7 mutations): ingestion bounded by the run's date; the batch in one event
+      loop; the track record left out of the dirty check; series split only by a shared
+      node on another model; an empty news answer stated as one
+- [ ] `npm run check` passes; plan ticked; STATUS updated; PR merged on the user's yes.
+      Check passes (1434 passed, 1 skipped, coverage 85.32%); waits on the merge
 
-**4.6 The other 9 backdated runs (paid, asked first: about $1.86).** ACN, AVGO, ASML
+The EDGAR API server on port 8000 was stale (commit `7fd608f`, research tools on
+`gpt-5.6-luna`). It was restarted on `b51f9dc` and both runs repeated (`-r2`, hold and
+hold, $0.296; the pilot spent $0.595). NFLX now cites its April 2026 10-Q; no event-loop
+errors. The reruns are scored as their own series (D47). From then on the batch refuses
+to start unless the server reports this checkout's commit (asked by the user 2026-12-13:
+restart the server before every run).
+
+**4.6 The other 9 backdated runs (paid, asked first: about $1.53).** ACN, AVGO, ASML
 and FIG as of 2026-06-12; MSFT, NFLX, ACN, AVGO and ASML as of 2026-03-13. They can be
 trimmed if the pilot shows the upper-bound score is not worth them.
 

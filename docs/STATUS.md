@@ -73,6 +73,13 @@ with its evidence.
             trader has not chosen buy live
 - [ ] Step 4, track record: designed with the user 2026-12-13 (PLAN.md D39–D51,
       phases 4.1–4.7); a 2-run pilot (MSFT, NFLX), $1 approved, comes before any
-      other paid run; live batches start with the same two; money approved per stage;
-      not started
+      other paid run; live batches start with the same two; money approved per stage.
+      Building: 4.1 done (track record entry, the CLI appends it, step 3's two runs
+      backfilled); 4.2 done (excess return over QQQ, the bar, the scoring report);
+      4.3 done (look-ahead: every source's bound tested, the checkpoint audit, news
+      history probed); 4.4 done (the batch, `python -m app.trading.interface.batch`).
+      4.5 pilot run 2026-12-13 (MSFT, NFLX as of 2026-06-12: both hold, $0.299); five
+      fixes from it (`docs/track-record-pilot-2026-12.md`). API server restarted on
+      b51f9dc and both repeated (hold, hold, $0.296): fixes confirmed live. The batch
+      now refuses to start while the server runs another commit
 - [ ] Step 5, paper-trading execution: outline; needs a design session

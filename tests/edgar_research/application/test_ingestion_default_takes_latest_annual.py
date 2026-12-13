@@ -106,3 +106,22 @@ def test_limit_one_is_the_annual_report():
 def test_an_explicit_form_type_is_taken_as_asked():
     picked = _ingested(_FakeEdgar(["10-K", "10-Q", "8-K"], ACN), form_types=["8-K"], limit=2)
     assert picked == ["8-K-2026-10-01", "8-K-2026-07-10"]
+
+
+def test_latest_means_latest_as_of_filed_before():
+    """Step 4's pilot: a run dated 2026-06-12 asking for NFLX's latest 10-Q
+    got the October one, which its retrieval bound then hid."""
+    picked = _ingested(
+        _FakeEdgar(["10-K", "10-Q", "8-K"], ACN), limit=3, filed_before=date(2026, 6, 17)
+    )
+    assert picked == ["10-K-2025-10-10", "10-K-2024-10-03", "10-Q-2026-03-19"]
+
+
+def test_filed_before_includes_its_own_day_and_bounds_an_explicit_form_type():
+    picked = _ingested(
+        _FakeEdgar(["10-K", "10-Q", "8-K"], ACN),
+        form_types=["10-Q"],
+        limit=1,
+        filed_before=date(2026, 6, 18),
+    )
+    assert picked == ["10-Q-2026-06-18"]

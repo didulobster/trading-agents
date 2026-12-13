@@ -756,6 +756,9 @@ async def _dispatch(name: str, inputs: dict) -> str:
             payload = {"ticker": inputs["ticker"], "limit": inputs.get("limit") or 3}
             if inputs.get("form_type"):
                 payload["form_type"] = inputs["form_type"]
+            # Without it a backdated run asking for "the latest 10-Q" got
+            # today's, which retrieval then hid (NFLX, step 4's pilot).
+            payload.update(_as_of_bound())
             resp = await _call("post", "/ingest", "/ingest_ticker", json=payload)
             if isinstance(resp, str):
                 return resp

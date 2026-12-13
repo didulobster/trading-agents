@@ -154,6 +154,9 @@ class IngestRequest(BaseModel):
     # Re-run filings a previous ingest marked FAILED (they are skipped
     # otherwise). See IngestionService.ingest_security.
     retry_failed: bool = False
+    # "Latest" as of this date, inclusive: a historical run must fetch the
+    # filings it could have read, not today's. See /latest-filings.
+    filed_before: date | None = None
 
 
 class LatestFilingsRequest(BaseModel):
@@ -373,6 +376,7 @@ async def ingest_endpoint(req: IngestRequest, request: Request):
             limit=req.limit,
             since=since,
             retry_failed=req.retry_failed,
+            filed_before=req.filed_before,
         )
 
     return {"status": "ok", "ticker": req.ticker, "limit": req.limit}

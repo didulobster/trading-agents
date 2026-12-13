@@ -436,6 +436,30 @@ async def test_zero_relevant_articles_is_declared_absence_not_neutrality():
 
 
 @pytest.mark.anyio
+async def test_an_empty_vendor_answer_is_not_called_irrelevant_news():
+    """Step 4's pilot: Finnhub once answered an empty list for MSFT, and the
+    memo said no article was about MSFT, a finding about news it never saw."""
+    empty = SentimentSummary(
+        ticker="ACN",
+        as_of_date=AS_OF,
+        positive=0,
+        negative=0,
+        neutral=0,
+        net_score=0.0,
+        article_count=0,
+        excluded_by_relevance=0,
+    )
+    state = _synth_state(news_digest=_digest([]), sentiment_summary=empty)
+
+    memo = (await nodes.synthesizer_node(state))["decision_memo"]
+    gaps = " ".join(memo.data_gaps)
+
+    assert "the news vendor (finnhub) returned no articles at all" in gaps
+    assert "primarily about" not in gaps
+    assert memo.evidence == []
+
+
+@pytest.mark.anyio
 async def test_thin_sample_is_flagged_but_a_healthy_one_is_not():
     thin = _synth_state(
         sentiment_summary=SentimentSummary(

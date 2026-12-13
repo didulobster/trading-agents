@@ -71,9 +71,14 @@ class IngestionService:
         limit: int | None = None,
         since: date | None = None,
         retry_failed: bool = False,
+        filed_before: date | None = None,
     ) -> None:
         """
         Pull recent filings for a ticker and run them through the full pipeline.
+
+        `filed_before` makes "recent" mean recent as of that date: a run dated
+        in the past asking for the latest 10-Q gets the one it could have
+        read, not today's, which its own retrieval bound would then hide.
 
         Idempotent: known filings are re-checked but not re-downloaded if
         already in their target state.
@@ -93,14 +98,18 @@ class IngestionService:
             family = await self.edgar.default_form_types(security.cik)
             logger.info("No form_types given for %s — detected %s", ticker, family)
             summaries = _latest_annuals_first(
-                await self.edgar.list_filings(
-                    cik=security.cik, form_types=periodic_forms(family), since=since
+                _filed_by(
+                    await self.edgar.list_filings(
+                        cik=security.cik, form_types=periodic_forms(family), since=since
+                    ),
+                    filed_before,
                 ),
                 limit,
             )
         else:
-            summaries = await self.edgar.list_filings(
-                cik=security.cik, form_types=form_types, since=since
+            summaries = _filed_by(
+                await self.edgar.list_filings(cik=security.cik, form_types=form_types, since=since),
+                filed_before,
             )
             if limit:
                 summaries = summaries[:limit]
@@ -380,6 +389,13 @@ class IngestionService:
         await self.chunk_repo.update_embeddings(updates)
         await self.filing_repo.mark_status(filing.id, FilingStatus.EMBEDDED)
         logger.info("Embedded filing %s", filing.accession_number)
+
+
+def _filed_by(summaries: list[FilingSummary], filed_before: date | None) -> list[FilingSummary]:
+    """The filings filed on or before `filed_before`, all of them when None."""
+    if filed_before is None:
+        return summaries
+    return [s for s in summaries if s.filing_date <= filed_before]
 
 
 def _latest_annuals_first(summaries: list[FilingSummary], limit: int | None) -> list[FilingSummary]:
