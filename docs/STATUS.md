@@ -86,4 +86,6 @@ with its evidence.
       NFLX as of 2026-12-31, run 2–3 January 2027 on the user's yes
       4.7's insider hand check done: the first insider citation (NFLX rerun) is correct;
       no buy yet for the trade check (no trade 6 of 6)
+      The batch also refuses an `as_of` not yet closed (asked to run January's on
+      2026-12-13: nothing stopped it); the user chose to wait for 2–3 January
 - [ ] Step 5, paper-trading execution: outline; needs a design session

@@ -4,7 +4,9 @@ Each run is the command line's own (`cli.run_and_save`): capped, saved to
 the vault, and appended to the track record when it finishes. A run that
 fails is reported and the batch goes on. Started only on the user's yes:
 nothing schedules it. It refuses to start while the EDGAR API server runs
-other code than this checkout: the fundamentals tools run there.
+other code than this checkout: the fundamentals tools run there. It refuses
+an `as_of` that has not closed yet: the run would see data only up to today
+but be logged and scored as of the later date.
 
     uv run python -m app.trading.interface.batch --as-of 2026-06-12 MSFT NFLX
     uv run python -m app.trading.interface.batch --as-of 2026-06-12 MSFT NFLX --dry
@@ -96,6 +98,14 @@ def summary(runs: list[BatchRun]) -> str:
     return "\n".join(lines)
 
 
+def date_problem(as_of: date, today: date) -> str | None:
+    """Why `as_of` cannot be run today: its close is not in yet. A day
+    closes only after it ends, so `as_of` today is refused too."""
+    if as_of >= today:
+        return f"{as_of} has not closed yet (today is {today}); run it after"
+    return None
+
+
 def dry_run(tickers: list[str], as_of: date, suffix: str = "") -> str:
     """What the batch would run and cost. Calls nothing."""
     lines = [f"Would run {len(tickers)} as of {as_of}, each capped at ${MAX_USD:.2f}:"]
@@ -121,7 +131,7 @@ def main() -> None:
         print(dry_run(args.tickers, args.as_of, args.thread_suffix))
         return
 
-    problem = server_problem()
+    problem = date_problem(args.as_of, date.today()) or server_problem()
     if problem:
         sys.exit(f"Not started: {problem}")
 

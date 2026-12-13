@@ -165,3 +165,35 @@ def test_a_stale_server_stops_the_batch_before_any_run(monkeypatch):
     with pytest.raises(SystemExit, match="Not started: the API server runs 7fd608f"):
         batch.main()
     assert calls == []
+
+
+@pytest.mark.parametrize(
+    ("as_of", "today", "refused"),
+    [
+        (date(2026, 12, 31), date(2026, 12, 13), True),  # asked 2026-12-13
+        (date(2026, 12, 11), date(2026, 12, 11), True),  # not closed until tonight
+        (date(2026, 12, 11), date(2026, 12, 12), False),  # a Saturday run, as_of Friday
+        (date(2026, 6, 12), date(2026, 12, 13), False),  # backdated
+    ],
+)
+def test_a_date_not_yet_closed_is_refused(as_of, today, refused):
+    problem = batch.date_problem(as_of, today)
+    assert (problem is not None) is refused
+    if refused:
+        assert problem == f"{as_of} has not closed yet (today is {today}); run it after"
+
+
+def test_a_date_not_yet_closed_stops_the_batch_before_any_run(monkeypatch):
+    """Asked 2026-12-13 to run the batch as of 2026-12-31: nothing stopped it."""
+    calls = []
+
+    async def run_and_save(*a, **k):
+        calls.append(a)
+
+    monkeypatch.setattr(batch, "run_and_save", run_and_save)
+    monkeypatch.setattr(batch, "server_problem", lambda: None)
+    monkeypatch.setattr(sys, "argv", ["batch", "--as-of", "2999-12-31", "MSFT"])
+
+    with pytest.raises(SystemExit, match="Not started: 2999-12-31 has not closed yet"):
+        batch.main()
+    assert calls == []
