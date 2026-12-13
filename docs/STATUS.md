@@ -93,4 +93,7 @@ with its evidence.
       trader and ask which side is stronger. A replay from the Research Manager on
       (`scripts/replay_from_research_manager.py`) tried it on MSFT's pilot rerun ($0.034):
       the thesis now names the stronger side (the bear); the trader still chose no trade
+      AVGO added by the user: live run as of 2026-12-11, hold, $0.188, audit PASS; its
+      thesis leans bull on operations but not on entry, and the trader chose no trade
+      (7 of 7). January's batch is MSFT, NFLX and AVGO
 - [ ] Step 5, paper-trading execution: outline; needs a design session
