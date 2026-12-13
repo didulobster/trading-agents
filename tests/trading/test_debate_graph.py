@@ -25,6 +25,7 @@ from app.trading.application.debate_router import MAX_ROUNDS, MAX_TURNS
 from app.trading.domain.debate import DebateClaim, DebateTurn, DebateTurnPayload
 from app.trading.domain.decision_memo import DecisionMemo, EvidenceQuality, Verdict
 from app.trading.domain.fundamentals_report import FundamentalsReport
+from app.trading.domain.proposal import Ruling
 from app.trading.domain.risk import PERSONAS, RiskTurn, RiskTurnPayload
 from app.trading.infrastructure.graph import build_trading_graph
 from tests.trading.stubs import STUB_RESEARCH, stub_research_manager, stub_trader
@@ -67,6 +68,8 @@ def _stub_synthesis(monkeypatch):
             reasoning="stub reasoning",
             watch_items=[],
             verdict=Verdict.HOLD,
+            proposal=state.get("proposal"),
+            ruling=Ruling.APPROVE,
             evidence_quality=EvidenceQuality(
                 score=0.0, analyst_coverage=1.0, panel_dispersion=0.0, guard_flags=0
             ),

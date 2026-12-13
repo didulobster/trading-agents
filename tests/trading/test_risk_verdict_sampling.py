@@ -27,6 +27,7 @@ import pytest
 import app.trading.application.nodes as nodes
 import app.trading.application.risk_nodes as risk_nodes
 from app.trading.domain.decision_memo import DecisionMemo, EvidenceQuality, Verdict
+from app.trading.domain.proposal import Ruling, Side, TransactionProposal
 from app.trading.domain.risk import (
     PERSONAS,
     Persona,
@@ -93,6 +94,12 @@ def _state(**over) -> TradingState:
     )
 
 
+BUY_PROPOSAL = TransactionProposal(
+    chosen=Side.BUY, side=Side.BUY, size=0.1, entry=100.0, stop=90.0, horizon_months=3
+)
+_RULING_FOR = {Verdict.BUY: Ruling.APPROVE, Verdict.SELL: Ruling.HALVE, Verdict.HOLD: Ruling.REJECT}
+
+
 def _memo(
     ticker: str,
     verdict: Verdict,
@@ -102,6 +109,9 @@ def _memo(
     reasoning="stub reasoning",
     quality: float = 0.5,
 ) -> DecisionMemo:
+    """A sample's memo. Since step 3 the vote is over rulings (D33); each
+    verdict here maps to one ruling, so a split of verdicts is the same split
+    of rulings and these vote tests keep their meaning."""
     return DecisionMemo(
         ticker=ticker,
         bull_case=f"bull [{tag}]",
@@ -112,6 +122,8 @@ def _memo(
         reasoning=reasoning,
         watch_items=[],
         verdict=verdict,
+        proposal=BUY_PROPOSAL,
+        ruling=_RULING_FOR[verdict],
         evidence_quality=EvidenceQuality(
             score=quality, analyst_coverage=1.0, panel_dispersion=0.0, guard_flags=0
         ),
@@ -189,7 +201,7 @@ async def test_a_majority_verdict_is_taken_from_a_sample_that_actually_agrees_wi
     # sample 1 said hold too, and is first in generation order — it's the
     # one whose narrative should have been kept
     assert memo.bull_case == "bull [a]"
-    assert any("majority hold" in g for g in memo.data_gaps)
+    assert any("['reject', 'halve', 'reject'] — majority reject" in g for g in memo.data_gaps)
 
 
 @pytest.mark.anyio

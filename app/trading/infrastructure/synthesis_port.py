@@ -52,8 +52,9 @@ from app.trading.domain.decision_memo import (
     EvidenceQuality,
     ResearchManagerPayload,
     RiskJudgePayload,
-    Verdict,
+    verdict_of,
 )
+from app.trading.domain.proposal import TransactionProposal, apply_ruling, render_proposal
 from app.trading.domain.risk import RiskLedgerEntry, RiskTurn
 from app.trading.domain.sanitize import EXTERNAL_TEXT_FRAMING
 from app.trading.domain.trading_state import ANALYST_OUTPUTS
@@ -211,11 +212,13 @@ HARD RULES — checked in code after you answer:
 Call `submit_research_synthesis` exactly once. Say nothing else."""
 
 RISK_JUDGE_SYSTEM = f"""\
-You are the Risk Judge for an equity research pipeline — the sole decision
-maker. You will be given the analyst reports, the bull/bear debate, the
-three-persona risk panel's ledger, AND the Research Manager's own synthesis
-of the debate (their bull_case, bear_case, and thesis — they do not issue a
-verdict; that is your job alone, informed by risk factors they never saw).
+You are the manager for an equity research pipeline — the sole decision
+maker. A trader has proposed a trade; you rule on it. You will be given the
+TRADER'S PROPOSAL (its side, and for a buy its size, stop-loss and horizon,
+all computed in code), the analyst reports, the bull/bear debate, the
+three-persona risk panel's ledger, which reviewed that proposal, AND the
+Research Manager's own synthesis of the debate (their bull_case, bear_case,
+and thesis).
 
 {EXTERNAL_TEXT_FRAMING}
 
@@ -228,12 +231,14 @@ HARD RULES — checked in code after you answer:
    needs to reference the underlying debate. Python resolves these into the
    actual evidence — you never retype a figure already established
    elsewhere.
-2. `reasoning` must state which risk factor(s) were decisive for `verdict`
-   and why — not whether you agree with the Research Manager, since they
-   offered no verdict to agree or disagree with. Every load-bearing
-   sentence carries a citation.
-3. `verdict` is buy/sell/hold — no fourth option, no hedge. This is the
-   PIPELINE'S ONLY verdict.
+2. `reasoning` must state which risk factor(s) were decisive for `ruling`
+   and why. Every load-bearing sentence carries a citation.
+3. `ruling` is approve, halve or reject — no fourth option, no hedge, and
+   you write no size: Python applies the ruling. approve keeps the proposal
+   as it is; halve halves a buy's size, for risks that argue for a smaller
+   position rather than none; reject means no trade. Halving a sell leaves
+   it a sell. A proposal of no trade stays no trade whatever you rule; rule
+   approve if no trade is right, and say why in `reasoning`.
 4. `watch_items`: at most 5, each an observable (not a vague sentiment) that
    would change this read, each citing the `[RFnn]` factor it comes from.
 5. {_UNITS_RULE}
@@ -296,7 +301,9 @@ def build_risk_judge_pack(
 ) -> str:
     debate_turns: list[DebateTurn] = state.get("debate_turns") or []
     return (
-        build_evidence_pack(state)
+        render_proposal(state.get("proposal"))
+        + "\n\n"
+        + build_evidence_pack(state)
         + "\n\nBULL/BEAR DEBATE:\n"
         + render_transcript(debate_turns)
         + "\n\n"
@@ -922,6 +929,7 @@ async def run_synthesis(
     research: ResearchManagerPayload = state["research"]
     research_gaps: list[str] = state.get("research_gaps") or []
 
+    proposal: TransactionProposal = state["proposal"]
     risk_judgment, risk_cost, risk_gaps, risk_cost_event = await run_risk_judge(
         state,
         ledger=ledger,
@@ -931,6 +939,7 @@ async def run_synthesis(
         temperature=risk_temperature,
     )
     _assert_within_budget(ticker, risk_cost or 0.0)
+    final = apply_ruling(proposal, risk_judgment.ruling)
 
     evidence_quality = compute_evidence_quality(state, ledger, debate_turns)
     technical = state.get("technical_report")
@@ -972,13 +981,13 @@ async def run_synthesis(
         ),
         reasoning=risk_judgment.reasoning,
         watch_items=risk_judgment.watch_items,
-        # `risk_judgment.verdict` is an `IndividualVerdict` (buy/sell/hold
-        # only, see that type's docstring) — this function always produces
-        # ONE sample's memo. `Verdict.UNRESOLVED` is never assigned here;
-        # it is computed by `application/nodes.py`'s majority-of-N sampling
-        # from several calls to this function, one of which it then reuses
-        # or overrides. Same string values, so the conversion is lossless.
-        verdict=Verdict(risk_judgment.verdict.value),
+        proposal=proposal,
+        ruling=risk_judgment.ruling,
+        final_proposal=final,
+        # ONE sample's memo: the side its own ruling leaves. UNRESOLVED is
+        # never assigned here; `application/nodes.py` computes it from the
+        # majority of several samples' rulings (D33).
+        verdict=verdict_of(final),
         evidence_quality=evidence_quality,
         data_as_of_date=as_of,
         data_gaps=data_gaps,

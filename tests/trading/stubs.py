@@ -1,4 +1,4 @@
-"""Stub models shared by tests that run the graph. Tests never call a model."""
+"""Stand-ins for the models, shared by tests. Tests never call a model."""
 
 import app.trading.application.nodes as nodes
 from app.trading.domain.budget import CostEvent
@@ -46,3 +46,13 @@ def _event(node: str, n: int) -> CostEvent:
         cache_read_input_tokens=0,
         usd=0.01,
     )
+
+
+def schema_types(schema) -> set[str]:
+    """Every "type" anywhere in a tool's JSON schema."""
+    if isinstance(schema, dict):
+        found = {schema["type"]} if isinstance(schema.get("type"), str) else set()
+        return found.union(*(schema_types(v) for v in schema.values()))
+    if isinstance(schema, list):
+        return set().union(*(schema_types(v) for v in schema))
+    return set()

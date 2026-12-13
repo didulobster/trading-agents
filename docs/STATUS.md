@@ -63,5 +63,7 @@ with its evidence.
       - [x] 3.2 Research Manager runs once, after the debate
       - [x] 3.3 Trader node: chooses a side; Python sizes the proposal
       - [x] 3.4 Risk panel reviews the proposal
+      - [x] 3.5 The manager rules approve / halve / reject; the memo shows the proposal
+      - [ ] 3.6 Live check: free ATR check, then one paid MSFT run (asked first)
 - [ ] Step 4, track record: outline; needs a design session
 - [ ] Step 5, paper-trading execution: outline; needs a design session

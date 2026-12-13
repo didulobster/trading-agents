@@ -498,6 +498,22 @@ plan's goal. The memo stays for the user's own use (paper trading, each order ap
 The cap binds for most large caps at today's volatility; the rule shrinks only volatile
 names. Kept as agreed; step 4's results can revisit it.
 
+**Settled while building** (2026-12-13), within the decisions above:
+
+- A sell has no size, so halving it leaves it a sell; rejecting it gives hold.
+- A no-trade proposal is hold whatever the ruling, even with no majority: there is
+  nothing to rule on, so UNRESOLVED applies only to a buy or a sell.
+- The majority counts the samples actually taken, as the verdict vote did: 2 of 3
+  survivors is a majority, 2 of 4 is not.
+- `verdict_samples` still lists each sample's verdict, so step 4 scores as before;
+  `ruling_samples` lists the rulings. The agreement figure, shown as "Ruling agreement",
+  counts the rulings, since they are what the vote decides.
+- The trader runs in every run, `--only` included; a buy with no technical report is
+  no trade with a gap. Its model is `TRADING_TRADER_MODEL`, falling back to
+  `LLM_CLAUDE_MODEL`.
+- Tests now refuse any non-local connection: one test had reached the real Research
+  Manager and trader (97 calls, about $0.024) before its stubs were added.
+
 #### Phases and success criteria
 
 Built in order without stopping, per `docs/PROCESS.md`: one branch, a commit per phase, one
@@ -569,14 +585,17 @@ of the risk pack; the panel's prompt asks it to review that proposal.
 gains a ruling from the closed list; the 5 samples' rulings combine as D33 says; the
 memo gains its proposal section.
 
-- [ ] The Risk Judge's tool schema offers only approve, halve and reject
-- [ ] With stub models: approve ×5 gives the proposal's size; halve ×3 gives half;
+- [x] The Risk Judge's tool schema offers only approve, halve and reject (and no verdict
+      or number)
+- [x] With stub models: approve ×5 gives the proposal's size; halve ×3 gives half;
       reject ×3 gives verdict hold; a 2-2-1 split gives UNRESOLVED and shows the split
-- [ ] `verdict` equals the final side: buy (approved or halved), sell, hold, unresolved
-- [ ] The memo's markdown shows the proposal section; the vault file and the API
+- [x] `verdict` equals the final side: buy (approved or halved), sell, hold, unresolved
+- [x] The memo's markdown shows the proposal section; the vault file and the API
       response carry it
-- [ ] A full graph run with stub models goes from analysts to memo with a proposal
-- [ ] `npm run check` passes
+- [x] A full graph run with stub models goes from analysts to memo with a proposal
+      (prices stubbed at the vendor: ATR 2.00, stop 96.00, size capped at 10%, approved).
+      13 of 13 mutations caught (`test_manager_ruling.py`)
+- [x] `npm run check` passes: 1372 passed, coverage 84.68%
 
 **3.6 Free live check, then one paid run.**
 

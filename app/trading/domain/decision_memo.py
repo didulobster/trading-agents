@@ -4,6 +4,7 @@ from enum import Enum
 from pydantic import BaseModel, Field
 
 from app.trading.domain.budget import CostEvent
+from app.trading.domain.proposal import Ruling, Side, TransactionProposal
 
 
 class Verdict(str, Enum):
@@ -11,13 +12,12 @@ class Verdict(str, Enum):
     SELL = "sell"
     HOLD = "hold"
     # Added 2026-08-26 (code review, post-fix AVGO+ASML re-measurement):
-    # NEVER emitted by a single Risk Judge call — see `IndividualVerdict`
-    # below, which is what the tool schema actually offers the model.
-    # `UNRESOLVED` is computed in Python by `application/nodes.py`'s
-    # majority-of-N sampling: N independent (panel, Research Manager, Risk
-    # Judge) trials are run over the same fixed debate, and the memo's
-    # verdict is the majority of their individual verdicts, or UNRESOLVED
-    # when there is no majority. This exists because post-fix determinism
+    # NEVER emitted by a single Risk Judge call, which rules approve, halve
+    # or reject (step 3, D32). `UNRESOLVED` is computed in Python by
+    # `application/nodes.py`'s majority-of-N sampling: N independent (panel,
+    # Risk Judge) trials are run over the same fixed debate and proposal,
+    # and the memo's verdict follows the majority of their rulings, or is
+    # UNRESOLVED when there is none (D33). This exists because post-fix determinism
     # measurement showed the split is real, not an identity artifact: two
     # tickers (AVGO, ASML), both re-measured after slate-identity and
     # threshold-brittleness fixes, still split verdict direction at
@@ -26,19 +26,10 @@ class Verdict(str, Enum):
     UNRESOLVED = "unresolved"
 
 
-class IndividualVerdict(str, Enum):
-    """The three choices ONE Risk Judge call may pick — deliberately
-    narrower than `Verdict`. `RiskJudgePayload.verdict` uses this type
-    (not `Verdict`) so the tool schema sent to the model never lists
-    `unresolved` as an option: no single call decides non-resolution, only
-    the aggregate over several does. Same string values as `Verdict`'s
-    first three members, so `Verdict(payload.verdict.value)` converts
-    losslessly wherever a resolved individual verdict needs to become the
-    memo's."""
-
-    BUY = "buy"
-    SELL = "sell"
-    HOLD = "hold"
+def verdict_of(final: TransactionProposal) -> Verdict:
+    """The memo's verdict is the side left after the manager's ruling (D38):
+    a buy or a sell as itself, no trade as hold."""
+    return {Side.BUY: Verdict.BUY, Side.SELL: Verdict.SELL}.get(final.side, Verdict.HOLD)
 
 
 class ResearchManagerPayload(BaseModel):
@@ -74,21 +65,21 @@ class ResearchManagerPayload(BaseModel):
 
 
 class RiskJudgePayload(BaseModel):
-    """EXACTLY what the Risk Judge LLM returns. It reviews the risk-panel
-    ledger AND the Research Manager's bull/bear thesis, and its own
-    `verdict` is the pipeline's sole and FINAL answer — there is no prior
-    verdict to affirm or override (see `ResearchManagerPayload`'s
-    docstring). Cites `[RFnn]` for risk factors; may also cite
-    `[C:claim_id]` in `reasoning` when drawing on the underlying debate.
-    No numbers, no quotes, same rule as the Research Manager.
+    """EXACTLY what the Risk Judge LLM returns. As the manager (D26), it
+    reviews the trader's proposal against the risk-panel ledger and the
+    Research Manager's thesis, and rules on it from a closed list (D32);
+    Python applies the ruling, so the model writes no size. Cites `[RFnn]`
+    for risk factors; may also cite `[C:claim_id]` in `reasoning` when
+    drawing on the underlying debate. No numbers, no quotes, same rule as
+    the Research Manager.
     """
 
     risk_narrative: str = Field(description="<=200 words. Cite factors as [RF1A2B].")
     reasoning: str = Field(
         description=(
-            "<=250 words. The FINAL reasoning behind `verdict` — weigh the risk "
-            "ledger against the Research Manager's thesis and state plainly why "
-            "this verdict follows. Every load-bearing sentence cited."
+            "<=250 words. The reasoning behind `ruling` — weigh the risk ledger "
+            "against the proposal and the Research Manager's thesis, and state "
+            "plainly why this ruling follows. Every load-bearing sentence cited."
         )
     )
     watch_items: list[str] = Field(
@@ -96,8 +87,10 @@ class RiskJudgePayload(BaseModel):
         max_length=5,
         description="Observables that would change this read. Each must cite [RF1A2B].",
     )
-    verdict: IndividualVerdict = Field(
-        description="THE final verdict. buy/sell/hold — no fourth option."
+    ruling: Ruling = Field(
+        description=(
+            "approve: keep the proposal as it is. halve: halve its size. reject: no trade."
+        )
     )
 
 
@@ -166,6 +159,13 @@ class DecisionMemo(BaseModel):
     # UNRESOLVED (or a majority) verdict, not a bare label — see
     # `application/nodes.py`'s majority-of-N sampling.
     verdict_samples: list[str] = []
+    # D38. The trader's proposal, the manager's ruling on it (None when the
+    # samples reached no majority, D33), each sample's ruling (empty when no
+    # sampling ran, as `verdict_samples`), and the proposal after the ruling.
+    proposal: TransactionProposal | None = None
+    ruling: Ruling | None = None
+    ruling_samples: list[Ruling] = []
+    final_proposal: TransactionProposal | None = None
     evidence_quality: EvidenceQuality
     # (k+1)/(n+2) over `verdict_samples`: how reproducible the reported
     # verdict is, shrunk toward 0.5 (see synthesis_port.verdict_agreement).

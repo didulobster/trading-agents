@@ -96,11 +96,12 @@ def propose(
     )
 
 
-def apply_ruling(proposal: TransactionProposal, ruling: Ruling) -> TransactionProposal:
+def apply_ruling(proposal: TransactionProposal, ruling: Ruling | None) -> TransactionProposal:
     """The proposal as the manager ruled (D32): approve keeps it, halve halves
     a buy's size, reject turns it into no trade. A sell has no size yet, so
-    halving it leaves it a sell; step 5 decides what half a sale is."""
-    if ruling is Ruling.REJECT:
+    halving it leaves it a sell; step 5 decides what half a sale is. No
+    ruling, when the samples reach no majority, is no trade too (D33)."""
+    if ruling is None or ruling is Ruling.REJECT:
         return proposal.model_copy(update={"side": Side.NO_TRADE, "size": None})
     if ruling is Ruling.HALVE and proposal.size is not None:
         return proposal.model_copy(update={"size": proposal.size / 2})

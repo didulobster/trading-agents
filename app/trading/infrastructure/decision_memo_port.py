@@ -9,6 +9,7 @@ from pathlib import Path
 from app.shared.vault import save_output
 from app.trading.domain.budget import RunTermination, total_spend
 from app.trading.domain.decision_memo import DecisionMemo, Verdict
+from app.trading.domain.proposal import Side
 
 # Fields the pipeline has not implemented yet still carry the literal
 # "STUB" from the synthesizer. Rendering that verbatim under a confident
@@ -48,11 +49,41 @@ def _render_quality_line(memo: DecisionMemo) -> str:
     if memo.verdict_agreement is None:
         return quality
     # Counted from the samples: the shrunk estimate does not invert to k.
-    agreed = Counter(memo.verdict_samples).most_common(1)[0][1]
+    agreed = Counter(memo.ruling_samples).most_common(1)[0][1]
     return (
-        f"**Verdict agreement:** {agreed} of {len(memo.verdict_samples)} "
+        f"**Ruling agreement:** {agreed} of {len(memo.ruling_samples)} "
         f"({memo.verdict_agreement:.2f})  ·  {quality}"
     )
+
+
+def _render_proposal_section(memo: DecisionMemo) -> list[str]:
+    """D38: what the trader proposed, how the manager ruled, what is left."""
+    if memo.proposal is None or memo.final_proposal is None:
+        return ["## Proposal", "", "_No proposal: the trader did not run._", ""]
+    p, final = memo.proposal, memo.final_proposal
+    samples = ", ".join(memo.ruling_samples)
+    ruling = memo.ruling or "none (no majority, so no trade)"
+    lines = [
+        "## Proposal",
+        "",
+        f"**Trader's side:** {p.chosen}"
+        + (f" (became {p.side}: it could not be sized)" if p.side is not p.chosen else ""),
+        f"**Manager's ruling:** {ruling}" + (f" (samples: {samples})" if samples else ""),
+        f"**After the ruling:** {final.side}",
+    ]
+    if p.size is not None and p.entry is not None and p.stop is not None:
+        final_size = f"{final.size * 100:.2f}%" if final.size is not None else "none"
+        lines += [
+            f"**Size:** {p.size * 100:.2f}% of the portfolio proposed; {final_size} after the ruling",
+            f"**Entry:** {p.entry:.2f} (the last close)",
+            f"**Stop-loss:** {p.stop:.2f}",
+            f"**Horizon:** {p.horizon_months} months",
+        ]
+    elif p.side is Side.SELL:
+        lines.append("**Size, stop, horizon:** not applicable to a sell before positions exist")
+    if p.reasons:
+        lines += ["", f"Trader's reasons: {_render(p.reasons)}"]
+    return lines + [""]
 
 
 def _render_verdict_line(memo: DecisionMemo) -> str:
@@ -81,6 +112,8 @@ def _format_memo_markdown(memo: DecisionMemo) -> str:
         f"**Data as of:** {memo.data_as_of_date}",
         "",
     ]
+
+    lines += _render_proposal_section(memo)
 
     if memo.evidence_quality.score == 0.0:
         lines += [

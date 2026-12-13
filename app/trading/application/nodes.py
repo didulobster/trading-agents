@@ -34,6 +34,7 @@ from app.trading.domain.news_digest import (
     NewsItem,
     SentimentSummary,
 )
+from app.trading.domain.proposal import Side, apply_ruling, combine_rulings
 from app.trading.domain.risk import PERSONAS
 from app.trading.domain.technical_report import TechnicalReport
 from app.trading.domain.trading_state import ANALYST_OUTPUTS, TradingState
@@ -879,28 +880,36 @@ async def synthesizer_node(state: TradingState) -> dict:
         )
 
     verdicts = [m.verdict.value for m in memos]
-    top_verdict, top_count = Counter(verdicts).most_common(1)[0]
-    has_majority = top_count > len(memos) / 2
+    rulings = [m.ruling for m in memos]
+    ruling = combine_rulings(rulings)
+    shown = [str(r) for r in rulings]
 
-    if has_majority:
-        # Reuse the first sample whose OWN verdict agrees with the
-        # majority, so the memo's narrative and its verdict label are
-        # never inconsistent with each other (a memo arguing `sell` should
-        # never be labeled `hold` because sample 1 happened to say `hold`
-        # while 2 and 3 said `sell`).
-        final_idx = next(i for i, m in enumerate(memos) if m.verdict.value == top_verdict)
-        split_note = f"risk verdict sampled N={len(memos)}: {verdicts} — majority {top_verdict}"
+    if ruling is not None:
+        # Reuse the first sample whose OWN ruling is the majority's, so the
+        # memo's reasoning and its ruling are never inconsistent with each
+        # other.
+        final_idx = rulings.index(ruling)
+        split_note = f"manager's ruling sampled N={len(memos)}: {shown} — majority {ruling}"
     else:
         final_idx = 0
         split_note = (
-            f"risk verdict sampled N={len(memos)}: {verdicts} — no majority, "
-            f"reported as UNRESOLVED rather than picking one sample's answer"
+            f"manager's ruling sampled N={len(memos)}: {shown} — no majority, so no trade (D33)"
         )
 
     final = memos[final_idx]
     final_state, final_ledger = contexts[final_idx]
-    if not has_majority:
-        final = final.model_copy(update={"verdict": Verdict.UNRESOLVED})
+    if ruling is None:
+        proposal = final.proposal
+        assert proposal is not None  # run_synthesis puts it on every sample
+        # A proposal of no trade is no trade whatever the ruling: hold, not
+        # unresolved.
+        final = final.model_copy(
+            update={
+                "ruling": None,
+                "final_proposal": apply_ruling(proposal, None),
+                "verdict": Verdict.HOLD if proposal.side is Side.NO_TRADE else Verdict.UNRESOLVED,
+            }
+        )
 
     extra_gaps = [split_note]
     if dropped:
@@ -927,11 +936,13 @@ async def synthesizer_node(state: TradingState) -> dict:
     final = final.model_copy(
         update={
             "verdict_samples": verdicts,
+            "ruling_samples": rulings,
             # Reported beside `evidence_quality`, never folded into it: one is
-            # agreement about the VERDICT across trials, the other is coverage
+            # agreement about the DECISION across trials, the other is coverage
             # and within-trial factor agreement. Conflating them is what made a
-            # 2-1 split able to report 0.97. See `verdict_agreement`.
-            "verdict_agreement": verdict_agreement(verdicts),
+            # 2-1 split able to report 0.97. See `verdict_agreement`. Counted
+            # over the rulings, since they are what the vote decides (D33).
+            "verdict_agreement": verdict_agreement(shown),
             "data_gaps": final.data_gaps + extra_gaps,
         }
     )

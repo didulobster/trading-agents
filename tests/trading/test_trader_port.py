@@ -21,7 +21,7 @@ from app.trading.infrastructure.checkpointer import build_serde
 from app.trading.infrastructure.graph import build_trading_graph
 from app.trading.infrastructure.synthesis_port import SynthesisReferenceError
 from tests.trading.states import partial_state
-from tests.trading.stubs import stub_research_manager, stub_trader
+from tests.trading.stubs import schema_types, stub_research_manager, stub_trader
 from tests.trading.test_debate_graph import (
     _stub_debate,
     _stub_fundamentals,
@@ -59,22 +59,12 @@ def _no_cost_log(monkeypatch):
     monkeypatch.setattr(port, "log_cost", lambda *a, **k: 0.02)
 
 
-def _schema_types(schema) -> set[str]:
-    """Every "type" anywhere in a JSON schema."""
-    if isinstance(schema, dict):
-        found = {schema["type"]} if isinstance(schema.get("type"), str) else set()
-        return found.union(*(_schema_types(v) for v in schema.values()))
-    if isinstance(schema, list):
-        return set().union(*(_schema_types(v) for v in schema))
-    return set()
-
-
 def test_the_tool_offers_only_buy_sell_and_no_trade_and_no_number():
     schema = port._trader_tool()["input_schema"]
 
     assert set(schema["properties"]) == {"reasons", "side"}
     assert schema["properties"]["side"]["enum"] == ["buy", "sell", "no trade"]
-    assert _schema_types(schema) <= {"object", "string"}
+    assert schema_types(schema) <= {"object", "string"}
 
 
 @pytest.mark.anyio
