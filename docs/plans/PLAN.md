@@ -731,15 +731,29 @@ buys scored at 63 days".
 **4.3 Look-ahead.** A free test that the run sees nothing after `as_of`, a checkpoint
 audit, and a probe of Finnhub's news history.
 
-- [ ] With stub vendors that serve prices, filings, Form 4s and news dated after
+- [x] With stub vendors that serve prices, filings, Form 4s and news dated after
       `as_of`, a stub-model run's state holds nothing dated after `as_of`; removing any
-      one source's bound fails the test
-- [ ] `scripts/audit_lookahead.py THREAD` prints the latest date of every price bar,
+      one source's bound fails the test. Built as each source's own bound, removed one at
+      a time against the whole free suite: 13 of 16 mutations caught. Caught: news;
+      Form 4s; 10-K facts and shares; the research tools' `filed_before` and its clamp;
+      the price filter in both vendor helpers and the last-resort check behind it; the
+      valuation close "on or before" and its refusal of later dates. Missed, three
+      request-side bounds (yfinance's and Finnhub's `end`, valuation's `end`): each has
+      the filter or the "on or before" behind it, which the suite does pin, so dropping
+      one alone lets no later bar through
+- [x] `scripts/audit_lookahead.py THREAD` prints the latest date of every price bar,
       filing, Form 4 and article in a checkpoint; run on step 3's MSFT checkpoint (free)
-      every date is on or before 2026-12-12
-- [ ] Free probe: Finnhub company news for MSFT in the 14 days before 2026-03-13 and
-      before 2026-06-12 returns articles, counted. If a window is empty, the dates in
-      D45 move and the user is told before 4.5
+      every date is on or before 2026-12-12. Built as a walk over the whole state, so a
+      source added later is audited too (`test_lookahead_audit.py`, 6 tests). Price bars
+      are not kept in state, so prices are checked as the technical report's last close
+      against the vendor's close on `as_of`. MSFT: latest Form 4 2026-11-12, article
+      2026-12-12, last close 439.91 = the vendor's on 2026-12-11; ACN the same (Form 4
+      2026-11-05, close 238.93). Both PASS
+- [x] Free probe: Finnhub company news for MSFT in the 14 days before 2026-03-13 and
+      before 2026-06-12 returns articles, counted. Run for all six tickers: every window
+      has articles, as many as the live date's (MSFT 242 and 249, against 248 on
+      2026-12-12; FIG the fewest, 29 and 20). MSFT and AVGO hit the vendor's cap of
+      about 250 and cover 3 to 9 days, as live runs do (known gap #3). D45's dates stand
 
 **4.4 The batch script.** `scripts/run_batch.py --as-of DATE [TICKERS]` runs each ticker
 in turn with a $0.60 cap and logs each finished memo.
