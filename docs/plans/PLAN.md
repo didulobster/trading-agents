@@ -813,8 +813,11 @@ ran (D45). Its two hand checks move to 4.7.
 
 **4.7 Live batches and the bar (paid, each batch asked first).**
 
-- [ ] Before each batch: the EDGAR API server restarted on the checkout (the batch
-      refuses otherwise)
+Each batch's procedure, not a box to tick: restart the EDGAR API server on the checkout,
+dry run, ask the user with the count and cost, run, then score and count.
+
+- [x] The batch refuses to start while the EDGAR API server runs another commit than
+      the checkout (PR #239, built in 4.5)
 - [x] The batch refuses an `as_of` that has not closed yet, `as_of` today included:
       such a run sees data only up to today but is logged and scored as of the later
       date. Asked on 2026-12-13 to run January's batch, nothing stopped it; the user
