@@ -25,4 +25,37 @@ precision; the unit tests' 408.05 uses ATR rounded to 15.93.
 
 ## Paid: one MSFT run
 
-Not yet run: waiting for approval.
+Approved by the user, run once on 2026-12-13: thread `trader-check-msft-2026-12-12`,
+`as_of` 2026-12-12, cap $0.60. The first full run on gpt-6-luna (the seven luna roles
+moved to it that day; the branch was rebased onto main for its pricing first).
+
+| | |
+|---|---|
+| Outcome | completed, 454 s |
+| Cost | $0.162 (63 events, no ledger gap); fundamentals $0.110 of it, trader $0.0006 |
+| Trader | **no trade** |
+| Manager | approve, 5 of 5 |
+| Verdict | HOLD (the final side: no trade, approved) |
+| Memo | proposal section present in markdown and JSON |
+
+**What the plan asked, checked against the checkpoint.**
+
+- *The proposal's numbers match the technical report.* Not exercised: a no-trade proposal
+  has no size, entry, stop or horizon, and the checkpoint's has none. The report the
+  trader would have sized from is the one the free check used (close 439.91, ATR(14)
+  15.9252), so a buy would have been 10% with a stop at 408.06.
+- *The risk panel addresses the proposal.* 6 of 9 turns name it ("For the no-trade
+  proposal, the central concern is…", "I continue to support the no-trade proposal…").
+  None names a size, stop or horizon, since this proposal has none; the word "horizon"
+  that turn 0 used is its risk factors' own field.
+- *The ruling is applied as D32–D33 say.* `ruling_samples` is approve ×5, the ruling is
+  approve, the final proposal is no trade and the verdict hold, as the rule settled while
+  building says (a no-trade proposal is hold whatever the ruling).
+
+**What this shows.** Every new node ran live and in order, and its output reached the
+memo. The trader's reasons cite debate claims only, with no unbacked number. The buy path,
+where Python's size and stop meet a live model and the panel reviews them, did not run:
+it is covered only by the stub-model tests (3.3–3.5) and the free ATR check above.
+
+Other gaps the memo lists are the pipeline's usual ones (a quote not found in its report,
+reused claim ids, the debate's round cap, unfalsifiable triggers); none comes from step 3.
