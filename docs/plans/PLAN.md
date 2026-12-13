@@ -15,21 +15,23 @@ Pipeline check accepted with a caveat carried to step 4 (record in
 `docs/insider-live-check-2026-12-12.md`). Step 3 done: every criterion ticked, accepted
 by the user with a caveat carried to step 4 (record in
 `docs/trader-live-check-2026-12-13.md`): both paid runs chose no trade, a replay closed
-the buy path, and the trader has not yet chosen buy live. Steps 4–5 are outlined; each
-gets its own design session, which writes its detailed criteria, before it starts.
+the buy path, and the trader has not yet chosen buy live. Step 4 designed with the user on 2026-12-13
+(decisions D39–D51, phases 4.1–4.7); not started. Step 5 is outlined and gets its own
+design session, which writes its detailed criteria, before it starts.
 
 | Step | What | Status |
 |---|---|---|
 | 1 | Valuation report, own-history benchmark | Done (PRs #201–#208) |
 | 2 | Insider transactions (Form 4) | Done (PRs #209–#212, #226–#234) |
 | 3 | Trader: a transaction proposal the risk panel reviews | Done (PR #237) |
-| 4 | Track record: score verdicts at 1/3/6 months, replay past dates | Outline |
+| 4 | Track record: score verdicts at 1/3/6 months against QQQ | Designed (D39–D50) |
 | 5 | Paper-trading execution, human approves each order | Outline |
 
 Out of scope: social-media sentiment.
 
 Each step: small increments, free checks first, at most one paid run, approved before
 it is spent, one PR per increment, each merged on the user's yes before the next starts.
+Step 4 is the exception to one paid run: its money is approved stage by stage instead (D49).
 
 Every free test named below runs with `uv run pytest -m "not db" <file>`; the counts are
 from 2026-12-12.
@@ -622,22 +624,161 @@ memo gains its proposal section.
 
 ### Step 4 — Track record
 
-Log every decision memo with its date and price; score it against the price at 1, 3
-and 6 months, relative to a benchmark index. Replay past dates using the existing
-point-in-time bounds. Open questions: the benchmark, how many runs make the result mean
-anything given run-to-run variance and API cost, and the bar step 5 has to clear.
+Terms (`app/trading/CONTEXT.md`): **Live run**, **Backdated run**, **Track record**,
+**Benchmark**, **Excess return**.
 
-- [ ] Design session held; increments and criteria written here
-- [ ] Every decision memo is logged with its date and price
-- [ ] Step 2's caveat: the first claims in step 4's runs that cite `insider` are checked
-      by hand against their checkpointed reports, and how often debaters cite it is
-      counted
-- [ ] Step 3's caveat: the first run whose trader chooses buy is checked by hand: its
+Designed with the user on 2026-12-13. Every finished decision memo is logged; each is
+scored by its excess return over QQQ at 1, 3 and 6 months. This is still a proof of
+concept that may need code fixes along the way, so a two-run pilot comes before any other
+paid run (D51).
+
+A backdated run cuts every data source off at `as_of`, but not the models' memory, nor
+news article bodies (known gap #1): a model may know what happened after `as_of`. So
+backdated runs test the look-ahead checks and the pipeline, and give an upper bound;
+only live runs decide step 5's bar.
+
+#### Decisions
+
+| # | Decision |
+|---|---|
+| D39 | Live runs decide step 5's bar. Backdated runs test the look-ahead checks and give an early score labelled an upper bound; they never count toward the bar. |
+| D40 | Benchmark: QQQ. Returns use adjusted closes, for the ticker and QQQ alike, so splits and dividends count. |
+| D41 | Every finished memo is scored by its excess return. A verdict is judged by order: buys' excess returns should beat holds', and holds' beat sells'. UNRESOLVED is counted, not scored. The proposal is not simulated as a trade (stop, horizon) in step 4. |
+| D42 | The track record is `docs/track-record.jsonl`, tracked in git: the runner appends one line per finished memo with ticker, `as_of`, run time, thread id, verdict, ruling, proposal, the `as_of` close, the models, the git commit it ran on, and live or backdated. Aborted runs are not logged. Scores are computed by a script each time, never stored. |
+| D43 | Tickers: the six watchlist names (AVGO, ACN, MSFT, NFLX, ASML, FIG) are the scope. While this is a proof of concept, runs use the pilot's two, MSFT and NFLX (D44, D51). |
+| D44 | Live runs: one batch a month, run the first weekend after month end with `as_of` the last close, by a script started on the user's yes. No scheduler: a scheduled job would spend without asking. Batches start in January with MSFT and NFLX; the other four join only when the user says the code is stable. More tickers bring the bar (D50) closer: with 1 memo in 3 a buy, 2 tickers reach 8 buys after about 12 batches, 6 after about 4. |
+| D45 | Backdated runs: 11, the six tickers as of 2026-06-12 and five as of 2026-03-13. FIG is left out of March: it listed on 2025-07-31 and has 156 bars by then, short of the 210 the 200-day SMA needs (219 by June). After a free probe of how far back Finnhub's news goes, and after the pilot (D51), which is two of the 11. |
+| D46 | Horizons: 21, 63 and 126 trading days after the `as_of` close, counted on QQQ's bars. 63 (3 months, as D31's horizon) decides; 21 and 126 are reported. |
+| D47 | The models stay fixed while the record builds. Each entry records its models; a change starts a series scored apart. A code fix is told apart by the entry's git commit. |
+| D51 | *Added 2026-12-13, as a proof of concept.* Pilot first: MSFT and NFLX as of 2026-06-12, 2 runs, before any other paid run. MSFT is the baseline (warm corpus, measured cost, Form 4s). NFLX has no filings in the corpus, so it tests fetching them from EDGAR, and its 10-for-1 split (November 2025) falls inside the price window. Every horizon is reached for 2026-06-12: its 126th trading day was 2026-12-11. The pilot's fixes land before the other 9 backdated runs are asked. |
+| D48 | Backfill: step 3's two paid runs (MSFT and ACN as of 2026-12-12, current pipeline) join the record as live runs. The three older vault memos, made before the trader existed, do not. |
+| D49 | Money is approved stage by stage, replacing the one-paid-run rule for step 4: $1 for the pilot (its $0.48 and one repeat after a fix), approved 2026-12-13. After the pilot the user decides on the other 9 backdated runs; each month's live batch is asked on its own with its count and cost. *Replaced a $10 ceiling for the whole step the same day: a ceiling set up front does not fit a proof of concept.* |
+| D50 | The bar, written before any score is read. Over live memos with a 63-day score: at least 8 buys; buys' mean excess return above 0; and above holds' mean. Read once 8 live buys have 63-day scores; the scoring report shows the count after each batch. Until then it is not readable, and widening the tickers is the way to reach it sooner. Step 5 waits for the bar. |
+
+**Costs by stage**, from the December cost log (2026-12-13). Only the pilot is approved:
+
+| Stage | Runs | Estimate |
+|---|---|---|
+| Pilot (D51), approved $1 | 2 | MSFT $0.17 + NFLX's first run about $0.31 = $0.48 |
+| The other 9 backdated (D45), decided after the pilot | 9 | 8 warm × $0.17 + FIG's first run $0.50 = $1.86 |
+| A live batch, MSFT and NFLX, each month asked | 2 | $0.33 |
+| A live batch, all six, once the user widens it | 6 | $1.02 (FIG's first run $0.50 if it has not run yet) |
+| Look-ahead test, news probe, scoring, QQQ prices | none | $0 |
+
+A warm run is measured: MSFT $0.162, ACN $0.168, of which fundamentals $0.110 and
+$0.123. NFLX and FIG have no filings in the corpus, so their first runs fetch them from
+EDGAR; NFLX's first fundamentals run cost $0.255 in August, so its first run is about
+$0.31 (the rest of a run is about $0.05), and FIG's is allowed $0.50. Every run keeps its $0.60 cap. ASML files no Form 4s (a foreign issuer), so
+its insider report is always empty.
+
+#### Phases and success criteria
+
+Built in order without stopping, per `docs/PROCESS.md`: one branch, a commit per phase,
+one PR, merged on the user's yes after the pilot (4.5) and its fixes. Phases 4.1–4.4 are
+free (stub models, stubbed vendors); 4.5–4.7 spend, each batch asked first; 4.6 and 4.7
+come in their own PRs. Step 4 stays in progress until the bar is read (4.7).
+
+**4.1 The track record.** A `TrackRecordEntry` built from a finished run's state; the
+runner appends it; step 3's two runs are backfilled.
+
+- [ ] A test builds an entry from a stub run's state: every field of D42; the `as_of`
+      close equals the technical report's last close
+- [ ] Live or backdated: live when no close exists after `as_of` at run time (a Saturday
+      run with `as_of` the Friday is live; with `as_of` the Thursday, backdated); tests
+      for both, and for a run on a market holiday
+- [ ] A finished run appends exactly one line, parsed back to an equal entry; an aborted
+      run appends nothing; a run over the cost cap appends nothing
+- [ ] Backfill: `docs/track-record.jsonl` holds two lines, MSFT and ACN as of 2026-12-12,
+      both live, verdict hold, each close equal to its checkpointed technical report's
+      (threads `trader-check-msft-2026-12-12`, `trader-check-acn-2026-12-12`)
+- [ ] Every rule broken on purpose fails a test (mutations reported)
+
+**4.2 Scoring.** Pure functions for excess return and the bar, and a script that
+fetches adjusted closes and prints the report.
+
+- [ ] Excess return from hand-computed values: the ticker 100 → 110 and QQQ 100 → 105
+      over 63 trading days gives +5.0 points (10% − 5%); a horizon not yet reached gives
+      no score, not zero
+- [ ] Horizons count QQQ's trading days: an `as_of` on a weekend or holiday starts from
+      the last close on or before it
+- [ ] The bar (D50) from hand-built records: 7 buys gives "not readable"; 8 buys with
+      buys' mean above 0 and above holds' passes; buys above 0 but below holds fails;
+      backdated entries that would pass are never counted; series with different models
+      are scored apart
+- [ ] The report prints, per series and per kind (live, backdated): counts by verdict,
+      mean excess return by verdict at 21/63/126 days, the buy count, and the bar as
+      pass, fail or not readable. Backdated scores carry "upper bound, not evidence"
+- [ ] Run on the two backfilled entries (free): the 21-day scores are not reached yet
+      and the report says so
+- [ ] Every rule broken on purpose fails a test (mutations reported)
+
+**4.3 Look-ahead.** A free test that the run sees nothing after `as_of`, a checkpoint
+audit, and a probe of Finnhub's news history.
+
+- [ ] With stub vendors that serve prices, filings, Form 4s and news dated after
+      `as_of`, a stub-model run's state holds nothing dated after `as_of`; removing any
+      one source's bound fails the test
+- [ ] `scripts/audit_lookahead.py THREAD` prints the latest date of every price bar,
+      filing, Form 4 and article in a checkpoint; run on step 3's MSFT checkpoint (free)
+      every date is on or before 2026-12-12
+- [ ] Free probe: Finnhub company news for MSFT in the 14 days before 2026-03-13 and
+      before 2026-06-12 returns articles, counted. If a window is empty, the dates in
+      D45 move and the user is told before 4.5
+
+**4.4 The batch script.** `scripts/run_batch.py --as-of DATE [TICKERS]` runs each ticker
+in turn with a $0.60 cap and logs each finished memo.
+
+- [ ] With a stub runner: six tickers give six runs in order; a failed run is reported
+      and the batch goes on; the total cost is printed
+- [ ] `--dry` names each run and its estimated cost and calls nothing: the six tickers
+      as of 2026-12-31 print about $1.0
+- [ ] `npm run check` passes
+
+**4.5 The pilot (paid, asked first: 2 runs, about $0.48).** MSFT and NFLX as of
+2026-06-12 (D51).
+
+- [ ] Two backdated entries in the track record, each with its git commit, or the
+      failure explained, fixed and the run repeated (asked first)
+- [ ] The look-ahead audit on both checkpoints: every date on or before 2026-06-12
+- [ ] NFLX's filings are fetched from EDGAR and its fundamentals report is built from
+      filings filed on or before 2026-06-12
+- [ ] NFLX's technical report is continuous across the split: no 10× jump in its closes,
+      and its ATR and moving averages match an independent computation on split-adjusted
+      closes
+- [ ] Both runs scored at 21/63/126 days; each excess return matches a hand computation
+      from the adjusted closes of the ticker and QQQ
+- [ ] Each run's measured cost replaces its estimate in the cost table
+- [ ] Whatever broke is fixed with a test; result written up in
+      `docs/track-record-pilot-2026-12.md`
+- [ ] `npm run check` passes; plan ticked; STATUS updated; PR merged on the user's yes
+
+**4.6 The other 9 backdated runs (paid, asked first: about $1.86).** ACN, AVGO, ASML
+and FIG as of 2026-06-12; MSFT, NFLX, ACN, AVGO and ASML as of 2026-03-13. They can be
+trimmed if the pilot shows the upper-bound score is not worth them.
+
+- [ ] Free first: ASML, which files no Form 4s, gets an insider report that says so,
+      and the run goes on
+- [ ] 9 backdated entries in the track record, or each missing one explained
+- [ ] The look-ahead audit on one checkpoint per date
+- [ ] Step 2's caveat: the first claims that cite `insider` are checked by hand against
+      their checkpointed reports; how often debaters cite it is counted
+- [ ] Step 3's caveat: the first run whose trader chooses buy is checked by hand, its
       size and stop against the checkpointed technical report, and the risk panel's
-      review of them. How often the trader chooses buy, sell and no trade is counted
-- [ ] A replay of a past date sees nothing filed or priced after it (look-ahead test)
-- [ ] Verdicts scored at 1, 3 and 6 months against the benchmark, with the bar for
-      step 5 agreed before the scores are read
+      review of them; how often the trader chooses buy, sell and no trade is counted.
+      Both caveats are checked on the first run that has the case, the pilot's included,
+      and counted over all 11
+- [ ] Each run's measured cost replaces its estimate in the cost table
+- [ ] Their scores at 21/63/126 days, written up in
+      `docs/track-record-backdated-2026-12.md` as an upper bound, the pilot's two included
+- [ ] `npm run check` passes; plan ticked; STATUS updated; PR merged on the user's yes
+
+**4.7 Live batches and the bar (paid, each batch asked first).**
+
+- [ ] January batch, `as_of` 2026-12-31: MSFT and NFLX, two live entries
+- [ ] One batch a month after that, each logged, with the tickers the user approves
+- [ ] After each batch, the scoring report shows how many live buys have 63-day scores
+- [ ] The bar read once 8 live buys have them: pass or fail, written up, and the user
+      decides on step 5
 
 ### Step 5 — Paper-trading execution
 
