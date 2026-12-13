@@ -46,7 +46,8 @@ Every check PROCESS.md lists is built.
 ## Models
 
 - [x] `gpt-6-luna` priced and sent `reasoning_effort="none"` with tools (2026-12-13).
-      The `.env` roles that ran `gpt-5.6-luna` run it now. No paid run has used it yet
+      The `.env` roles that ran `gpt-5.6-luna` run it now. One live forced-tool call
+      passed (reasoning_effort none, max_completion_tokens, $0.00002); no pipeline run yet
 
 ## Plan (`docs/plans/PLAN.md`)
 
