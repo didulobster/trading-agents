@@ -64,6 +64,6 @@ with its evidence.
       - [x] 3.3 Trader node: chooses a side; Python sizes the proposal
       - [x] 3.4 Risk panel reviews the proposal
       - [x] 3.5 The manager rules approve / halve / reject; the memo shows the proposal
-      - [ ] 3.6 Live check: free ATR check, then one paid MSFT run (asked first)
+      - [ ] 3.6 Live check: free ATR check passed on six tickers; one paid MSFT run waits for approval
 - [ ] Step 4, track record: outline; needs a design session
 - [ ] Step 5, paper-trading execution: outline; needs a design session

@@ -599,8 +599,9 @@ memo gains its proposal section.
 
 **3.6 Free live check, then one paid run.**
 
-- [ ] Free: ATR(14) from the price data equals an independent computation on all six
-      tickers above; each proposal's size equals the table above for its `as_of`
+- [x] Free: ATR(14) from the price data equals an independent computation on all six
+      tickers above; each proposal's size equals the table above for its `as_of` (within
+      1e-14; `docs/trader-live-check-2026-12-13.md`, `scripts/trader_atr_check.py`)
 - [ ] Paid, asked first: one MSFT run as of 2026-12-12, ~$0.25, cap $0.60
 - [ ] The proposal's numbers match the checkpointed technical report, checked by hand
 - [ ] The risk panel's turns address the proposal (at least one factor or argument
