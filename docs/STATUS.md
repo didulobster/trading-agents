@@ -79,6 +79,6 @@ with its evidence.
       4.3 done (look-ahead: every source's bound tested, the checkpoint audit, news
       history probed); 4.4 done (the batch, `python -m app.trading.interface.batch`).
       4.5 pilot run 2026-12-13 (MSFT, NFLX as of 2026-06-12: both hold, $0.299); five
-      fixes from it (`docs/track-record-pilot-2026-12.md`). The EDGAR API server must be
-      restarted before the next paid run
+      fixes from it (`docs/track-record-pilot-2026-12.md`). API server restarted on
+      b51f9dc and both repeated (hold, hold, $0.296): fixes confirmed live
 - [ ] Step 5, paper-trading execution: outline; needs a design session

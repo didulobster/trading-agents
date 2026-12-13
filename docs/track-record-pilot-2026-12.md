@@ -69,11 +69,31 @@ Each fix has a test that fails without it.
    never saw. Fixed: an empty answer is stated as one ("the news vendor returned no
    articles at all"). The cause is unknown, so the request is not retried.
 
-## Not fixed: the API server is stale
+## The API server was stale; the rerun
 
-The EDGAR server on port 8000 has been running since 2026-12-12 16:40 on commit `7fd608f`
-(PR #207), with uncommitted changes. 63 files changed on its side since then. The pilot
-warned about this, and step 3's paid runs used the same server. The date bounds held in
-the checks above, but the research tools' server half ran on old code. It must be
-restarted before the next paid run. Without a restart, fix 1 cannot work: the old
-`/ingest` rejects the new `filed_before` field.
+The EDGAR server on port 8000 had been running since 2026-12-12 16:40 on commit `7fd608f`
+(PR #207), with uncommitted changes, 63 files behind on its side. The pilot warned about
+it, and step 3's paid runs used the same server. It also ran the research tools on
+`gpt-5.6-luna`, where the current code uses `gpt-6-luna`.
+
+On the user's word it was restarted on `b51f9dc`, and both runs were repeated on new
+threads (`--thread-suffix=-r2`) the same day:
+
+| Run | Verdict | Ruling | Cost | Fundamentals |
+|---|---|---|---|---|
+| `track-MSFT-2026-06-12-r2` | hold | approve | $0.145 | $0.095 |
+| `track-NFLX-2026-06-12-r2` | hold | approve | $0.152 | $0.099 |
+
+$0.296 in all, so the pilot spent $0.595 of its $1.
+
+- **Fix 1 works live.** Every ingest carried `filed_before` 2026-06-12. NFLX ingested its
+  10-Q filed 2026-04-17 and cites it 84 times; the first run cited no 10-Q. The latest
+  date in its provenance is 2026-06-12.
+- **Fix 2 works live:** no "Event loop is closed" and no tracebacks.
+- **No stale-server warning, and both entries are on a clean `b51f9dc2072a`.**
+- Both look-ahead audits PASS. MSFT's news returned 249 articles this time.
+- **The reruns are a series of their own** (D47): `fundamentals-tools` moved from
+  `gpt-5.6-luna` to `gpt-6-luna`. So nothing is counted twice. Series 1 holds the
+  stale-server runs, step 3's two live entries included; series 2 holds the reruns and
+  every run from here on. Step 3's live entries will therefore not pool with future live
+  runs; both are holds, and the bar counts buys.

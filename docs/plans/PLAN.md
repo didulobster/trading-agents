@@ -659,7 +659,7 @@ only live runs decide step 5's bar.
 
 | Stage | Runs | Estimate |
 |---|---|---|
-| Pilot (D51), approved $1 | 2 | Measured: MSFT $0.149, NFLX's first run $0.151 = $0.299 |
+| Pilot (D51), approved $1 | 2 + 2 repeated | Measured: MSFT $0.149, NFLX's first run $0.151; repeated $0.145 + $0.152; $0.595 in all |
 | The other 9 backdated (D45), decided after the pilot | 9 | 9 × $0.17 = $1.53 (a first run measured no dearer) |
 | A live batch, MSFT and NFLX, each month asked | 2 | $0.33 |
 | A live batch, all six, once the user widens it | 6 | $1.02 (FIG's first run $0.50 if it has not run yet) |
@@ -800,9 +800,10 @@ the CLI's `main`, runs, saves to the vault and appends to the track record. Thre
 - [ ] `npm run check` passes; plan ticked; STATUS updated; PR merged on the user's yes.
       Check passes (1434 passed, 1 skipped, coverage 85.32%); waits on the merge
 
-Not fixed: the EDGAR API server on port 8000 runs commit `7fd608f` (PR #207) from
-2026-12-12 and must be restarted before the next paid run; the old `/ingest` rejects
-fix 1's `filed_before`.
+The EDGAR API server on port 8000 was stale (commit `7fd608f`, research tools on
+`gpt-5.6-luna`). It was restarted on `b51f9dc` and both runs repeated (`-r2`, hold and
+hold, $0.296; the pilot spent $0.595). NFLX now cites its April 2026 10-Q; no event-loop
+errors. The reruns are scored as their own series (D47).
 
 **4.6 The other 9 backdated runs (paid, asked first: about $1.53).** ACN, AVGO, ASML
 and FIG as of 2026-06-12; MSFT, NFLX, ACN, AVGO and ASML as of 2026-03-13. They can be
