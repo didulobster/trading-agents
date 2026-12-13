@@ -889,3 +889,15 @@ async def test_verify_or_raise_returns_the_verification_for_the_caller():
     assert result is not None
     assert result.passed
     assert isinstance(result.debate_originated_numbers, list)
+
+
+def test_the_research_manager_is_told_the_trader_chooses_from_its_thesis():
+    """Since step 3 the trader picks the side from this synthesis; the prompt
+    still said the Risk Judge decides buy/sell/hold and not to lean. All six
+    track-record runs' theses called the case balanced, and the trader, told
+    a balanced case means no trade, chose no trade six times (2026-12-13)."""
+    prompt = " ".join(port.RESEARCH_MANAGER_SYSTEM.split())
+    assert "decides buy/sell/hold" not in prompt
+    assert "Do not hedge" not in prompt
+    assert "The trader reads your synthesis" in prompt
+    assert "which side's evidence the debate supports more strongly" in prompt
