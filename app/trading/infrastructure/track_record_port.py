@@ -49,3 +49,10 @@ def git_commit() -> str:
 def _git(*args: str) -> str:
     out = subprocess.run(["git", *args], cwd=REPO_ROOT, capture_output=True, text=True, check=True)
     return out.stdout.strip()
+
+
+def adjusted_closes(ticker: str, start: date) -> dict[date, float]:
+    """Daily closes adjusted for splits and dividends (D40), from `start` to
+    the latest bar."""
+    bars = yf.Ticker(ticker).history(start=start, interval="1d", auto_adjust=True)
+    return {ts.date(): float(close) for ts, close in zip(bars.index, bars["Close"], strict=True)}

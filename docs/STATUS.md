@@ -75,5 +75,5 @@ with its evidence.
       phases 4.1–4.7); a 2-run pilot (MSFT, NFLX), $1 approved, comes before any
       other paid run; live batches start with the same two; money approved per stage.
       Building: 4.1 done (track record entry, the CLI appends it, step 3's two runs
-      backfilled)
+      backfilled); 4.2 done (excess return over QQQ, the bar, the scoring report)
 - [ ] Step 5, paper-trading execution: outline; needs a design session

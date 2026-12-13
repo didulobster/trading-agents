@@ -706,21 +706,27 @@ QQQ's last bar on the day the entry is logged.
 **4.2 Scoring.** Pure functions for excess return and the bar, and a script that
 fetches adjusted closes and prints the report.
 
-- [ ] Excess return from hand-computed values: the ticker 100 → 110 and QQQ 100 → 105
+- [x] Excess return from hand-computed values: the ticker 100 → 110 and QQQ 100 → 105
       over 63 trading days gives +5.0 points (10% − 5%); a horizon not yet reached gives
-      no score, not zero
-- [ ] Horizons count QQQ's trading days: an `as_of` on a weekend or holiday starts from
+      no score, not zero (`test_scoring.py`, 17 tests)
+- [x] Horizons count QQQ's trading days: an `as_of` on a weekend or holiday starts from
       the last close on or before it
-- [ ] The bar (D50) from hand-built records: 7 buys gives "not readable"; 8 buys with
+- [x] The bar (D50) from hand-built records: 7 buys gives "not readable"; 8 buys with
       buys' mean above 0 and above holds' passes; buys above 0 but below holds fails;
       backdated entries that would pass are never counted; series with different models
       are scored apart
-- [ ] The report prints, per series and per kind (live, backdated): counts by verdict,
+- [x] The report prints, per series and per kind (live, backdated): counts by verdict,
       mean excess return by verdict at 21/63/126 days, the buy count, and the bar as
       pass, fail or not readable. Backdated scores carry "upper bound, not evidence"
-- [ ] Run on the two backfilled entries (free): the 21-day scores are not reached yet
+- [x] Run on the two backfilled entries (free): the 21-day scores are not reached yet
       and the report says so
-- [ ] Every rule broken on purpose fails a test (mutations reported)
+- [x] Every rule broken on purpose fails a test: 13 of 13 mutations caught
+
+Settled while building: with no scored hold to compare against, the bar is not readable.
+UNRESOLVED memos are listed with their count only. Series are told apart by the whole
+node-to-model map. `scripts/score_track_record.py` prints the report; on the two
+backfilled entries it shows each horizon "not reached" and the bar "not readable, 0 of 8
+buys scored at 63 days".
 
 **4.3 Look-ahead.** A free test that the run sees nothing after `as_of`, a checkpoint
 audit, and a probe of Finnhub's news history.
