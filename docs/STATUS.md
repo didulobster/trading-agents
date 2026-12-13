@@ -90,5 +90,6 @@ with its evidence.
       2026-12-13: nothing stopped it); the user chose to wait for 2–3 January
       No trade 6 of 6 traced to the Research Manager's stale rule 3 (told the Risk Judge
       picks the side, not to lean; every thesis said "balanced"); rewritten to name the
-      trader and ask which side is stronger. First live on January's batch
+      trader and ask which side is stronger. A replay from the Research Manager on
+      (`scripts/replay_from_research_manager.py`) tries it before January, on the user's yes
 - [ ] Step 5, paper-trading execution: outline; needs a design session

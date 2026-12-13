@@ -848,6 +848,13 @@ dry run, ask the user with the count and cost, run, then score and count.
       is. The trader's rule is unchanged. Not run live: January's batch is the first on
       it, and a prompt change does not split a series (D47), so entries before it are
       told apart by their commit
+- [ ] The rewritten rule tried live before January, on one replay (about $0.04, not
+      logged): `scripts/replay_from_research_manager.py` copies a run's state right after
+      its debate closed into a new thread and runs the Research Manager, trader, risk
+      panel and manager on it, printing the source's thesis and trader choice beside the
+      replay's (`test_replay_from_research_manager.py`, 3 tests; 3 of 3 mutations caught;
+      dry run on both pilot reruns finds the 6-turn debate and nothing after it). One
+      replay shows whether the thesis names a side and nothing breaks, not the buy rate
 - [ ] One batch a month after that, each logged, with the tickers the user approves
 - [ ] After each batch, the scoring report shows how many live buys have 63-day scores
 - [ ] The bar read once 8 live buys have them: pass or fail, written up, and the user
