@@ -72,6 +72,7 @@ with its evidence.
             halved it to 5% (`docs/trader-live-check-2026-12-13.md`). Caveat: the
             trader has not chosen buy live
 - [ ] Step 4, track record: designed with the user 2026-12-13 (PLAN.md D39–D51,
-      phases 4.1–4.7); $10 budget approved; a 2-run pilot (MSFT, NFLX) comes before
-      any other paid run; not started
+      phases 4.1–4.7); a 2-run pilot (MSFT, NFLX), $1 approved, comes before any
+      other paid run; live batches start with the same two; money approved per stage;
+      not started
 - [ ] Step 5, paper-trading execution: outline; needs a design session

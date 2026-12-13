@@ -31,7 +31,7 @@ Out of scope: social-media sentiment.
 
 Each step: small increments, free checks first, at most one paid run, approved before
 it is spent, one PR per increment, each merged on the user's yes before the next starts.
-Step 4 is the exception to one paid run: it has a budget instead (D49).
+Step 4 is the exception to one paid run: its money is approved stage by stage instead (D49).
 
 Every free test named below runs with `uv run pytest -m "not db" <file>`; the counts are
 from 2026-12-12.
@@ -645,26 +645,25 @@ only live runs decide step 5's bar.
 | D40 | Benchmark: QQQ. Returns use adjusted closes, for the ticker and QQQ alike, so splits and dividends count. |
 | D41 | Every finished memo is scored by its excess return. A verdict is judged by order: buys' excess returns should beat holds', and holds' beat sells'. UNRESOLVED is counted, not scored. The proposal is not simulated as a trade (stop, horizon) in step 4. |
 | D42 | The track record is `docs/track-record.jsonl`, tracked in git: the runner appends one line per finished memo with ticker, `as_of`, run time, thread id, verdict, ruling, proposal, the `as_of` close, the models, the git commit it ran on, and live or backdated. Aborted runs are not logged. Scores are computed by a script each time, never stored. |
-| D43 | Tickers: the six watchlist names (AVGO, ACN, MSFT, NFLX, ASML, FIG). |
-| D44 | Live runs: one batch of all six a month, run the first weekend after month end with `as_of` the last close, by a script started on the user's yes. No scheduler: a scheduled job would spend without asking. If code is still being fixed in January, the batch runs only the pilot's two tickers, so the evidence is not split across code versions; the choice is made when the batch is asked. |
+| D43 | Tickers: the six watchlist names (AVGO, ACN, MSFT, NFLX, ASML, FIG) are the scope. While this is a proof of concept, runs use the pilot's two, MSFT and NFLX (D44, D51). |
+| D44 | Live runs: one batch a month, run the first weekend after month end with `as_of` the last close, by a script started on the user's yes. No scheduler: a scheduled job would spend without asking. Batches start in January with MSFT and NFLX; the other four join only when the user says the code is stable. More tickers bring the bar (D50) closer: with 1 memo in 3 a buy, 2 tickers reach 8 buys after about 12 batches, 6 after about 4. |
 | D45 | Backdated runs: 11, the six tickers as of 2026-06-12 and five as of 2026-03-13. FIG is left out of March: it listed on 2025-07-31 and has 156 bars by then, short of the 210 the 200-day SMA needs (219 by June). After a free probe of how far back Finnhub's news goes, and after the pilot (D51), which is two of the 11. |
 | D46 | Horizons: 21, 63 and 126 trading days after the `as_of` close, counted on QQQ's bars. 63 (3 months, as D31's horizon) decides; 21 and 126 are reported. |
 | D47 | The models stay fixed while the record builds. Each entry records its models; a change starts a series scored apart. A code fix is told apart by the entry's git commit. |
 | D51 | *Added 2026-12-13, as a proof of concept.* Pilot first: MSFT and NFLX as of 2026-06-12, 2 runs, before any other paid run. MSFT is the baseline (warm corpus, measured cost, Form 4s). NFLX has no filings in the corpus, so it tests fetching them from EDGAR, and its 10-for-1 split (November 2025) falls inside the price window. Every horizon is reached for 2026-06-12: its 126th trading day was 2026-12-11. The pilot's fixes land before the other 9 backdated runs are asked. |
 | D48 | Backfill: step 3's two paid runs (MSFT and ACN as of 2026-12-12, current pipeline) join the record as live runs. The three older vault memos, made before the trader existed, do not. |
-| D49 | Budget: a $10 ceiling, approved 2026-12-13, replaces the one-paid-run rule for step 4. Each batch is still asked first with its count and cost; when $10 is spent, it is asked again. |
-| D50 | The bar, written before any score is read. Over live memos with a 63-day score: at least 8 buys; buys' mean excess return above 0; and above holds' mean. First read when six monthly batches (January–June 2027) have 63-day scores, about early October 2027. Fewer than 8 buys: not readable yet; it waits for the 8th buy (the budget comes back first), and widening the tickers is considered. Step 5 waits for the bar. |
+| D49 | Money is approved stage by stage, replacing the one-paid-run rule for step 4: $1 for the pilot (its $0.48 and one repeat after a fix), approved 2026-12-13. After the pilot the user decides on the other 9 backdated runs; each month's live batch is asked on its own with its count and cost. *Replaced a $10 ceiling for the whole step the same day: a ceiling set up front does not fit a proof of concept.* |
+| D50 | The bar, written before any score is read. Over live memos with a 63-day score: at least 8 buys; buys' mean excess return above 0; and above holds' mean. Read once 8 live buys have 63-day scores; the scoring report shows the count after each batch. Until then it is not readable, and widening the tickers is the way to reach it sooner. Step 5 waits for the bar. |
 
-**Budget**, from the December cost log (2026-12-13):
+**Costs by stage**, from the December cost log (2026-12-13). Only the pilot is approved:
 
-| Item | Runs | Estimate |
+| Stage | Runs | Estimate |
 |---|---|---|
-| Pilot (D51) | 2 | MSFT $0.17 + NFLX's first run about $0.31 = $0.48 |
-| The other 9 backdated (D45) | 9 | 8 warm × $0.17 + FIG's first run $0.50 = $1.86 |
-| Live batches, January–June 2027 | 36 | 6 × 6 × $0.17 = $6.10 |
-| Retries, one per batch | about 7 | $1.20 |
+| Pilot (D51), approved $1 | 2 | MSFT $0.17 + NFLX's first run about $0.31 = $0.48 |
+| The other 9 backdated (D45), decided after the pilot | 9 | 8 warm × $0.17 + FIG's first run $0.50 = $1.86 |
+| A live batch, MSFT and NFLX, each month asked | 2 | $0.33 |
+| A live batch, all six, once the user widens it | 6 | $1.02 (FIG's first run $0.50 if it has not run yet) |
 | Look-ahead test, news probe, scoring, QQQ prices | none | $0 |
-| Total | | about $9.64 |
 
 A warm run is measured: MSFT $0.162, ACN $0.168, of which fundamentals $0.110 and
 $0.123. NFLX and FIG have no filings in the corpus, so their first runs fetch them from
@@ -748,7 +747,7 @@ in turn with a $0.60 cap and logs each finished memo.
       closes
 - [ ] Both runs scored at 21/63/126 days; each excess return matches a hand computation
       from the adjusted closes of the ticker and QQQ
-- [ ] Each run's measured cost replaces its estimate in the budget table
+- [ ] Each run's measured cost replaces its estimate in the cost table
 - [ ] Whatever broke is fixed with a test; result written up in
       `docs/track-record-pilot-2026-12.md`
 - [ ] `npm run check` passes; plan ticked; STATUS updated; PR merged on the user's yes
@@ -768,17 +767,18 @@ trimmed if the pilot shows the upper-bound score is not worth them.
       review of them; how often the trader chooses buy, sell and no trade is counted.
       Both caveats are checked on the first run that has the case, the pilot's included,
       and counted over all 11
-- [ ] Each run's measured cost replaces its estimate in the budget table
+- [ ] Each run's measured cost replaces its estimate in the cost table
 - [ ] Their scores at 21/63/126 days, written up in
       `docs/track-record-backdated-2026-12.md` as an upper bound, the pilot's two included
 - [ ] `npm run check` passes; plan ticked; STATUS updated; PR merged on the user's yes
 
 **4.7 Live batches and the bar (paid, each batch asked first).**
 
-- [ ] January batch, `as_of` 2026-12-31: six live entries (or the pilot's two, D44)
-- [ ] One batch a month through June 2027, each logged
-- [ ] The bar read when six batches have 63-day scores (about early October 2027):
-      pass, fail or not readable, written up, and the user decides on step 5
+- [ ] January batch, `as_of` 2026-12-31: MSFT and NFLX, two live entries
+- [ ] One batch a month after that, each logged, with the tickers the user approves
+- [ ] After each batch, the scoring report shows how many live buys have 63-day scores
+- [ ] The bar read once 8 live buys have them: pass or fail, written up, and the user
+      decides on step 5
 
 ### Step 5 — Paper-trading execution
 
