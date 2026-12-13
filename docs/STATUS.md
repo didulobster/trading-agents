@@ -58,8 +58,9 @@ with its evidence.
 - [x] Step 2, insider transactions: done, every criterion ticked (PRs #209–#212,
       #226–#234). The Pipeline check passed with a caveat, carried to step 4: no paid
       run has quoted the insider report yet, so a quoted figure is still unchecked
-- [ ] Step 3, trader: built 2026-12-13 (D26–D38), every criterion ticked; PR #237 waits for
-      the user, as does the caveat below (the trader has not chosen buy live):
+- [x] Step 3, trader: done, every criterion ticked (PR #237). Accepted by the user
+      2026-12-13 with a caveat, carried to step 4: the trader has not chosen buy in a
+      live run, so its first buy is checked by hand there:
       - [x] 3.1 ATR(14) and the proposal domain
       - [x] 3.2 Research Manager runs once, after the debate
       - [x] 3.3 Trader node: chooses a side; Python sizes the proposal

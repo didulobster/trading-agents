@@ -12,17 +12,17 @@ with the evidence beside it.
 **Status (2026-12-13).** Step 1 done: every criterion ticked (record in
 `docs/valuation-live-check-2026-12-12.md`). Step 2 done: every criterion ticked, the
 Pipeline check accepted with a caveat carried to step 4 (record in
-`docs/insider-live-check-2026-12-12.md`). Step 3 built (D26–D38): every phase in; its
-two paid runs (MSFT, ACN) both chose no trade; a replay of the risk panel and manager on
-a buy closed the rest. The trader has not yet chosen buy live. Steps
-4–5 are outlined; each gets its own design session, which writes its detailed criteria,
-before it starts.
+`docs/insider-live-check-2026-12-12.md`). Step 3 done: every criterion ticked, accepted
+by the user with a caveat carried to step 4 (record in
+`docs/trader-live-check-2026-12-13.md`): both paid runs chose no trade, a replay closed
+the buy path, and the trader has not yet chosen buy live. Steps 4–5 are outlined; each
+gets its own design session, which writes its detailed criteria, before it starts.
 
 | Step | What | Status |
 |---|---|---|
 | 1 | Valuation report, own-history benchmark | Done (PRs #201–#208) |
 | 2 | Insider transactions (Form 4) | Done (PRs #209–#212, #226–#234) |
-| 3 | Trader: a transaction proposal the risk panel reviews | Designed; waiting to be implemented |
+| 3 | Trader: a transaction proposal the risk panel reviews | Done (PR #237) |
 | 4 | Track record: score verdicts at 1/3/6 months, replay past dates | Outline |
 | 5 | Paper-trading execution, human approves each order | Outline |
 
@@ -632,6 +632,9 @@ anything given run-to-run variance and API cost, and the bar step 5 has to clear
 - [ ] Step 2's caveat: the first claims in step 4's runs that cite `insider` are checked
       by hand against their checkpointed reports, and how often debaters cite it is
       counted
+- [ ] Step 3's caveat: the first run whose trader chooses buy is checked by hand: its
+      size and stop against the checkpointed technical report, and the risk panel's
+      review of them. How often the trader chooses buy, sell and no trade is counted
 - [ ] A replay of a past date sees nothing filed or priced after it (look-ahead test)
 - [ ] Verdicts scored at 1, 3 and 6 months against the benchmark, with the bar for
       step 5 agreed before the scores are read
