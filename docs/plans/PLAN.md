@@ -647,7 +647,7 @@ only live runs decide step 5's bar.
 | D41 | Every finished memo is scored by its excess return. A verdict is judged by order: buys' excess returns should beat holds', and holds' beat sells'. UNRESOLVED is counted, not scored. The proposal is not simulated as a trade (stop, horizon) in step 4. |
 | D42 | The track record is `docs/track-record.jsonl`, tracked in git: the runner appends one line per finished memo with ticker, `as_of`, run time, thread id, verdict, ruling, proposal, the `as_of` close, the models, the git commit it ran on, and live or backdated. Aborted runs are not logged. Scores are computed by a script each time, never stored. |
 | D43 | Tickers: the six watchlist names (AVGO, ACN, MSFT, NFLX, ASML, FIG) are the scope. While this is a proof of concept, runs use the pilot's two, MSFT and NFLX (D44, D51). |
-| D44 | Live runs: one batch a month, run the first weekend after month end with `as_of` the last close, by a script started on the user's yes. No scheduler: a scheduled job would spend without asking. Batches start in January with MSFT and NFLX; the other four join only when the user says the code is stable. More tickers bring the bar (D50) closer: with 1 memo in 3 a buy, 2 tickers reach 8 buys after about 12 batches, 6 after about 4. |
+| D44 | Live runs: one batch a month, run the first weekend after month end with `as_of` the last close, by a script started on the user's yes. No scheduler: a scheduled job would spend without asking. Batches start in January with MSFT and NFLX; the other four join only when the user says the code is stable. More tickers bring the bar (D50) closer: with 1 memo in 3 a buy, 2 tickers reach 8 buys after about 12 batches, 6 after about 4. *AVGO added 2026-12-13 by the user, to bring the bar closer: one live run as of 2026-12-11 (the last close), then in every batch from January. Its window overlaps January's AVGO entry by about three weeks, as step 3's MSFT entry as of 2026-12-12 overlaps MSFT's.* |
 | D45 | Backdated runs: 11, the six tickers as of 2026-06-12 and five as of 2026-03-13. FIG is left out of March: it listed on 2025-07-31 and has 156 bars by then, short of the 210 the 200-day SMA needs (219 by June). After a free probe of how far back Finnhub's news goes, and after the pilot (D51), which is two of the 11. *Skipped after the pilot, 2026-12-13, by the user: only the pilot's two ran. No other ticker is planned, and backdated scores are only an upper bound (D39).* |
 | D46 | Horizons: 21, 63 and 126 trading days after the `as_of` close, counted on QQQ's bars. 63 (3 months, as D31's horizon) decides; 21 and 126 are reported. |
 | D47 | The models stay fixed while the record builds. Each entry records its models; a change starts a series scored apart. A code fix is told apart by the entry's git commit. |
@@ -662,7 +662,9 @@ only live runs decide step 5's bar.
 |---|---|---|
 | Pilot (D51), approved $1 | 2 + 2 repeated | Measured: MSFT $0.149, NFLX's first run $0.151; repeated $0.145 + $0.152; $0.595 in all |
 | The other 9 backdated (D45): skipped by the user after the pilot | 0 | $0 |
-| A live batch, MSFT and NFLX, each month asked | 2 | $0.30 (the pilot's repeat: $0.145 + $0.152) |
+| Research Manager replay on MSFT (4.7), approved | 1 | Measured: $0.034 |
+| AVGO's first live run as of 2026-12-11 (4.7), approved | 1 | Measured: $0.188 |
+| A live batch, MSFT, NFLX and AVGO, each month asked | 3 | $0.49 (MSFT and NFLX $0.30 measured, AVGO $0.188) |
 | A live batch, all six, once the user widens it | 6 | $1.02 (FIG's first run $0.50 if it has not run yet) |
 | Look-ahead test, news probe, scoring, QQQ prices | none | $0 |
 
@@ -823,8 +825,16 @@ dry run, ask the user with the count and cost, run, then score and count.
       date. Asked on 2026-12-13 to run January's batch, nothing stopped it; the user
       chose to wait. The dry run still prints a later date's plan
       (`test_batch.py`, 2 tests; 3 of 3 mutations caught)
-- [ ] January batch, `as_of` 2026-12-31, run 2–3 January 2027: MSFT and NFLX, two live
-      entries
+- [x] AVGO added by the user (D44), one live run as of 2026-12-11, run 2026-12-13 on a
+      server restarted on `9322d1f` (thread `track-AVGO-2026-12-11`): hold, $0.188, logged
+      live, scored in series 2. Look-ahead audit PASS (Form 4 2026-09-25, article
+      2026-12-11, close 350.80 = the vendor's). The first run on the rewritten rule 3: the
+      thesis names a side, "The debate supports the bull's account of operating quality
+      more strongly", but calls the entry question "more equivocal" (valuation expensive
+      against history, an unaccrued backstop); the trader chose no trade, "a balanced case
+      calls for no trade". No insider citation (0 of 28 claims, 0 of 5 risk factors)
+- [ ] January batch, `as_of` 2026-12-31, run 2–3 January 2027: MSFT, NFLX and AVGO, three
+      live entries (about $0.47, plus AVGO's new 10-K to ingest)
 - [x] Step 2's caveat: the first claims that cite `insider` are checked by hand against
       their checkpointed reports; how often debaters cite it is counted over every run,
       the pilot's included. Checked 2026-12-13 over the six runs in the track record:
@@ -837,7 +847,7 @@ dry run, ask the user with the count and cost, run, then score and count.
 - [ ] Step 3's caveat: the first run whose trader chooses buy is checked by hand, its
       size and stop against the checkpointed technical report, and the risk panel's
       review of them; how often the trader chooses buy, sell and no trade is counted.
-      So far no trade 6 of 6 (step 3's two, the pilot's four); no buy to check yet
+      So far no trade 7 of 7 (step 3's two, the pilot's four, AVGO's); no buy to check yet
 - [x] Why no trade 6 of 6, read from the checkpoints (free, 2026-12-13): every Research
       Manager thesis called the debate "a genuine tension", "contest" or "balance", and
       every trader turned that into no trade under its rule "a balanced or unclear case is
