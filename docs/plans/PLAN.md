@@ -848,13 +848,20 @@ dry run, ask the user with the count and cost, run, then score and count.
       is. The trader's rule is unchanged. Not run live: January's batch is the first on
       it, and a prompt change does not split a series (D47), so entries before it are
       told apart by their commit
-- [ ] The rewritten rule tried live before January, on one replay (about $0.04, not
+- [x] The rewritten rule tried live before January, on one replay (about $0.04, not
       logged): `scripts/replay_from_research_manager.py` copies a run's state right after
       its debate closed into a new thread and runs the Research Manager, trader, risk
       panel and manager on it, printing the source's thesis and trader choice beside the
       replay's (`test_replay_from_research_manager.py`, 3 tests; 3 of 3 mutations caught;
       dry run on both pilot reruns finds the 6-turn debate and nothing after it). One
       replay shows whether the thesis names a side and nothing breaks, not the buy rate
+      Run 2026-12-13 on `track-MSFT-2026-06-12-r2` (thread `rm-replay-msft-2026-06-12`),
+      $0.034, no gaps, no errors. The thesis now names a side: "The debate supports the
+      bear's concern more strongly on the central underwriting question", where the source
+      said "a genuine tension rather than a decisive resolution". The trader still chose no
+      trade, "tilted toward the bear but not decisive", and the manager approved 5 of 5:
+      hold. A bear lean cannot become a buy, and the trader is not told of any position to
+      sell, so for the same debate no trade is the expected answer
 - [ ] One batch a month after that, each logged, with the tickers the user approves
 - [ ] After each batch, the scoring report shows how many live buys have 63-day scores
 - [ ] The bar read once 8 live buys have them: pass or fail, written up, and the user
