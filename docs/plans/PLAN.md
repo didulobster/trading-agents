@@ -557,11 +557,13 @@ technical report.
 **3.4 The risk panel reviews the proposal (D35).** The proposal's text goes at the top
 of the risk pack; the panel's prompt asks it to review that proposal.
 
-- [ ] `build_risk_evidence_pack` opens with the proposal; a test pins its text
-- [ ] The risk panel's prompt names the proposal's size, stop and horizon as what it
+- [x] `build_risk_evidence_pack` opens with the proposal; a test pins its text (and
+      "none — the trader did not run" when there is none)
+- [x] The risk panel's prompt names the proposal's size, stop and horizon as what it
       reviews; the debate and grounding rules are unchanged (existing tests pass)
-- [ ] A factor may cite the proposal (`evidence_ref "proposal"`), and its quote is
-      checked against the proposal text like any other report
+- [x] A factor may cite the proposal (`evidence_ref "proposal"`), and its quote is
+      checked against the proposal text like any other report; a figure from the proposal
+      is not an unbacked number. 8 of 8 mutations caught
 
 **3.5 The manager rules; the memo shows it (D32, D33, D38).** The Risk Judge's payload
 gains a ruling from the closed list; the 5 samples' rulings combine as D33 says; the

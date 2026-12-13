@@ -12,6 +12,7 @@ from app.trading.domain.proposal import (
     apply_ruling,
     combine_rulings,
     propose,
+    render_proposal,
 )
 from app.trading.domain.technical_report import TechnicalIndicators, TechnicalReport
 
@@ -104,3 +105,24 @@ def test_halving_a_sell_leaves_it_a_sell():
 )
 def test_more_than_half_of_the_samples_decide(rulings, combined):
     assert combine_rulings(rulings) is combined
+
+
+def test_a_sell_is_rendered_without_numbers():
+    assert render_proposal(propose(Side.SELL, _technical(), "Margins fall [C:m].")) == (
+        "TRADER'S PROPOSAL (computed in code from the trader's chosen side):\n"
+        "Side: sell\n"
+        "A sell closes any position held; it has no size, stop or horizon yet.\n"
+        "Trader's reasons: Margins fall [C:m]."
+    )
+
+
+def test_an_unsized_buy_shows_the_side_chosen_and_why():
+    assert render_proposal(propose(Side.BUY, None)) == (
+        "TRADER'S PROPOSAL (computed in code from the trader's chosen side):\n"
+        "Side: no trade (the trader chose buy)\n"
+        "Gap: proposal: the buy cannot be sized: no technical report"
+    )
+
+
+def test_no_proposal_is_rendered_as_none():
+    assert render_proposal(None) == "TRADER'S PROPOSAL: none — the trader did not run."

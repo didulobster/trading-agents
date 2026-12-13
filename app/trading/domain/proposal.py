@@ -122,3 +122,31 @@ def _unsized(why: str, reasons: str) -> TransactionProposal:
         reasons=reasons,
         gaps=[f"proposal: the buy cannot be sized: {why}"],
     )
+
+
+def render_proposal(proposal: TransactionProposal | None) -> str:
+    """The proposal as the risk panel and the manager read it. Every number
+    here is computed in code, so a figure quoted from it is grounded."""
+    if proposal is None:
+        return "TRADER'S PROPOSAL: none — the trader did not run."
+    lines = ["TRADER'S PROPOSAL (computed in code from the trader's chosen side):"]
+    if proposal.chosen is not proposal.side:
+        lines.append(f"Side: {proposal.side} (the trader chose {proposal.chosen})")
+    else:
+        lines.append(f"Side: {proposal.side}")
+    if proposal.size is not None and proposal.stop is not None and proposal.entry is not None:
+        lines += [
+            f"Size: {proposal.size * 100:.2f}% of the portfolio (sized to lose at most "
+            f"{RISK_PER_TRADE * 100:g}% of the portfolio at the stop-loss, capped at "
+            f"{MAX_POSITION * 100:g}%)",
+            f"Entry: {proposal.entry:.2f} (the last close)",
+            f"Stop-loss: {proposal.stop:.2f} ({STOP_ATRS:g} x ATR(14) below the entry, "
+            f"{(proposal.entry - proposal.stop) / proposal.entry * 100:.2f}% down)",
+            f"Horizon: {proposal.horizon_months} months",
+        ]
+    elif proposal.side is Side.SELL:
+        lines.append("A sell closes any position held; it has no size, stop or horizon yet.")
+    lines += [f"Gap: {gap}" for gap in proposal.gaps]
+    if proposal.reasons:
+        lines.append(f"Trader's reasons: {proposal.reasons}")
+    return "\n".join(lines)

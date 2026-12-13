@@ -62,5 +62,6 @@ with its evidence.
       - [x] 3.1 ATR(14) and the proposal domain
       - [x] 3.2 Research Manager runs once, after the debate
       - [x] 3.3 Trader node: chooses a side; Python sizes the proposal
+      - [x] 3.4 Risk panel reviews the proposal
 - [ ] Step 4, track record: outline; needs a design session
 - [ ] Step 5, paper-trading execution: outline; needs a design session
