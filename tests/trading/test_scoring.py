@@ -118,6 +118,28 @@ def test_series_with_different_models_are_reported_apart():
     assert "Series 2 (another-model)" in report
 
 
+def test_a_node_that_spent_nothing_does_not_split_a_series():
+    """Step 4's pilot: MSFT's news returned no articles, so its run has no
+    news cost event and no news model, yet nothing ran on another model."""
+    full = {"bull_turn": "gpt-6-luna", "news": "gpt-6-luna"}
+    no_news = {"bull_turn": "gpt-6-luna"}
+    report = render_report(
+        [_scored(Verdict.HOLD, 0.01, models=full), _scored(Verdict.HOLD, 0.02, models=no_news)]
+    )
+    assert "Series 1 (gpt-6-luna)" in report
+    assert "Series 2" not in report
+
+
+def test_a_shared_node_on_another_model_splits_a_series():
+    a = {"bull_turn": "gpt-6-luna", "trader": "claude-haiku-5-5"}
+    b = {"bull_turn": "gpt-6-luna", "trader": "gpt-6-luna"}
+    report = render_report(
+        [_scored(Verdict.HOLD, 0.01, models=a), _scored(Verdict.HOLD, 0.02, models=b)]
+    )
+    assert "Series 1 (claude-haiku-5-5, gpt-6-luna)" in report
+    assert "Series 2 (gpt-6-luna)" in report
+
+
 def test_the_report_labels_backdated_scores_an_upper_bound():
     report = render_report([_scored(Verdict.BUY, 0.05, kind="backdated")])
     assert "backdated: an upper bound, not evidence: 1 memos" in report

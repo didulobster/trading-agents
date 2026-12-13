@@ -23,7 +23,6 @@ DECIDING = 63  # 3 months, as the proposal's horizon (D31)
 MIN_BUYS = 8
 
 Closes = Mapping[date, float]
-Series = tuple[tuple[str, str], ...]
 
 
 class Score(BaseModel):
@@ -64,9 +63,21 @@ def score(entry: TrackRecordEntry, ticker: Closes, benchmark: Closes) -> Score:
     )
 
 
-def series_of(entry: TrackRecordEntry) -> Series:
-    """Entries whose models differ are scored apart (D47)."""
-    return tuple(sorted(entry.models.items()))
+def group_series(scores: list[Score]) -> list[tuple[dict[str, str], list[Score]]]:
+    """Entries are scored apart when a node they both ran used a different
+    model (D47). A node missing from one entry's map is not a difference: a
+    node that spent nothing has no cost event (no news to read, or a cached
+    fundamentals report), so its model is not recorded."""
+    groups: list[tuple[dict[str, str], list[Score]]] = []
+    for s in scores:
+        for models, members in groups:
+            if all(models.get(node, model) == model for node, model in s.entry.models.items()):
+                models.update(s.entry.models)
+                members.append(s)
+                break
+        else:
+            groups.append((dict(s.entry.models), [s]))
+    return groups
 
 
 def read_bar(scores: list[Score]) -> Bar:
@@ -97,11 +108,8 @@ def render_report(scores: list[Score]) -> str:
     """Per series and kind: counts by verdict, mean excess return by verdict
     at each horizon, and, for live runs, the bar."""
     lines: list[str] = []
-    series: dict[Series, list[Score]] = {}
-    for s in scores:
-        series.setdefault(series_of(s.entry), []).append(s)
-    for number, (key, members) in enumerate(series.items(), start=1):
-        models = ", ".join(sorted({model for _, model in key}))
+    for number, (models_by_node, members) in enumerate(group_series(scores), start=1):
+        models = ", ".join(sorted(set(models_by_node.values())))
         lines.append(f"Series {number} ({models})")
         for kind in ("live", "backdated"):
             of_kind = [s for s in members if s.entry.kind == kind]

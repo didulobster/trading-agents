@@ -16,8 +16,9 @@ if __name__ == "__main__":
     load_env()
 
 import argparse
+import asyncio
 import traceback
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import date
 
@@ -31,7 +32,7 @@ MAX_USD = 0.60  # each run's cap
 ESTIMATE_USD = 0.17
 COLD_EXTRA_USD = 0.33
 
-RunOne = Callable[[str, str], dict | None]
+RunOne = Callable[[str, str], Awaitable[dict | None]]
 
 
 @dataclass
@@ -46,14 +47,17 @@ def thread_for(ticker: str, as_of: date, suffix: str = "") -> str:
     return f"track-{ticker}-{as_of.isoformat()}{suffix}"
 
 
-def run_batch(tickers: list[str], as_of: date, run_one: RunOne, suffix: str = "") -> list[BatchRun]:
-    """Run each ticker in order with `run_one(ticker, thread_id)`."""
+async def run_batch(
+    tickers: list[str], as_of: date, run_one: RunOne, suffix: str = ""
+) -> list[BatchRun]:
+    """Run each ticker in order with `run_one(ticker, thread_id)`, all in
+    the caller's event loop (see `cli.run_and_save`)."""
     runs = []
     for ticker in tickers:
         thread = thread_for(ticker, as_of, suffix)
         print(f"\n=== {ticker} as of {as_of} (thread {thread}) ===")
         try:
-            result = run_one(ticker, thread)
+            result = await run_one(ticker, thread)
         except Exception as e:  # the batch goes on; this run is reported
             traceback.print_exc()
             runs.append(BatchRun(ticker, thread, f"failed: {e!r}", None))
@@ -114,11 +118,13 @@ def main() -> None:
         print(dry_run(args.tickers, args.as_of, args.thread_suffix))
         return
 
-    run_batch(
-        args.tickers,
-        args.as_of,
-        lambda ticker, thread: run_and_save(ticker, thread, args.as_of, None, max_usd=MAX_USD),
-        args.thread_suffix,
+    asyncio.run(
+        run_batch(
+            args.tickers,
+            args.as_of,
+            lambda ticker, thread: run_and_save(ticker, thread, args.as_of, None, max_usd=MAX_USD),
+            args.thread_suffix,
+        )
     )
 
 

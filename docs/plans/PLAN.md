@@ -659,8 +659,8 @@ only live runs decide step 5's bar.
 
 | Stage | Runs | Estimate |
 |---|---|---|
-| Pilot (D51), approved $1 | 2 | MSFT $0.17 + NFLX's first run about $0.31 = $0.48 |
-| The other 9 backdated (D45), decided after the pilot | 9 | 8 warm × $0.17 + FIG's first run $0.50 = $1.86 |
+| Pilot (D51), approved $1 | 2 | Measured: MSFT $0.149, NFLX's first run $0.151 = $0.299 |
+| The other 9 backdated (D45), decided after the pilot | 9 | 9 × $0.17 = $1.53 (a first run measured no dearer) |
 | A live batch, MSFT and NFLX, each month asked | 2 | $0.33 |
 | A live batch, all six, once the user widens it | 6 | $1.02 (FIG's first run $0.50 if it has not run yet) |
 | Look-ahead test, news probe, scoring, QQQ prices | none | $0 |
@@ -773,24 +773,38 @@ the CLI's `main`, runs, saves to the vault and appends to the track record. Thre
 `track-TICKER-AS_OF`, and `--thread-suffix -r2` retries on new ones.
 
 **4.5 The pilot (paid, asked first: 2 runs, about $0.48).** MSFT and NFLX as of
-2026-06-12 (D51).
+2026-06-12 (D51). Ran 2026-12-13: both completed, hold, $0.299 in all. Written up in
+`docs/track-record-pilot-2026-12.md`.
 
-- [ ] Two backdated entries in the track record, each with its git commit, or the
-      failure explained, fixed and the run repeated (asked first)
-- [ ] The look-ahead audit on both checkpoints: every date on or before 2026-06-12
-- [ ] NFLX's filings are fetched from EDGAR and its fundamentals report is built from
-      filings filed on or before 2026-06-12
-- [ ] NFLX's technical report is continuous across the split: no 10× jump in its closes,
+- [x] Two backdated entries in the track record, each with its git commit, or the
+      failure explained, fixed and the run repeated (asked first). Both logged at
+      `956daf1f7ff8`; NFLX's was wrongly marked dirty (fix 3) and corrected
+- [x] The look-ahead audit on both checkpoints: every date on or before 2026-06-12. Both
+      PASS; each last close equals the vendor's on 2026-06-12
+- [x] NFLX's filings are fetched from EDGAR and its fundamentals report is built from
+      filings filed on or before 2026-06-12. It cites only its 10-Ks filed 2025-01-27 and
+      2026-01-23. But ingestion fetched today's latest 10-Q, not June's, so the run had
+      no 10-Q at all (fix 1)
+- [x] NFLX's technical report is continuous across the split: no 10× jump in its closes,
       and its ATR and moving averages match an independent computation on split-adjusted
-      closes
-- [ ] Both runs scored at 21/63/126 days; each excess return matches a hand computation
-      from the adjusted closes of the ticker and QQQ
-- [ ] Each run's measured cost replaces its estimate in the cost table
-- [ ] Whatever broke is fixed with a test; result written up in
-      `docs/track-record-pilot-2026-12.md`
-- [ ] `npm run check` passes; plan ticked; STATUS updated; PR merged on the user's yes
+      closes (largest day +13.8% / −10.1%; SMA(50), SMA(200), ATR(14) and close equal)
+- [x] Both runs scored at 21/63/126 days; each excess return matches a hand computation
+      from the adjusted closes of the ticker and QQQ (MSFT +1.6/+31.2/+24.0 points,
+      NFLX −7.9/+1.6/−12.0)
+- [x] Each run's measured cost replaces its estimate in the cost table
+- [x] Whatever broke is fixed with a test; result written up in
+      `docs/track-record-pilot-2026-12.md`. Five fixes, each caught by its test when
+      reverted (7 mutations): ingestion bounded by the run's date; the batch in one event
+      loop; the track record left out of the dirty check; series split only by a shared
+      node on another model; an empty news answer stated as one
+- [ ] `npm run check` passes; plan ticked; STATUS updated; PR merged on the user's yes.
+      Check passes (1434 passed, 1 skipped, coverage 85.32%); waits on the merge
 
-**4.6 The other 9 backdated runs (paid, asked first: about $1.86).** ACN, AVGO, ASML
+Not fixed: the EDGAR API server on port 8000 runs commit `7fd608f` (PR #207) from
+2026-12-12 and must be restarted before the next paid run; the old `/ingest` rejects
+fix 1's `filed_before`.
+
+**4.6 The other 9 backdated runs (paid, asked first: about $1.53).** ACN, AVGO, ASML
 and FIG as of 2026-06-12; MSFT, NFLX, ACN, AVGO and ASML as of 2026-03-13. They can be
 trimmed if the pilot shows the upper-bound score is not worth them.
 

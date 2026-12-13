@@ -56,6 +56,7 @@ def test_the_summary_shows_market_dates_not_the_runs_own_as_of():
     state = _state(
         insider_report={"as_of": AS_OF, "filed": date(2026, 5, 1)},
         technical_report={"as_of_date": AS_OF},
+        news_digest={"window_start": date(2026, 5, 29), "items": []},
     )
     assert latest_by_source(state) == {"insider_report": date(2026, 5, 1)}
 

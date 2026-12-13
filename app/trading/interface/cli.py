@@ -261,17 +261,19 @@ def main() -> None:
     # nodes while the graph is still executing; sentiment, decision and the
     # debate transcript save here afterwards. Only a folder fixed before the
     # first of those puts them all in one place.
-    run_and_save(
-        args.ticker,
-        args.thread_id,
-        args.as_of,
-        args.only,
-        max_usd=args.max_usd,
-        wall_clock_timeout_s=args.wall_clock_timeout_s,
+    asyncio.run(
+        run_and_save(
+            args.ticker,
+            args.thread_id,
+            args.as_of,
+            args.only,
+            max_usd=args.max_usd,
+            wall_clock_timeout_s=args.wall_clock_timeout_s,
+        )
     )
 
 
-def run_and_save(
+async def run_and_save(
     ticker: str,
     thread_id: str | None,
     as_of: date,
@@ -280,17 +282,18 @@ def run_and_save(
     wall_clock_timeout_s: float = DEFAULT_WALL_CLOCK_TIMEOUT_S,
 ) -> dict | None:
     """One run as the command line makes it: run, log, save to the vault.
-    Shared with the batch script. None only when a resume was refused."""
+    Shared with the batch, which awaits every run in ONE event loop: the LLM
+    clients a run leaves behind are closed when collected, on the loop
+    running then, and a loop per run would leave each closing on the next
+    run's loop ("Event loop is closed"). None only when a resume was refused."""
     with capture_terminal_log() as run_log, vault_run() as folder:
-        result = asyncio.run(
-            run(
-                ticker,
-                thread_id,
-                as_of,
-                analysts,
-                max_usd=max_usd,
-                wall_clock_timeout_s=wall_clock_timeout_s,
-            )
+        result = await run(
+            ticker,
+            thread_id,
+            as_of,
+            analysts,
+            max_usd=max_usd,
+            wall_clock_timeout_s=wall_clock_timeout_s,
         )
         # None only when a resume was refused — nothing ran, nothing to save.
         saved = _save_vault_artifacts(result, run_log()) if result is not None else []

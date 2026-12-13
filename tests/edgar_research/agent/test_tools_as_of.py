@@ -122,6 +122,17 @@ async def test_a_narrower_window_the_model_chose_is_left_alone(monkeypatch):
 
 
 @pytest.mark.anyio
+async def test_ingest_fetches_the_latest_filings_as_of_the_analysis_date(monkeypatch):
+    """Without it, "the latest 10-Q" was today's, which retrieval then hid."""
+    sent = _capture(monkeypatch)
+    tools.reset_run_provenance(AS_OF)
+
+    await tools._dispatch("ingest_ticker", {"ticker": "NFLX", "limit": 1, "form_type": "10-Q"})
+
+    assert sent["json"]["filed_before"] == "2026-03-01"
+
+
+@pytest.mark.anyio
 async def test_an_unbounded_run_sends_no_bound(monkeypatch):
     """The standalone research CLI answers about now, and its behaviour is
     unchanged."""

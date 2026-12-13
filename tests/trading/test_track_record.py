@@ -218,3 +218,18 @@ def test_the_latest_close_is_the_benchmarks_last_bar(monkeypatch):
 
 def test_the_git_commit_is_this_checkout():
     assert re.fullmatch(r"[0-9a-f]{12}(-dirty)?", port.git_commit())
+
+
+@pytest.mark.parametrize(("status", "commit"), [("", "abc"), (" M app/x.py", "abc-dirty")])
+def test_dirty_means_a_changed_tracked_file_other_than_the_track_record(
+    monkeypatch, status, commit
+):
+    asked = []
+
+    def git(*args):
+        asked.append(args)
+        return "abc" if args[0] == "rev-parse" else status
+
+    monkeypatch.setattr(port, "_git", git)
+    assert port.git_commit() == commit
+    assert asked[1][-1] == ":!docs/track-record.jsonl"

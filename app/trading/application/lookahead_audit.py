@@ -33,10 +33,10 @@ def dates_in(value: object, path: str) -> Iterator[tuple[str, date]]:
             yield from dates_in(item, f"{path}[{i}]")
 
 
-# Fields that hold the run's own `as_of` by construction. Left out of the
+# Fields that hold the run's own `as_of`, or a window's start, by construction. Left out of the
 # latest-date summary so it shows the latest article, filing or price date;
 # `after_as_of` still checks them.
-BOUNDARY_FIELDS = ("as_of", "as_of_date", "data_as_of_date", "generated_at")
+BOUNDARY_FIELDS = ("as_of", "as_of_date", "data_as_of_date", "generated_at", "window_start")
 
 
 def latest_by_source(state: dict) -> dict[str, date]:

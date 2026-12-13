@@ -78,5 +78,7 @@ with its evidence.
       backfilled); 4.2 done (excess return over QQQ, the bar, the scoring report);
       4.3 done (look-ahead: every source's bound tested, the checkpoint audit, news
       history probed); 4.4 done (the batch, `python -m app.trading.interface.batch`).
-      Next: the pilot, 2 paid runs, asked first
+      4.5 pilot run 2026-12-13 (MSFT, NFLX as of 2026-06-12: both hold, $0.299); five
+      fixes from it (`docs/track-record-pilot-2026-12.md`). The EDGAR API server must be
+      restarted before the next paid run
 - [ ] Step 5, paper-trading execution: outline; needs a design session

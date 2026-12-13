@@ -82,6 +82,14 @@ when actually closed, not when they become inconvenient.
    "news unavailable"? Decide explicitly rather than discovering the
    default.
 
+   *Seen 2026-12-13 (step 4's pilot, MSFT as of 2026-06-12):* Finnhub
+   answered HTTP 200 with an empty list, so no `VendorError` was raised and
+   the run had no news at all. The same request returned 249 articles
+   before and after, and on four retries; one empty answer in the seven
+   runs logged in the vault. Cause unknown, so nothing retries it. The memo
+   now says "the news vendor returned no articles at all" rather than
+   calling the window's news irrelevant (`_news_caveats`).
+
 5. **[Addressed] Finnhub's `company-news` feed is mostly not about the
    company.** Found on the first live run, not anticipated in the design.
    For MSFT (2026-08-21, 60 articles reaching the digest) 75% had no

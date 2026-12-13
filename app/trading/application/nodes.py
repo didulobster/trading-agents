@@ -410,6 +410,18 @@ def _news_caveats(state: TradingState) -> tuple[list[str], list[str]]:
     gaps: list[str] = []
     evidence: list[str] = []
 
+    if digest.raw_article_count == 0:
+        # Not "nothing was about the company": nothing came back to judge.
+        # Seen once (MSFT as of 2026-06-12, step 4's pilot): Finnhub answered
+        # an empty list, and the same request returned 249 articles minutes
+        # before and after. Cause unknown, so it is stated, not retried.
+        gaps.append(
+            f"the news vendor ({digest.data_source}) returned no articles at all "
+            f"for {digest.window_start}..{digest.as_of_date} — this run has no "
+            f"news evidence, which says nothing about whether there was news"
+        )
+        return gaps, evidence
+
     if digest.truncated_by_cap:
         gaps.append(
             f"news digest is a SAMPLE, not the full window: the vendor returned "

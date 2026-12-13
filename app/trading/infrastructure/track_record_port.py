@@ -41,9 +41,13 @@ def latest_close_date(on: date | None = None) -> date:
 
 
 def git_commit() -> str:
-    """The checkout's commit, with "-dirty" when tracked files have changes."""
+    """The checkout's commit, with "-dirty" when tracked files other than the
+    track record have changes: a batch appends to it between runs, and that
+    is not a change to the code that ran."""
     commit = _git("rev-parse", "--short=12", "HEAD")
-    return commit + "-dirty" if _git("status", "--porcelain", "--untracked-files=no") else commit
+    own = f":!{TRACK_RECORD.relative_to(REPO_ROOT)}"
+    changed = _git("status", "--porcelain", "--untracked-files=no", "--", ".", own)
+    return commit + "-dirty" if changed else commit
 
 
 def _git(*args: str) -> str:

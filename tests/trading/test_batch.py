@@ -1,5 +1,6 @@
 """Step 4.4: the batch runs each ticker in turn and reports each (D44)."""
 
+import asyncio
 import sys
 from datetime import date
 
@@ -44,26 +45,28 @@ def _finished(ticker: str, usd: float = 0.16) -> dict:
     return {"decision_memo": memo, "cost_events": [_cost(usd, f"{ticker}:1")]}
 
 
-def test_each_ticker_runs_once_in_order_on_its_own_thread():
+@pytest.mark.anyio
+async def test_each_ticker_runs_once_in_order_on_its_own_thread():
     calls = []
 
-    def run_one(ticker, thread):
+    async def run_one(ticker, thread):
         calls.append((ticker, thread))
         return _finished(ticker)
 
-    runs = batch.run_batch(SIX, AS_OF, run_one)
+    runs = await batch.run_batch(SIX, AS_OF, run_one)
 
     assert calls == [(t, f"track-{t}-2026-12-31") for t in SIX]
     assert [r.outcome for r in runs] == ["verdict hold"] * 6
 
 
-def test_a_failed_run_is_reported_and_the_batch_goes_on(capsys):
-    def run_one(ticker, thread):
+@pytest.mark.anyio
+async def test_a_failed_run_is_reported_and_the_batch_goes_on(capsys):
+    async def run_one(ticker, thread):
         if ticker == "ACN":
             raise RuntimeError("vendor down")
         return _finished(ticker)
 
-    runs = batch.run_batch(["MSFT", "ACN", "NFLX"], AS_OF, run_one)
+    runs = await batch.run_batch(["MSFT", "ACN", "NFLX"], AS_OF, run_one)
 
     assert [r.ticker for r in runs] == ["MSFT", "ACN", "NFLX"]
     assert runs[1].outcome == "failed: RuntimeError('vendor down')" and runs[1].usd is None
@@ -72,10 +75,12 @@ def test_a_failed_run_is_reported_and_the_batch_goes_on(capsys):
     assert "total: $0.320 + unknown" in out
 
 
-def test_the_total_cost_is_printed(capsys):
-    batch.run_batch(
-        ["MSFT", "NFLX"], AS_OF, lambda t, _: _finished(t, 0.25 if t == "NFLX" else 0.16)
-    )
+@pytest.mark.anyio
+async def test_the_total_cost_is_printed(capsys):
+    async def run_one(ticker, thread):
+        return _finished(ticker, 0.25 if ticker == "NFLX" else 0.16)
+
+    await batch.run_batch(["MSFT", "NFLX"], AS_OF, run_one)
     out = capsys.readouterr().out
     assert "MSFT   verdict hold" in out and "$0.160" in out
     assert "total: $0.410" in out
@@ -92,16 +97,26 @@ def test_an_aborted_or_refused_run_says_so():
     assert batch.spend(None) == 0.0
 
 
-def test_a_retry_runs_on_new_threads():
+@pytest.mark.anyio
+async def test_a_retry_runs_on_new_threads():
     calls = []
-    batch.run_batch(["MSFT"], AS_OF, lambda t, th: calls.append(th) or _finished(t), suffix="-r2")
+
+    async def run_one(ticker, thread):
+        calls.append(thread)
+        return _finished(ticker)
+
+    await batch.run_batch(["MSFT"], AS_OF, run_one, suffix="-r2")
     assert calls == ["track-MSFT-2026-12-31-r2"]
 
 
 def test_dry_names_each_run_and_its_estimate_and_runs_nothing(monkeypatch, capsys):
     # Recorded, not raised: the batch reports a run that raises and goes on.
     calls = []
-    monkeypatch.setattr(batch, "run_and_save", lambda *a, **k: calls.append(a))
+
+    async def run_and_save(*a, **k):
+        calls.append(a)
+
+    monkeypatch.setattr(batch, "run_and_save", run_and_save)
     monkeypatch.setattr(sys, "argv", ["batch", "--as-of", "2026-12-31", *SIX, "--dry"])
     batch.main()
 
@@ -115,8 +130,11 @@ def test_dry_names_each_run_and_its_estimate_and_runs_nothing(monkeypatch, capsy
 def test_each_run_is_the_command_lines_own_capped_at_sixty_cents(monkeypatch):
     calls = []
 
-    def run_and_save(ticker, thread_id, as_of, analysts, max_usd):
+    loops = set()
+
+    async def run_and_save(ticker, thread_id, as_of, analysts, max_usd):
         calls.append((ticker, thread_id, as_of, analysts, max_usd))
+        loops.add(id(asyncio.get_running_loop()))
         return _finished(ticker)
 
     monkeypatch.setattr(batch, "run_and_save", run_and_save)
@@ -127,3 +145,6 @@ def test_each_run_is_the_command_lines_own_capped_at_sixty_cents(monkeypatch):
         ("MSFT", "track-MSFT-2026-06-12", date(2026, 6, 12), None, 0.60),
         ("NFLX", "track-NFLX-2026-06-12", date(2026, 6, 12), None, 0.60),
     ]
+    # One event loop for the whole batch: clients a run leaves behind are
+    # closed on the loop that is running when they are collected.
+    assert len(loops) == 1
